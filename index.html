@@ -6,8 +6,8 @@
 <title>PVBG</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b3a82">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="pv-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* VOICE: plain, sure, quick for godown staff · IDEA: the counter day-book
    COLOUR: deep gas-blue bar, white pages, yellow for the one action, red only for trouble
@@ -31,6 +31,15 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;font:inherit;font-weight:600;color:var(--ink);min-height:84px}
 .tile i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}
 .tile.main{background:var(--yel);border-color:#e6b800}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 8px 4px;margin:0 0 12px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
+.sec h3{margin:0 6px 10px;font-size:16px;display:flex;align-items:center;gap:8px;color:var(--ink)}.sec h3::before{content:'';width:4px;height:18px;border-radius:2px;background:var(--sc)}.sec h3 .te{font-weight:500;color:var(--mute);font-size:13px}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.sb{background:none;border:0;padding:4px 2px 10px;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:98px;border-radius:12px}.sb:active{background:var(--sbg)}
+.sb i{font-style:normal;font-size:24px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--sbg)}
+.sb span{font-size:13px;font-weight:600;line-height:1.15;text-align:center}.sb small{font-size:11px;color:var(--mute);line-height:1.15;text-align:center}
+.sb.main i{background:var(--yel);box-shadow:0 0 0 3px #fff6b3}
+.sec-blue{--sc:#0b3a82;--sbg:#e3ecfb}.sec-green{--sc:#1b7f3b;--sbg:#e2f4e8}.sec-purple{--sc:#6a3fb5;--sbg:#efe7fb}.sec-orange{--sc:#d9730d;--sbg:#fdeedd}.sec-grey{--sc:#5b6478;--sbg:#eceff4}
+.hlogo{width:84px;height:84px;display:block;margin:0 auto 10px;border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
@@ -74,7 +83,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;w
 </style>
 </head>
 <body>
-<div id="app"><div class="hero"><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak · loading…</span></div></div>
+<div id="app"><div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak · loading…</span></div></div>
 <div id="toast"></div>
 <input type="file" id="cam" accept="image/*" capture="user" hidden>
 <div id="modal"></div>
@@ -238,12 +247,12 @@ const V = {};
 
 V.pick = () => {
   const people = store.get('pvbg_people', []);
-  return `<div class="hero"><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak</span></div><div class="pad">
+  return `<div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak</span></div><div class="pad">
     <h2 style="margin:6px 0 4px">Who is using the app?</h2><p class="note" style="margin-top:0">మీ పేరు నొక్కండి</p>
     <div class="people">${people.map(p => `<button class="person" data-person="${esc(p.mobile)}"><i>${esc(p.name[0])}</i>${esc(p.name)}</button>`).join('')}
     <button class="person" data-go="mobile"><i>+</i>Another person · మరొకరు</button></div></div>`;
 };
-V.mobile = () => `<div class="hero"><b>PVBG</b><span>Log in · లాగిన్</span></div><div class="pad card" style="margin:14px">
+V.mobile = () => `<div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span>Log in · లాగిన్</span></div><div class="pad card" style="margin:14px">
   <label for="mob">Mobile number · మొబైల్ నంబర్</label><input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
   <button class="btn" data-act="tomobilepin">Next · తర్వాత</button>${store.get('pvbg_people', []).length ? '<button class="btn ghost" data-go="pick">Back</button>' : ''}</div>`;
 V.pin = () => {
@@ -259,6 +268,8 @@ async function homeData(b) {
   const dc = r.closings.find(x => x.branch_id === b);
   return {cash: r.cash.filter(x => x.branch_id === b), stock: r.stock.filter(x => x.branch_id === b), sales: r.sales.filter(x => x.branch_id === b), money: r.money.filter(x => x.branch_id === b), pp: (r.phonepe || []).find(x => x.branch_id === b) || {entered: 0, counter: 0, boys: 0}, open: r.opening_cash.find(x => x.branch_id === b) || {opening: 0, cash_in: 0, cash_out: 0}, dc, transit, later: later[0]};
 }
+// Home screen groups: [title, Telugu, colour, [[go-or-act, icon, label, Telugu, main?], ...]]
+const sections = list => list.filter(x => x[3].length).map(([t, te, c, items]) => `<div class="sec sec-${c}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${items.map(x => `<button class="sb ${x[4] ? 'main' : ''}" ${x[0].startsWith('act:') ? `data-act="${x[0].slice(4)}"` : `data-go="${x[0]}"`}><i>${x[1]}</i><span>${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div></div>`).join('');
 const statusPill = st => { st = st || 'open'; const c = {open: 'warn', submitted: '', checked: 'ok', locked: 'ok'}[st]; return `<span class="pill ${c}">Day: ${st[0].toUpperCase() + st.slice(1)}</span>`; };
 function stockTable(stock) {
   const by = {}; for (const r of stock) { (by[r.item_id] = by[r.item_id] || {full: 0, empty: 0, defective: 0})[r.state] = r.qty; }
@@ -277,9 +288,13 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const tiles = [['sale', '🛢️', 'Sale', 'అమ్మకం', 'main'], ['expense', '➖', 'Expense', 'ఖర్చు'], ['money', '➕', 'Money in', 'వసూలు'], ['stock', '📦', 'Stock', 'స్టాక్'], ['entries', '📋', now ? "Today's entries" : 'Entries of the day', 'ఎంట్రీలు'], ['close', '🔒', 'Day End', 'రోజు ముగింపు'], ['myotp', '🔢', 'My OTPs', 'నా ఓటీపీలు']].concat(isIncharge() ? [['attendance', '🕘', 'Attendance', 'హాజరు'], ['assignotp', '🎯', 'Give OTPs', 'ఓటీపీలు ఇవ్వండి']] : [])
-    .concat(canSeePrem() && !isOwner() ? [['prem', '👤', "Sir's account", 'సార్ ఖాతా']] : []).concat(isIncharge() ? [['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక']] : [])
-    .filter(x => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport'].includes(x[0]) || (x[0] === 'close' && !d.later));
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'dues'].includes(id) || (id === 'close' && !d.later);
+  const pick = arr => arr.filter(x => x && ok(x[0]));
+  const homeSecs = sections([
+    ['Daily entries', 'రోజువారీ ఎంట్రీలు', 'blue', pick([['sale', '🛢️', 'Sale', 'అమ్మకం', 1], ['expense', '➖', 'Expense', 'ఖర్చు'], ['money', '➕', 'Money in', 'వసూలు'], ['stock', '📦', 'Stock', 'స్టాక్']])],
+    ['Day & reports', 'రోజు & నివేదికలు', 'purple', pick([['entries', '📋', now ? "Today's entries" : 'Entries', 'ఎంట్రీలు'], ['close', '🔒', 'Day End', 'రోజు ముగింపు'], isIncharge() && ['expreport', '📊', 'Expense report', 'నివేదిక']])],
+    ['Accounts', 'ఖాతాలు', 'green', pick([['dues', '🧾', 'Not yet paid', 'బాకీలు'], canSeePrem() && !isOwner() && ['prem', '👤', "Sir's account", 'సార్ ఖాతా']])],
+    ['Staff & OTPs', 'సిబ్బంది & ఓటీపీలు', 'orange', pick([['myotp', '🔢', 'My OTPs', 'నా ఓటీపీలు'], isIncharge() && ['attendance', '🕘', 'Attendance', 'హాజరు'], isIncharge() && ['assignotp', '🎯', 'Give OTPs', 'ఓటీపీలు ఇవ్వండి']])]]);
   const cashCards = (cin.length ? `<div class="card" style="border-color:#e6b800"><h2>💰 Cash coming to you · వస్తున్న నగదు</h2><ul class="list">${cin.map(x => `<li><div><b>${rs(x.amount)}</b> from ${BR[x.from_branch]}<small>sent by ${esc(staffName(x.sent_by))} · ${dmy(x.day)} ${hm(x.sent_at)}${x.denoms ? '<br>' + esc(denomText(x.denoms)) : ''}${x.note ? '<br>' + esc(x.note) : ''}</small></div>${canEnterDay() ? `<div style="text-align:right"><button class="mini" data-crecv="${x.id}">Received ${rs(x.amount)} ✓</button><br><button class="mini" data-crless="${x.id}">Less?</button></div>` : ''}</li>
       ${S.form.crless === x.id ? `<li style="display:block"><label for="cra">Amount you counted (₹)</label><input id="cra" type="number" inputmode="decimal">${denomBox({target: 'cra', open: true, title: 'Count the notes · నోట్లు లెక్కించండి'})}<label for="crn">Why is it less? (${esc(staffName(x.sent_by))} will see this)</label><input id="crn" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="crsave">Save · సేవ్</button></li>` : ''}`).join('')}</ul><p class="note">Count it first. Tap Received only for the amount in your hand.</p></div>` : '')
     + (cout.length || cdone.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${cout.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${dmy(x.day)} ${hm(x.sent_at)} · waiting for them to receive</small></div>${canEnterDay() ? `<button class="mini" data-ccancel="${x.id}">Take back</button>` : ''}</li>`).join('')}${cdone.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${Number(x.received_amount) < Number(x.amount) ? `<b class="neg">Received only ${rs(x.received_amount)} – ${rs(x.amount - x.received_amount)} less</b> by ${esc(staffName(x.received_by))}: ${esc(x.receive_note || '')}<br>The difference is on the Not yet paid list.` : `Received ✓ by ${esc(staffName(x.received_by))} ${hm(x.received_at)}`}</small></div></li>`).join('')}</ul></div>` : '');
@@ -293,7 +308,7 @@ V.home = async () => {
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(duesAmt)}</b></div><p class="note">${dues.filter(x => x.kind === 'due').length} customer due · ${dues.filter(x => x.kind === 'shortage').length} staff shortage</p><button class="btn ghost" data-go="dues">See and collect</button></div>` : ''}
     ${withBoys.length ? `<div class="card"><h2>Cash with delivery boys</h2>${withBoys.map(w => `<div class="row"><span>${esc(staffName(w.delivery_boy))}</span><b style="text-align:right">${rs(w.balance)}</b></div>`).join('')}</div>` : ''}
     ${d.transit.length ? `<div class="card" style="border-color:#e6b800"><h2>📦 Coming to you · వస్తున్నవి</h2><ul class="list">${d.transit.map(t => `<li><div>${t.qty} ${esc(itemName(t.item_id))} (${t.state})<small>from ${BR[t.from_branch]} · sent ${dmy(t.day)}</small></div>${canEnterDay() ? `<button class="mini" data-recv="${t.id}">Received ✓</button>` : ''}</li>`).join('')}</ul><p class="note">Tap Received only when the cylinders reach your godown. Until then they are counted in neither godown.</p></div>` : ''}
-    <div class="tiles">${tiles.map(x => `<button class="tile ${x[4] || ''}" data-go="${x[0]}"><i>${x[1]}</i>${x[2]}<span class="te">${x[3]}</span></button>`).join('')}</div>
+    ${homeSecs}
     <div class="card"><h2>${now ? 'Stock now · ప్రస్తుత స్టాక్' : 'Stock at end of ' + esc(dmy(D())) + ' · స్టాక్'}</h2>${stockTable(d.stock)}</div></div>${myPinBtn()}`;
 };
 
@@ -819,11 +834,16 @@ V.owner = async () => {
       <button class="btn ghost" data-branch="${b}">Open ${BR[b]}</button></div>`; };
   return bar('Main office · ప్రధాన కార్యాలయం', S.me.name + ' · ' + dayLabel(t)) + `<div class="pad">${dayBox()}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     <div class="kpis"><button class="kpi" data-go="banks" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Bank – all accounts ›</span><b>${rs(bank)}</b></button><button class="kpi" data-go="bpcl" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>${bpcl >= 0 ? 'With BPCL' : 'We owe BPCL'} ›</span><b class="${bpcl < 0 ? 'neg' : ''}">${rs(Math.abs(bpcl))}</b></button><button class="kpi" data-go="prem" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Sir's account › ${premBal(prem)[0]}</span><b class="${premBal(prem)[1]}">${rs(Math.abs(prem))}</b></button><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
+    ${sections([
+      ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక']]],
+      ['Accounts', 'ఖాతాలు', 'green', [['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు']]],
+      ['People', 'సిబ్బంది', 'orange', [['attendance', '🕘', 'Attendance', 'హాజరు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
+      ['Settings', 'సెట్టింగులు', 'grey', [['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ']]]])}
     ${pending.length ? `<div class="card" style="border-color:#e6b800"><h2>Submitted days · తనిఖీ చేయాలి</h2><ul class="list">${pending.map(p => `<li><div>${BR[p.branch_id]} · ${dmy(p.day)}<small>Closing ${rs(p.closing_cash)} · difference <b class="${Number(p.cash_difference) < 0 ? 'neg' : ''}">${rs(p.cash_difference)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><button class="mini" data-approve="${p.branch_id}|${p.day}">Checked ✓</button><button class="mini" data-lock="${p.branch_id}|${p.day}">Lock</button></li>`).join('')}</ul></div>` : ''}
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(dues.reduce((a, x) => a + Number(x.left), 0))}</b></div><p class="note">${['VJ', 'PC'].map(b => BR[b] + ' ' + rs(dues.filter(x => x.branch_id === b).reduce((a, x) => a + Number(x.left), 0))).join(' · ')}</p><button class="btn ghost" data-go="dues">See all</button></div>` : ''}
     ${card('VJ')}${card('PC')}
     <div class="card"><h2>${now ? 'Stock – all godowns' : 'Stock at end of ' + esc(dmy(t))}</h2>${['VJ', 'PC'].map(b => `<p style="margin:8px 0 4px"><b>${BR[b]}</b></p>${stockTable(stock.filter(r => r.branch_id === b))}`).join('')}</div>
-    <div class="tiles"><button class="tile main" data-go="attendance"><i>🕘</i>Attendance<span class="te">హాజరు</span></button><button class="tile main" data-go="otps"><i>🔢</i>OTPs<span class="te">ఓటీపీలు</span></button><button class="tile main" data-act="ownerpay"><i>💸</i>Payments<span class="te">చెల్లింపులు</span></button><button class="tile main" data-go="prem"><i>👤</i>Sir's account<span class="te">సార్ ఖాతా</span></button><button class="tile" data-go="bpcl"><i>🛢️</i>BPCL & loads<span class="te">బీపీసీఎల్</span></button><button class="tile" data-go="expreport"><i>📊</i>Expense report<span class="te">ఖర్చుల నివేదిక</span></button><button class="tile" data-act="hoentries"><i>📋</i>Office entries<span class="te">ఎంట్రీలు</span></button><button class="tile" data-go="staff"><i>👥</i>Staff<span class="te">సిబ్బంది</span></button><button class="tile" data-go="prices"><i>🏷️</i>Prices<span class="te">ధరలు</span></button><button class="tile" data-go="opening"><i>🧾</i>Opening<span class="te">ప్రారంభ నిల్వ</span></button></div></div>${myPinBtn()}`;
+</div>${myPinBtn()}`;
 };
 V.staff = () => {
   const act = S.ref.staff.filter(s => s.active), gone = S.ref.staff.filter(s => !s.active);
