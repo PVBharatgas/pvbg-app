@@ -313,7 +313,7 @@ V.home = async () => {
   return homeBar(BR[b] + (isOwner() ? ' (as main office)' : ''), S.me.name + ' · ' + dayLabel(D()), isOwner() ? 'owner' : null) + `<div class="pad">
     ${attBox(att)}${dayBox()}
     <div style="margin-bottom:10px">${statusPill(d.dc && d.dc.status)}</div>
-    ${!open ? `<div class="past">This day is ${esc(d.dc.status)}.<small>To add or change entries for ${esc(dmy(D()))}, ask the main office.</small></div>` : d.later ? `<div class="past">View only<small>${esc(dmy(d.later.day))} is already closed, so ${esc(dmy(D()))} cannot be changed now. Ask the main office.</small></div>` : !canEnterDay() ? `<div class="past">View only<small>You can enter for today or yesterday. For ${esc(dmy(D()))}, ask the main office.</small></div>` : now ? '' : `<div class="past">New entries will be saved on ${esc(dayLabel(D()))}<small>Tap Today to go back.</small></div>`}
+    ${!open ? `<div class="past">This day is ${esc(d.dc.status)}.<small>${isOwner() ? (d.dc.status === 'locked' ? 'A locked day cannot be reopened. Make a correcting entry on today\'s date.' : `Reopen it so ${esc(BR[b])} can change entries and do Day End again.`) : `To add or change entries for ${esc(dmy(D()))}, ask the main office.`}</small>${isOwner() && d.dc.status !== 'locked' ? '<button class="btn ghost" data-act="reopen" style="margin-top:10px">🔓 Reopen this day</button>' : ''}</div>` : d.later ? `<div class="past">View only<small>${esc(dmy(d.later.day))} is already closed, so ${esc(dmy(D()))} cannot be changed now. Ask the main office.</small></div>` : !canEnterDay() ? `<div class="past">View only<small>You can enter for today or yesterday. For ${esc(dmy(D()))}, ask the main office.</small></div>` : now ? '' : `<div class="past">New entries will be saved on ${esc(dayLabel(D()))}<small>Tap Today to go back.</small></div>`}
     <div class="kpis"><div class="kpi"><span>${now ? 'Cash in hand · చేతిలో నగదు' : 'Cash at day end · నగదు'}</span><b>${rs(cashNow)}</b><span>Opening ${rs(d.open.opening)} · In ${rs(d.open.cash_in)} · Out ${rs(d.open.cash_out)}</span></div><div class="kpi"><span>${now ? 'Sales today' : 'Sales that day'} · అమ్మకాలు</span><b>${rs(salesAmt)}</b><span>${cyl} items · PhonePe ${rs(upi)}</span></div>
       <div class="kpi"><span>Expenses · ఖర్చులు</span><b>${rs(exp)}</b></div><div class="kpi"><span>Cylinders sold</span><b>${d.sales.filter(s => (S.ref.items.find(i => i.id === s.item_id) || {}).kind === 'cylinder').reduce((a, s) => a + Number(s.qty), 0)}</b></div></div>
     ${cashCards}
@@ -616,7 +616,7 @@ V.close = async () => {
   if (d.dc && d.dc.status !== 'open') {
     return bar('Day End · రోజు ముగింపు', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad"><div class="card"><h2>${isToday() ? 'Today' : esc(dmy(D()))} is ${esc(d.dc.status)} ✓</h2>
       <p>Closing Cash ${rs(d.dc.closing_cash)} · As per app ${rs(d.dc.app_cash)} · Difference <b class="${Number(d.dc.cash_difference) < 0 ? 'neg' : ''}">${rs(d.dc.cash_difference)}</b></p>
-      <p class="note">PhonePe at the counter: ${rs(upi0)}</p>${d.dc.denoms ? `<p class="note">Notes: ${esc(denomText(d.dc.denoms))}</p>` : ''}${d.dc.reason ? `<p class="note">Reason: ${esc(d.dc.reason)}</p>` : ''}<p class="note">To change anything now, ask the main office.</p></div></div>`;
+      <p class="note">PhonePe at the counter: ${rs(upi0)}</p>${d.dc.denoms ? `<p class="note">Notes: ${esc(denomText(d.dc.denoms))}</p>` : ''}${d.dc.reason ? `<p class="note">Reason: ${esc(d.dc.reason)}</p>` : ''}${isOwner() && d.dc.status !== 'locked' ? '<button class="btn ghost" data-act="reopen">🔓 Reopen this day</button>' : '<p class="note">To change anything now, ask the main office.</p>'}</div></div>`;
   }
   const by = {}; for (const r of d.stock) (by[r.item_id] = by[r.item_id] || {full: 0, empty: 0, defective: 0})[r.state] = r.qty;
   const ids = S.ref.items.map(i => i.id).filter(id => by[id]);
@@ -1029,6 +1029,8 @@ document.addEventListener('click', async ev => {
     case 'calcpay': { const tot = [...document.querySelectorAll('.lq')].reduce((a, e) => a + (+e.value || 0) * +e.dataset.p, 0); S.form = {from: 'HO', mode: 'bank', what: 'bpcl', keep: {amt: String(Math.round(tot * 100) / 100)}}; return go('expense', true); }
     case 'savebpclp': { const items = [...document.querySelectorAll('.bpn')].filter(e => e.value !== ''); if (!items.length) return fail('Type at least one new price.');
       return busy(t, async () => { for (const e of items) await rpc('set_bpcl_price', clean({p_item: e.dataset.i, p_price: +e.value, p_valid_from: val('bpd') || undefined, p_note: 'Changed in the app'})); toast('BPCL prices saved ✓'); rerender(); }); }
+    case 'reopen': { const why = await ask(`Reopen ${BR[S.branch]} for ${dmy(D())}?`, {note: 'Staff can then change entries and must do Day End again. Any closing difference entry is taken back. This is recorded.', ph: 'Reason · కారణం', ok: 'Reopen'}); if (!why) return;
+      return busy(null, async () => { await rpc('reopen_day', {p_branch: S.branch, p_day: D(), p_reason: why}); toast('Day reopened ✓ · staff can change entries now'); rerender(); }); }
     case 'ownerpay': S.form = {from: 'HO', mode: 'bank', what: 'exp'}; return go('expense', true);
     case 'hoentries': S.form = {entb: 'HO'}; return go('entries', true);
     case 'savebpcl': { const amt = +val('amt'); if (!(amt > 0)) return fail('Enter the amount.');
