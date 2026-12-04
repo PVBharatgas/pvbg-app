@@ -896,6 +896,7 @@ V.opening = () => `${bar('Opening balances', 'For the start date only', 'owner')
 
 /* ---------- router ---------- */
 async function go(view, keepForm) {
+  if (S.updateReady && HOMES.includes(view)) { location.reload(); return; }
   if (!keepForm) S.form = {};
   S.view = view; touch();
   const app = $('#app');
@@ -1131,7 +1132,21 @@ window.addEventListener('popstate', () => {
   if (Date.now() - backOnce < 2500) return history.back();
   backOnce = Date.now(); toast('Press back again to close the app'); keep();
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
+// When one arrives, reload at once on a main screen; otherwise at the next main screen, so nothing typed is lost.
+const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'pick', 'mobile', 'pin'];
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had) { had = true; return; }
+    if (HOMES.includes(S.view)) location.reload(); else S.updateReady = true;
+  });
+}
 start();
 }
 </script>
