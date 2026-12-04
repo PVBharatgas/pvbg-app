@@ -227,8 +227,8 @@ async function loadMe() {
   const rows = await get('staff', 'select=*&user_id=eq.' + session.uid);
   if (!rows || !rows.length) throw new Error('This login is not on the staff list. Please ask the main office.');
   S.me = rows[0];
-  const people = store.get('pvbg_people', []).filter(p => p.mobile !== S.me.mobile);
-  people.unshift({mobile: S.me.mobile, name: S.me.name}); store.set('pvbg_people', people.slice(0, 8));
+  const all = store.get('pvbg_people', []), old = all.find(p => p.mobile === S.me.mobile) || {}, people = all.filter(p => p.mobile !== S.me.mobile);
+  people.unshift({mobile: S.me.mobile, name: S.me.name, len: S.pinTyped ? S.pinTyped.length : old.len}); store.set('pvbg_people', people.slice(0, 8));
 }
 async function loadRef() {
   const [items, rates, staff, heads, minHeads, customers, branches, banks, oheads] = await Promise.all([
@@ -270,7 +270,8 @@ V.mobile = () => `<div class="hero"><img class="hlogo" src="logo-pv.png" alt="">
 V.pin = () => {
   const m = S.form.mobile, p = store.get('pvbg_people', []).find(x => x.mobile === m);
   return `<div class="hero"><b>${esc(p ? p.name : m)}</b><span>Enter your PIN · మీ పిన్ నమోదు చేయండి</span></div><div class="pad card" style="margin:14px">
-  <label for="pin">PIN · పిన్</label><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="4 or 6 digits" autocomplete="off" style="font-size:24px;letter-spacing:8px;text-align:center">
+  <label for="pin">PIN · పిన్</label><input id="pin" type="password" inputmode="numeric" maxlength="${p && p.len ? p.len : 6}" data-len="${p && p.len ? p.len : ''}" placeholder="${p && p.len ? p.len + ' digits' : '4 or 6 digits'}" autocomplete="off" style="font-size:24px;letter-spacing:8px;text-align:center">
+  <p class="note" style="text-align:center;margin:6px 0 0">It logs in by itself when the PIN is complete · పిన్ పూర్తవగానే లాగిన్ అవుతుంది</p>
   <div id="loginerr" class="err"></div><button class="btn yel" data-act="login">Log in · లాగిన్</button><button class="btn ghost" data-go="pick">Not me</button></div>`;
 };
 
@@ -920,6 +921,11 @@ function afterRender(view) {
   if (view === 'sale') { const q = $('#qty'); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); payCalc(); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
     ['pupi', 'pcash'].forEach(id => { const x = $('#' + id); if (x) x.oninput = payCalc; }); payCalc(); }
   if (view === 'dues' && S.form.due && $('#dueform')) $('#dueform').scrollIntoView({block: 'start'});
+  if (view === 'pin' && $('#pin')) { const i = $('#pin'), len = +i.dataset.len || 0; let tmr; i.focus();
+    const submit = n => { if (!document.body.contains(i) || i.value.length !== n) return; const b = document.querySelector('[data-act="login"]'); if (b && !b.disabled) b.click(); };
+    // known length: log in at once; not known yet on this phone: 6 digits at once, 4 digits after a short pause (in case 2 more are coming)
+    i.oninput = () => { clearTimeout(tmr); const v = i.value.replace(/\D/g, '').slice(0, 6); if (v !== i.value) i.value = v; const n = v.length; if (n) $('#loginerr').textContent = '';
+      if (len ? n === len : n === 6) submit(n); else if (!len && n === 4) tmr = setTimeout(() => submit(4), 1200); }; }
   document.querySelectorAll('select.balsel').forEach(sel => { const u = () => { const h = document.getElementById('bal-' + sel.id); if (h) h.textContent = (sel.selectedOptions[0] || {dataset: {}}).dataset.bal || ''; }; sel.onchange = u; u(); });
   if (view === 'bpcl') { const f = () => { let tot = 0; document.querySelectorAll('.lq').forEach(e => { const a = (+e.value || 0) * +e.dataset.p; tot += a; $('#la-' + e.dataset.i).textContent = a ? rs(a) : ''; }); $('#ltot').textContent = rs(Math.round(tot * 100) / 100); }; document.querySelectorAll('.lq').forEach(e => e.oninput = f); f(); }
 }
@@ -991,7 +997,7 @@ document.addEventListener('click', async ev => {
       session = null; store.del('pvbg_session'); S.me = null; S.branch = null; return go('pick');
     case 'tomobilepin': { const m = val('mob').replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return fail('Enter a 10-digit mobile number.'); S.form = {mobile: m}; return go('pin', true); }
     case 'login': { const p = val('pin'); if (!/^\d{4}(\d{2})?$/.test(p)) { $('#loginerr').textContent = 'PIN is 4 or 6 digits.'; return; }
-      return busy(t, async () => { try { await authCall('password', {email: `pvbharatgas+${S.form.mobile}@gmail.com`, password: 'pvbg' + p}); S.pinTyped = p; touch(); await enter(); } catch (e) { $('#loginerr') ? $('#loginerr').textContent = e.message : toast(e.message); } }); }
+      return busy(t, async () => { try { await authCall('password', {email: `pvbharatgas+${S.form.mobile}@gmail.com`, password: 'pvbg' + p}); S.pinTyped = p; touch(); await enter(); } catch (e) { $('#loginerr') ? $('#loginerr').textContent = e.message : toast(e.message); const pi = $('#pin'); if (pi) { pi.value = ''; pi.focus(); } try { navigator.vibrate && navigator.vibrate(200); } catch (x) {} } }); }
     case 'qty-': case 'qty+': { const q = $('#qty'); q.value = Math.max(1, (+q.value || 1) + (d.act === 'qty+' ? 1 : -1)); q.dispatchEvent(new Event('input')); return; }
     case 'savesale': { const f = S.form; f.memo = val('memo'); const needOtp = otpNeeded(f.item, f.type);
       if (needOtp && !f.otp) return fail('Choose: OTP done, or Without OTP.');
