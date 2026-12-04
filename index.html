@@ -211,12 +211,12 @@ async function loadMe() {
   people.unshift({mobile: S.me.mobile, name: S.me.name}); store.set('pvbg_people', people.slice(0, 8));
 }
 async function loadRef() {
-  const [items, rates, staff, heads, minHeads, customers, branches] = await Promise.all([
+  const [items, rates, staff, heads, minHeads, customers, branches, banks] = await Promise.all([
     get('items', 'select=*&active=is.true&order=sort_order'), get('rates', 'select=*&order=valid_from.desc,id.desc'),
     get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
-    get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*')]);
+    get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*'), get('bank_accounts', 'select=*&order=created_at')]);
   const names = await rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')})));
-  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names};
+  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks};
 }
 function rateFor(item, br, type, day = D()) {
   const pick = t => S.ref.rates.filter(r => r.item_id === item && r.sale_type === t && r.valid_from <= day && (r.branch_id === br || r.branch_id === null))
@@ -252,7 +252,7 @@ async function homeData(b) {
   const [r, transit, later] = await Promise.all([rpc('day_report', {p_day: D(), p_branch: b}), get('v_in_transit', 'to_branch=eq.' + b),
     isToday() || isOwner() ? [] : get('day_closings', `branch_id=eq.${b}&day=gt.${D()}&status=neq.open&order=day&limit=1`)]);
   const dc = r.closings.find(x => x.branch_id === b);
-  return {cash: r.cash.filter(x => x.branch_id === b), stock: r.stock.filter(x => x.branch_id === b), sales: r.sales.filter(x => x.branch_id === b), money: r.money.filter(x => x.branch_id === b), dc, transit, later: later[0]};
+  return {cash: r.cash.filter(x => x.branch_id === b), stock: r.stock.filter(x => x.branch_id === b), sales: r.sales.filter(x => x.branch_id === b), money: r.money.filter(x => x.branch_id === b), open: r.opening_cash.find(x => x.branch_id === b) || {opening: 0, cash_in: 0, cash_out: 0}, dc, transit, later: later[0]};
 }
 const statusPill = st => { st = st || 'open'; const c = {open: 'warn', submitted: '', checked: 'ok', locked: 'ok'}[st]; return `<span class="pill ${c}">Day: ${st[0].toUpperCase() + st.slice(1)}</span>`; };
 function stockTable(stock) {
@@ -275,7 +275,7 @@ V.home = async () => {
     ${attBox(att)}${dayBox()}
     <div style="margin-bottom:10px">${statusPill(d.dc && d.dc.status)}</div>
     ${!open ? `<div class="past">This day is ${esc(d.dc.status)}.<small>To add or change entries for ${esc(dmy(D()))}, ask the main office.</small></div>` : d.later ? `<div class="past">View only<small>${esc(dmy(d.later.day))} is already closed, so ${esc(dmy(D()))} cannot be changed now. Ask the main office.</small></div>` : !canEnterDay() ? `<div class="past">View only<small>You can enter for today or yesterday. For ${esc(dmy(D()))}, ask the main office.</small></div>` : now ? '' : `<div class="past">New entries will be saved on ${esc(dayLabel(D()))}<small>Tap Today to go back.</small></div>`}
-    <div class="kpis"><div class="kpi"><span>${now ? 'Cash in drawer · నగదు' : 'Cash at day end · నగదు'}</span><b>${rs(cashNow)}</b></div><div class="kpi"><span>${now ? 'Sales today' : 'Sales that day'} · అమ్మకాలు</span><b>${rs(salesAmt)}</b><span>${cyl} items · PhonePe ${rs(upi)}</span></div>
+    <div class="kpis"><div class="kpi"><span>${now ? 'Cash in drawer · నగదు' : 'Cash at day end · నగదు'}</span><b>${rs(cashNow)}</b><span>Opening ${rs(d.open.opening)} · In ${rs(d.open.cash_in)} · Out ${rs(d.open.cash_out)}</span></div><div class="kpi"><span>${now ? 'Sales today' : 'Sales that day'} · అమ్మకాలు</span><b>${rs(salesAmt)}</b><span>${cyl} items · PhonePe ${rs(upi)}</span></div>
       <div class="kpi"><span>Expenses · ఖర్చులు</span><b>${rs(exp)}</b></div><div class="kpi"><span>Cylinders sold</span><b>${d.sales.filter(s => (S.ref.items.find(i => i.id === s.item_id) || {}).kind === 'cylinder').reduce((a, s) => a + Number(s.qty), 0)}</b></div></div>
     ${withBoys.length ? `<div class="card"><h2>Cash with delivery boys</h2>${withBoys.map(w => `<div class="row"><span>${esc(staffName(w.delivery_boy))}</span><b style="text-align:right">${rs(w.balance)}</b></div>`).join('')}</div>` : ''}
     ${d.transit.length ? `<div class="card" style="border-color:#e6b800"><h2>📦 Coming to you · వస్తున్నవి</h2><ul class="list">${d.transit.map(t => `<li><div>${t.qty} ${esc(itemName(t.item_id))} (${t.state})<small>from ${BR[t.from_branch]} · sent ${dmy(t.day)}</small></div>${canEnterDay() ? `<button class="mini" data-recv="${t.id}">Received ✓</button>` : ''}</li>`).join('')}</ul><p class="note">Tap Received only when the cylinders reach your godown. Until then they are counted in neither godown.</p></div>` : ''}
@@ -403,7 +403,7 @@ V.close = async () => {
     <div class="card"><h2>1 · PhonePe at the counter · ఫోన్‌పే</h2><div class="row"><span>Cash / PhonePe sales today</span><b style="text-align:right">${rs(sold)}</b></div>
       <label for="upic">PhonePe received at the counter today (₹)</label><input id="upic" type="number" inputmode="decimal" value="${upi0 || ''}" placeholder="0">
       <p class="note">Copy today's total from the PhonePe Business app. Delivery boys' PhonePe is entered when they settle (Money in).</p></div>
-    <div class="card"><h2>2 · Closing Cash · ముగింపు నగదు</h2><div class="row"><span>Cash as per app (after PhonePe)</span><b id="cashexp" style="text-align:right">${rs(cashNow)}</b></div>
+    <div class="card"><h2>2 · Closing Cash · ముగింపు నగదు</h2><div class="row"><span>Opening cash (start of day)</span><b style="text-align:right">${rs(d.open.opening)}</b></div><div class="row"><span>Cash in today / out today</span><b style="text-align:right">+${rs(d.open.cash_in)} / −${rs(d.open.cash_out)}</b></div><div class="row"><span>Cash as per app (after PhonePe)</span><b id="cashexp" style="text-align:right">${rs(cashNow)}</b></div>
       ${denomBox({target: 'cc', open: true, title: 'Count the notes · నోట్లు లెక్కించండి'})}
       <label for="cc">Closing Cash (${isToday() ? 'cash in the drawer now' : 'cash counted at the end of ' + esc(dmy(D()))})</label><input id="cc" type="number" inputmode="decimal" data-app="${cashNow}" data-upi0="${upi0}">
       <div id="diff" class="note"></div><label for="why">Reason for the difference</label><input id="why" autocomplete="off"></div>
@@ -540,6 +540,19 @@ V.assignotp = async () => {
     <div class="card"><h2>Rounds today</h2><ul class="list">${groups.map(g => `<li><div>${hm(g.at)} · by ${esc(staffName(g.by))}${g.off ? ' · <b class="neg">cancelled</b>' : ''}<small>${g.items.map(r => esc(staffName(r.staff_id)) + ' ' + r.qty).join(', ')}</small></div>${!g.off && (isOwner() || g.by === S.me.id) ? `<button class="mini" data-cancelround="${g.id}">Cancel</button>` : ''}</li>`).join('') || '<li class="note">No rounds yet today.</li>'}</ul></div></div>`;
 };
 
+/* ---- Bank accounts (main office) ---- */
+V.banks = async () => {
+  const t = D(), r = await rpc('day_report', {p_day: t}), bal = id => Number((r.banks.find(x => x.bank_id === id) || {}).balance || 0);
+  const banks = (S.ref.banks || []).filter(x => x.active);
+  return bar('Bank accounts · బ్యాంకు', 'Balances at end of ' + dayLabel(t), 'owner') + `<div class="pad"><div class="card"><ul class="list">
+    ${banks.map(x => `<li><div><b>${esc(x.name)}</b> ${x.is_default ? '<span class="pill ok">PhonePe & deposits go here</span>' : ''}<small>${bal(x.id) < 0 ? 'Overdraft used' : 'Balance'}</small></div><div style="text-align:right"><b class="${bal(x.id) < 0 ? 'neg' : ''}" style="font-size:18px">${rs(bal(x.id))}</b>${x.is_default ? '' : `<br><button class="mini" data-defbank="${x.id}">Make default</button>`}</div></li>`).join('')}
+    <li><div><b>Total</b></div><b style="font-size:18px">${rs(banks.reduce((a, x) => a + bal(x.id), 0))}</b></li></ul>
+    <p class="note">PhonePe totals and cash deposits from the godowns go into the default account. Set opening balances on the Opening screen.</p></div>
+    <details class="card"><summary><b>＋ Add a bank account</b></summary><label for="bn">Bank and account name</label><input id="bn" placeholder="e.g. SBI Pichatur current account" autocomplete="off">
+      <div id="err" class="err"></div><button class="btn" data-act="addbank">Add</button></details>
+    <button class="btn ghost" data-go="opening">Opening balances</button></div>`;
+};
+
 /* ---- My PIN ---- */
 V.newpin = () => { const forced = S.me.must_change_pin, digits = isOwner() ? 6 : 4;
   return bar(forced ? 'Choose your own PIN' : 'Change my PIN', S.me.name, forced ? null : homeView()) + `<div class="pad"><div class="card">
@@ -596,13 +609,13 @@ V.owner = async () => {
   const bank = sum(cash, c => c.mode === 'bank'), bpcl = sum(cash, c => c.mode === 'bpcl'), ho = sum(cash, c => c.branch_id === 'HO' && c.mode === 'cash');
   const card = b => { const dc = dcs.find(x => x.branch_id === b); const s = sales.filter(x => x.branch_id === b);
     return `<div class="card"><div class="row"><h2 style="margin:0">${BR[b]}</h2><span style="text-align:right">${statusPill(dc && dc.status)}</span></div>
-      <div class="row" style="margin-top:8px"><span>${now ? 'Cash in drawer' : 'Cash at day end'}<b style="display:block;font-size:20px">${rs(sum(cash, c => c.branch_id === b && c.mode === 'cash'))}</b></span><span>${now ? 'Sales today' : 'Sales that day'}<b style="display:block;font-size:20px">${rs(s.reduce((a, r) => a + Number(r.amount), 0))}</b></span></div>
+      <div class="row" style="margin-top:8px"><span>${now ? 'Cash in drawer' : 'Cash at day end'}<b style="display:block;font-size:20px">${rs(sum(cash, c => c.branch_id === b && c.mode === 'cash'))}</b><small class="note">opening ${rs((r.opening_cash.find(x => x.branch_id === b) || {}).opening || 0)}</small></span><span>${now ? 'Sales today' : 'Sales that day'}<b style="display:block;font-size:20px">${rs(s.reduce((a, r) => a + Number(r.amount), 0))}</b></span></div>
       ${(() => { const e = -r.money.filter(m => m.branch_id === b && m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0); return e ? `<p class="note">Expenses: ${rs(e)}</p>` : ''; })()}
       ${(() => { const o = r.otp_sales.filter(x => x.branch_id === b), y = o.filter(x => x.otp === 'otp').reduce((a, x) => a + x.qty, 0), n = o.filter(x => x.otp === 'no_otp').reduce((a, x) => a + x.qty, 0); return y || n ? `<p class="note">Domestic: OTP ${y} · <b class="${n ? 'neg' : ''}">without OTP ${n}</b></p>` : ''; })()}
       ${sum(cash, c => c.branch_id === b && c.mode === 'with_delivery') ? `<p class="note">With delivery boys: ${rs(sum(cash, c => c.branch_id === b && c.mode === 'with_delivery'))}</p>` : ''}
       <button class="btn ghost" data-branch="${b}">Open ${BR[b]}</button></div>`; };
   return bar('Main office · ప్రధాన కార్యాలయం', S.me.name + ' · ' + dayLabel(t)) + `<div class="pad">${dayBox()}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
-    <div class="kpis"><div class="kpi"><span>Bank / UPI (ICICI)</span><b>${rs(bank)}</b></div><div class="kpi"><span>With BPCL (online)</span><b>${rs(bpcl)}</b></div><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
+    <div class="kpis"><button class="kpi" data-go="banks" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Bank – all accounts ›</span><b>${rs(bank)}</b></button><div class="kpi"><span>With BPCL (online)</span><b>${rs(bpcl)}</b></div><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
     ${pending.length ? `<div class="card" style="border-color:#e6b800"><h2>Submitted days · తనిఖీ చేయాలి</h2><ul class="list">${pending.map(p => `<li><div>${BR[p.branch_id]} · ${dmy(p.day)}<small>Closing ${rs(p.closing_cash)} · difference <b class="${Number(p.cash_difference) < 0 ? 'neg' : ''}">${rs(p.cash_difference)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><button class="mini" data-approve="${p.branch_id}|${p.day}">Checked ✓</button><button class="mini" data-lock="${p.branch_id}|${p.day}">Lock</button></li>`).join('')}</ul></div>` : ''}
     ${card('VJ')}${card('PC')}
     <div class="card"><h2>${now ? 'Stock – all godowns' : 'Stock at end of ' + esc(dmy(t))}</h2>${['VJ', 'PC'].map(b => `<p style="margin:8px 0 4px"><b>${BR[b]}</b></p>${stockTable(stock.filter(r => r.branch_id === b))}`).join('')}</div>
@@ -641,8 +654,8 @@ V.opening = () => `${bar('Opening balances', 'For the start date only', 'owner')
     <label for="oi">Item</label><select id="oi">${S.ref.items.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>
     <div class="row"><div><label for="of">Full</label><input id="of" type="number" inputmode="numeric"></div><div><label for="oe">Empty</label><input id="oe" type="number" inputmode="numeric"></div><div><label for="od">Defective</label><input id="od" type="number" inputmode="numeric"></div></div>
     <label for="odate">As on date</label><input id="odate" type="date" value="${D()}" max="${today()}"><button class="btn" data-act="openstock">Save opening stock</button></div>
-  <div class="card"><h2>Opening cash / bank</h2><label for="cb">Where</label><select id="cb"><option value="VJ|cash">Vijayapuram drawer</option><option value="PC|cash">Pichatur drawer</option><option value="HO|cash">Main office cash</option><option value="HO|bank">Bank – ICICI OD</option></select>
-    <label for="ca">Amount (₹)</label><input id="ca" type="number" inputmode="decimal"><label for="cdate">As on date</label><input id="cdate" type="date" value="${D()}" max="${today()}"><button class="btn" data-act="opencash">Save opening cash</button></div>
+  <div class="card"><h2>Opening cash / bank</h2><label for="cb">Where</label><select id="cb"><option value="VJ|cash">Vijayapuram drawer</option><option value="PC|cash">Pichatur drawer</option><option value="HO|cash">Main office cash</option>${(S.ref.banks || []).filter(x => x.active).map(x => `<option value="BANK|${x.id}">Bank – ${esc(x.name)}</option>`).join('')}</select>
+    <label for="ca">Amount (₹)</label><p class="note" style="margin:0">For a bank overdraft in use, type the amount owed as minus, e.g. -250000. Add more bank accounts under Bank on your main screen.</p><input id="ca" type="number" inputmode="decimal"><label for="cdate">As on date</label><input id="cdate" type="date" value="${D()}" max="${today()}"><button class="btn" data-act="opencash">Save opening cash</button></div>
   <div id="err" class="err pad"></div></div>`;
 
 /* ---------- router ---------- */
@@ -705,6 +718,7 @@ document.addEventListener('click', async ev => {
   if (d.setoffice) return busy(t, async () => { const c = await whereAmI(); if (c.accuracy > 100) throw new Error(`The location is not exact yet (±${Math.round(c.accuracy)} m). Wait a minute near a window and try again.`);
     await rpc('set_office', {p_branch: d.setoffice, p_lat: c.latitude, p_lng: c.longitude}); await loadRef(); toast(BR[d.setoffice] + ' location set ✓'); rerender(); });
   if (d.saveoffice) return busy(t, async () => { await rpc('set_office', clean({p_branch: d.saveoffice, p_radius: +val('r-' + d.saveoffice) || undefined, p_late_after: val('l-' + d.saveoffice) || undefined})); await loadRef(); toast('Saved ✓'); rerender(); });
+  if (d.defbank) return busy(t, async () => { await rpc('set_default_bank', {p_bank: d.defbank}); await loadRef(); toast('PhonePe and deposits now go to ' + (S.ref.banks.find(x => x.id === d.defbank) || {}).name); rerender(); });
   if (d.rejoin) return busy(t, async () => { await rpc('staff_rejoin', {p_staff: d.rejoin}); await loadRef(); toast('Back on the staff list'); rerender(); });
   if (d.viewas) return staffOption(d.viewas, 'viewas');
   if (d.branch) { S.branch = d.branch; return go('home'); }
@@ -768,6 +782,8 @@ document.addEventListener('click', async ev => {
     case 'exitview': S.me = S.realMe; S.realMe = null; S.viewAs = false; S.branch = null; return go('staff');
     case 'saveotp': { const d2 = val('od2'); if (d2 === '') return fail('Enter how many you completed.');
       return busy(t, async () => { await rpc('set_otp_done', clean({p_done: +d2, p_day: D(), p_staff: $('#ow') ? val('ow') : undefined})); toast('Saved ✓ · సేవ్ అయింది'); go(S.view); }); }
+    case 'addbank': { if (!val('bn')) return fail('Write the bank and account name.');
+      return busy(t, async () => { await rpc('add_bank_account', {p_name: val('bn')}); await loadRef(); toast('Bank account added ✓'); go('banks'); }); }
     case 'saveround': { const items = [...document.querySelectorAll('.oq')].filter(i => +i.value > 0).map(i => ({staff: i.dataset.s, qty: +i.value})); if (!items.length) return fail('Type at least one number.');
       return busy(t, async () => { await rpc('assign_otps', {p_items: items}); toast('Round saved ✓'); go('assignotp'); }); }
     case 'grantduty': { if (!val('dn')) return fail('Write the work or place.');
@@ -779,21 +795,24 @@ document.addEventListener('click', async ev => {
     case 'openstock': return busy(t, async () => { let n = 0;
       for (const [id, k] of [['of', 'opening_full'], ['oe', 'opening_empty'], ['od', 'opening_defective']]) { const q = +val(id); if (q > 0) { await rpc('stock_entry', {p_branch: val('ob'), p_item: val('oi'), p_kind: k, p_qty: q, p_day: val('odate')}); n++; } }
       if (!n) throw new Error('Enter at least one number.'); toast('Opening stock saved ✓'); go('opening'); });
-    case 'opencash': { const [b, mode] = val('cb').split('|'), a = +val('ca'); if (!(a > 0)) return fail('Enter the amount.');
+    case 'opencash': { const [b, mode] = val('cb').split('|'), a = +val('ca');
+      if (b === 'BANK') { if (!a) return fail('Enter the balance.'); return busy(t, async () => { await rpc('bank_opening', {p_bank: mode, p_amount: a, p_day: val('cdate')}); toast('Opening bank balance saved ✓'); go('opening'); }); }
+      if (!(a > 0)) return fail('Enter the amount.');
       return busy(t, async () => { await rpc('add_cash', {p_branch: b, p_kind: 'opening', p_amount: a, p_mode: mode, p_day: val('cdate')}); toast('Opening cash saved ✓'); go('opening'); }); }
   }
 });
 async function staffOption(id, what) {
   const s = S.ref.staff.find(x => x.id === id); if (!s || !what) return;
+  const run = f => f().catch(e => toast(e.message));   // errors as a toast: this screen's error line is inside "Add staff"
   if (what === 'mobile') { const m = await ask('New mobile number for ' + s.name, {type: 'tel', mode: 'numeric', ph: '10 digits', ok: 'Change'}); if (!m) return;
-    return busy(null, async () => { await fn('staff-admin', {action: 'change_mobile', staff_id: s.id, mobile: m}); await loadRef(); toast('Mobile changed'); rerender(); }); }
+    return run(async () => { await fn('staff-admin', {action: 'change_mobile', staff_id: s.id, mobile: m}); await loadRef(); toast('Mobile changed'); rerender(); }); }
   if (what === 'pin') { const own = s.roles.includes('owner');
     const p = await ask((s.user_id ? 'Reset PIN for ' : 'Set PIN for ') + s.name, {type: 'password', mode: 'numeric', ph: own ? '6 digits' : '4 or 6 digits', note: 'Login: ' + (s.mobile || 'no mobile') + '. ' + (own ? 'This becomes your PIN.' : 'This is a temporary PIN. Tell it to ' + s.name + ' yourself; they choose their own at the next login.'), ok: 'Set PIN'}); if (!p) return;
-    return busy(null, async () => { await fn('staff-admin', {action: 'set_pin', staff_id: s.id, pin: p}); await loadRef(); toast('PIN set for ' + s.name); rerender(); }); }
+    return run(async () => { await fn('staff-admin', {action: 'set_pin', staff_id: s.id, pin: p}); await loadRef(); toast('PIN set for ' + s.name); rerender(); }); }
   if (what === 'viewas') { S.realMe = S.me; S.me = {...s}; S.viewAs = true; S.day = today(); S.branch = isLimited() ? null : myBranches()[0] || null; return home(); }
-  if (what === 'place') return busy(null, async () => { await rpc('set_work_place', {p_staff: s.id, p_branch: s.work_branch === 'VJ' ? 'PC' : 'VJ'}); await loadRef(); toast(s.name + ' now works at ' + BR[s.work_branch === 'VJ' ? 'PC' : 'VJ']); rerender(); });
+  if (what === 'place') return run(async () => { await rpc('set_work_place', {p_staff: s.id, p_branch: s.work_branch === 'VJ' ? 'PC' : 'VJ'}); await loadRef(); toast(s.name + ' now works at ' + BR[s.work_branch === 'VJ' ? 'PC' : 'VJ']); rerender(); });
   if (what === 'leave') { const note = await ask(s.name + ' left the job?', {note: 'Their login stops working now. All their past entries stay in the books. You can bring them back later.', ph: 'Note: resigned / stopped / other', ok: 'Confirm'}); if (!note) return;
-    return busy(null, async () => { await rpc('staff_leave', {p_staff: s.id, p_note: note}); await loadRef(); toast(s.name + ' moved to "Left the job"'); rerender(); }); }
+    return run(async () => { await rpc('staff_leave', {p_staff: s.id, p_note: note}); await loadRef(); toast(s.name + ' moved to "Left the job"'); rerender(); }); }
 }
 document.addEventListener('change', ev => { if (ev.target.id === 'cam') return finishAttendance(ev.target.files[0]);
   if (ev.target.dataset && ev.target.dataset.staffopt) { const id = ev.target.dataset.staffopt, v = ev.target.value; ev.target.value = ''; return staffOption(id, v); }
