@@ -278,7 +278,7 @@ V.home = async () => {
     <div class="kpis"><div class="kpi"><span>${now ? 'Cash in drawer · నగదు' : 'Cash at day end · నగదు'}</span><b>${rs(cashNow)}</b></div><div class="kpi"><span>${now ? 'Sales today' : 'Sales that day'} · అమ్మకాలు</span><b>${rs(salesAmt)}</b><span>${cyl} items · UPI ${rs(upi)}</span></div>
       <div class="kpi"><span>Expenses · ఖర్చులు</span><b>${rs(exp)}</b></div><div class="kpi"><span>Cylinders sold</span><b>${d.sales.filter(s => (S.ref.items.find(i => i.id === s.item_id) || {}).kind === 'cylinder').reduce((a, s) => a + Number(s.qty), 0)}</b></div></div>
     ${withBoys.length ? `<div class="card"><h2>Cash with delivery boys</h2>${withBoys.map(w => `<div class="row"><span>${esc(staffName(w.delivery_boy))}</span><b style="text-align:right">${rs(w.balance)}</b></div>`).join('')}</div>` : ''}
-    ${d.transit.length ? `<div class="card" style="border-color:#e6b800"><h2>${d.transit.length} transfer(s) to receive</h2><button class="btn yel" data-go="stock">Open Stock · స్టాక్</button></div>` : ''}
+    ${d.transit.length ? `<div class="card" style="border-color:#e6b800"><h2>📦 Coming to you · వస్తున్నవి</h2><ul class="list">${d.transit.map(t => `<li><div>${t.qty} ${esc(itemName(t.item_id))} (${t.state})<small>from ${BR[t.from_branch]} · sent ${dmy(t.day)}</small></div>${canEnterDay() ? `<button class="mini" data-recv="${t.id}">Received ✓</button>` : ''}</li>`).join('')}</ul><p class="note">Tap Received only when the cylinders reach your godown. Until then they are counted in neither godown.</p></div>` : ''}
     <div class="tiles">${tiles.map(x => `<button class="tile ${x[4] || ''}" data-go="${x[0]}"><i>${x[1]}</i>${x[2]}<span class="te">${x[3]}</span></button>`).join('')}</div>
     <div class="card"><h2>${now ? 'Stock now · ప్రస్తుత స్టాక్' : 'Stock at end of ' + esc(dmy(D())) + ' · స్టాక్'}</h2>${stockTable(d.stock)}</div></div>${myPinBtn()}`;
 };
@@ -368,7 +368,8 @@ V.stock = async () => {
   const f = S.form, b = S.branch, transit = await get('v_in_transit', 'to_branch=eq.' + b);
   const acts = [['load', 'BPCL load received'], ['empties_to_plant', 'Empties sent to plant'], ['found_defective', 'Full found defective'], ['defective_to_plant', 'Defective sent to plant'], ['send', 'Send to other godown']];
   if (!f.act) f.act = 'load';
-  const cyl = S.ref.items.filter(i => i.kind === 'cylinder'), other = b === 'VJ' ? 'PC' : 'VJ';
+  const cyl = S.ref.items.filter(i => i.kind === 'cylinder'), dests = S.ref.branches.filter(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b);
+  if (!dests.some(x => x.id === f.to)) f.to = (dests[0] || {}).id;
   const itemSel = list => `<label for="it">Item · సిలిండర్</label><select id="it">${list.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>`;
   return bar('Stock · స్టాక్', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}
     ${transit.length ? `<div class="card" style="border-color:#e6b800"><h2>To receive · వచ్చినవి</h2><ul class="list">${transit.map(t => `<li><div>${t.qty} ${esc(itemName(t.item_id))} (${t.state})<small>from ${BR[t.from_branch]} · ${dmy(t.day)}</small></div><button class="mini" data-recv="${t.id}">Received ✓</button></li>`).join('')}</ul></div>` : ''}
@@ -376,7 +377,7 @@ V.stock = async () => {
     ${f.act === 'load' ? `<label for="inv">BPCL invoice no.</label><input id="inv" autocomplete="off"><label for="invd">Invoice date</label><input id="invd" type="date" value="${D()}" max="${today()}">${itemSel(cyl)}
       <label for="q1">Full cylinders received · వచ్చిన నిండు</label><input id="q1" type="number" inputmode="numeric"><label for="q2">Empties sent back · పంపిన ఖాళీలు</label><input id="q2" type="number" inputmode="numeric" value="0">` : ''}
     ${['empties_to_plant', 'found_defective', 'defective_to_plant'].includes(f.act) ? `${itemSel(cyl)}<label for="q1">Quantity · సంఖ్య</label><input id="q1" type="number" inputmode="numeric">` : ''}
-    ${f.act === 'send' ? `<p class="note">Send to <b>${BR[other]}</b>. They confirm when it arrives.</p>${itemSel(S.ref.items)}<label>Which · ఏవి</label><div class="chips">${['full', 'empty', 'defective'].map(s => `<button class="chip ${(f.st || 'full') === s ? 'on' : ''}" data-set="st" data-v="${s}">${s} · ${STATE_TE[s]}</button>`).join('')}</div><label for="q1">Quantity · సంఖ్య</label><input id="q1" type="number" inputmode="numeric">` : ''}
+    ${f.act === 'send' ? `${dests.length > 1 ? `<label>Send to · ఎక్కడికి</label><div class="chips">${dests.map(x => `<button class="chip ${f.to === x.id ? 'on' : ''}" data-set="to" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : `<p class="note">Send to <b>${esc((dests[0] || {}).name || '')}</b>.</p>`}<p class="note">The other godown taps "Received ✓" when the cylinders arrive.</p>${itemSel(S.ref.items)}<label>Which · ఏవి</label><div class="chips">${['full', 'empty', 'defective'].map(s => `<button class="chip ${(f.st || 'full') === s ? 'on' : ''}" data-set="st" data-v="${s}">${s} · ${STATE_TE[s]}</button>`).join('')}</div><label for="q1">Quantity · సంఖ్య</label><input id="q1" type="number" inputmode="numeric">` : ''}
     <label for="rem">Remarks</label><input id="rem" autocomplete="off">
     <div id="err" class="err"></div><button class="btn yel" data-act="savestock">Save · సేవ్</button></div></div>`;
 };
@@ -740,7 +741,7 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => {
         if (f.act === 'load') { if (!val('inv')) throw new Error('Enter the BPCL invoice number.'); if (!(q > 0)) throw new Error('Enter full cylinders received.');
           await rpc('add_bpcl_load', clean({p_branch: S.branch, p_invoice_no: val('inv'), p_invoice_date: val('invd'), p_item: val('it'), p_qty_full: q, p_empties_sent: +val('q2') || 0, p_note: note, p_day: D()})); }
-        else if (f.act === 'send') { if (!(q > 0)) throw new Error('Enter the quantity.'); await rpc('send_transfer', clean({p_from: S.branch, p_to: S.branch === 'VJ' ? 'PC' : 'VJ', p_item: val('it'), p_state: f.st || 'full', p_qty: q, p_note: note, p_day: D()})); }
+        else if (f.act === 'send') { if (!(q > 0)) throw new Error('Enter the quantity.'); await rpc('send_transfer', clean({p_from: S.branch, p_to: f.to, p_item: val('it'), p_state: f.st || 'full', p_qty: q, p_note: note, p_day: D()})); }
         else { if (!(q > 0)) throw new Error('Enter the quantity.'); await rpc('stock_entry', clean({p_branch: S.branch, p_item: val('it'), p_kind: f.act, p_qty: q, p_note: note, p_day: D()})); }
         toast('Saved ✓'); S.form = {act: f.act}; go('stock', true); }); }
     case 'submitday': { const cc = val('cc'); if (cc === '') return fail('Enter the Closing Cash.');
@@ -792,6 +793,17 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target
 window.addEventListener('online', () => S.view && !['pick', 'mobile', 'pin'].includes(S.view) && rerender());
 window.addEventListener('offline', () => toast('No internet · ఇంటర్నెట్ లేదు'));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && Date.now() - store.get('pvbg_active', 0) > LOCK_MIN * 60000) start(); });
+// Phone back button / back gesture: same as the screen's Back; on a home screen, press twice to close the app.
+history.replaceState({pvbg: 'base'}, ''); history.pushState({pvbg: 'app'}, '');
+let backOnce = 0;
+window.addEventListener('popstate', () => {
+  const keep = () => history.pushState({pvbg: 'app'}, '');
+  const m = $('#modal'); if (m && m.style.display === 'flex') { const no = $('#askno'); if (no) no.click(); else closeModal(); return keep(); }
+  const back = document.querySelector('.bar [data-go]'); if (back) { back.click(); return keep(); }
+  if (S.viewAs) { const ex = document.querySelector('[data-act="exitview"]'); if (ex) ex.click(); return keep(); }
+  if (Date.now() - backOnce < 2500) return history.back();
+  backOnce = Date.now(); toast('Press back again to close the app'); keep();
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 start();
 }
