@@ -46,6 +46,12 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .hero.hm .hlogo{width:64px;height:64px;margin:0 auto 6px;border-radius:14px}
 .hero.hm b{font-size:24px;line-height:1.1}.hero.hm .hname{display:block;font-size:13px;opacity:.85}
 .hero.hm .hplace{display:block;font-size:18px;font-weight:700;margin-top:10px;opacity:1}.hero.hm small{display:block;opacity:.85;font-size:13px}
+.hero.hw{text-align:left;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
+.hw .hrow{display:flex;align-items:flex-start;gap:16px}
+.hw .hl{display:flex;flex-direction:column;align-items:center;flex:none}.hw .hl img{width:78px;height:78px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.25);display:block}.hw .hl b{font-size:17px;letter-spacing:1px;margin-top:5px}
+.hw .hg{display:flex;flex-direction:column;justify-content:center;height:78px;min-width:0}.hw .hg span{font-size:28px;line-height:1.05;opacity:.9;display:block}.hw .hg b{font-size:var(--nf,40px);line-height:1.05;font-weight:800;color:#ffd84d;overflow-wrap:anywhere;display:block}
+.hw .hfoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}.hw .hft{flex:1;min-width:0}.hw .hft b{display:block;font-size:16px}.hw .hft small{display:block;opacity:.85;font-size:13px}
+.hw .hfoot button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
@@ -249,10 +255,12 @@ function rateFor(item, br, type, day = D()) {
 function bar(title, sub, back) {
   return (S.viewAs ? `<div class="past" style="margin:0;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Viewing as ${esc(S.me.name)} – read only</span><button class="mini" data-act="exitview">Exit</button></div>` : '') + `<div class="bar">${back ? `<button data-go="${back}">‹ Back</button>` : ''}<h1>${esc(title)}<small>${esc(sub || '')}</small></h1>${!back ? '<button data-act="switch">Switch user</button>' : ''}</div>${navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>'}`;
 }
-// Main screens: the blue PVBG header with the PV logo (like the loading screen)
+// Main screens: the blue header – PV logo and PVBG on the left, "Welcome, <name>!" on the right in big letters
 function homeBar(title, sub, back) {
+  const first = String(S.me && S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 12 ? '26px' : first.length > 9 ? '32px' : '40px';
   return (S.viewAs ? `<div class="past" style="margin:0;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Viewing as ${esc(S.me.name)} – read only</span><button class="mini" data-act="exitview">Exit</button></div>` : '')
-    + `<div class="hero hm">${back ? `<button class="hbtn l" data-go="${back}">‹ Back</button>` : ''}${!back ? '<button class="hbtn r" data-act="switch">Switch user</button>' : ''}<img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span class="hname">P.V. Bharatgas Gramin Vitrak</span><span class="hplace">${esc(title)}</span><small>${esc(sub || '')}</small></div>`
+    + `<div class="hero hw"><div class="hrow"><div class="hl"><img src="logo-pv.png" alt=""><b>PVBG</b></div><div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
+      <div class="hfoot">${back ? `<button data-go="${back}">‹ Back</button>` : ''}<div class="hft"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>${!back ? '<button data-act="switch">Switch user</button>' : ''}</div></div>`
     + (navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>');
 }
 const V = {};
@@ -311,7 +319,7 @@ V.home = async () => {
   const cashCards = (cin.length ? `<div class="card" style="border-color:#e6b800"><h2>💰 Cash coming to you · వస్తున్న నగదు</h2><ul class="list">${cin.map(x => `<li><div><b>${rs(x.amount)}</b> from ${BR[x.from_branch]}<small>sent by ${esc(staffName(x.sent_by))} · ${dmy(x.day)} ${hm(x.sent_at)}${x.denoms ? '<br>' + esc(denomText(x.denoms)) : ''}${x.note ? '<br>' + esc(x.note) : ''}</small></div>${canEnterDay() ? `<div style="text-align:right"><button class="mini" data-crecv="${x.id}">Received ${rs(x.amount)} ✓</button><br><button class="mini" data-crless="${x.id}">Less?</button></div>` : ''}</li>
       ${S.form.crless === x.id ? `<li style="display:block"><label for="cra">Amount you counted (₹)</label><input id="cra" type="number" inputmode="decimal">${denomBox({target: 'cra', open: true, title: 'Count the notes · నోట్లు లెక్కించండి'})}<label for="crn">Why is it less? (${esc(staffName(x.sent_by))} will see this)</label><input id="crn" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="crsave">Save · సేవ్</button></li>` : ''}`).join('')}</ul><p class="note">Count it first. Tap Received only for the amount in your hand.</p></div>` : '')
     + (cout.length || cdone.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${cout.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${dmy(x.day)} ${hm(x.sent_at)} · waiting for them to receive</small></div>${canEnterDay() ? `<button class="mini" data-ccancel="${x.id}">Take back</button>` : ''}</li>`).join('')}${cdone.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${Number(x.received_amount) < Number(x.amount) ? `<b class="neg">Received only ${rs(x.received_amount)} – ${rs(x.amount - x.received_amount)} less</b> by ${esc(staffName(x.received_by))}: ${esc(x.receive_note || '')}<br>The difference is on the Not yet paid list.` : `Received ✓ by ${esc(staffName(x.received_by))} ${hm(x.received_at)}`}</small></div></li>`).join('')}</ul></div>` : '');
-  return homeBar(BR[b] + (isOwner() ? ' (as main office)' : ''), S.me.name + ' · ' + dayLabel(D()), isOwner() ? 'owner' : null) + `<div class="pad">
+  return homeBar(BR[b] + (isOwner() ? ' (as main office)' : ''), dayLabel(D()), isOwner() ? 'owner' : null) + `<div class="pad">
     ${attBox(att)}${dayBox()}
     <div style="margin-bottom:10px">${statusPill(d.dc && d.dc.status)}</div>
     ${!open ? `<div class="past">This day is ${esc(d.dc.status)}.<small>${isOwner() ? (d.dc.status === 'locked' ? 'A locked day cannot be reopened. Make a correcting entry on today\'s date.' : `Reopen it so ${esc(BR[b])} can change entries and do Day End again.`) : `To add or change entries for ${esc(dmy(D()))}, ask the main office.`}</small>${isOwner() && d.dc.status !== 'locked' ? '<button class="btn ghost" data-act="reopen" style="margin-top:10px">🔓 Reopen this day</button>' : ''}</div>` : d.later ? `<div class="past">View only<small>${esc(dmy(d.later.day))} is already closed, so ${esc(dmy(D()))} cannot be changed now. Ask the main office.</small></div>` : !canEnterDay() ? `<div class="past">View only<small>You can enter for today or yesterday. For ${esc(dmy(D()))}, ask the main office.</small></div>` : now ? '' : `<div class="past">New entries will be saved on ${esc(dayLabel(D()))}<small>Tap Today to go back.</small></div>`}
@@ -659,7 +667,7 @@ V.entries = async () => {
 V.mydeliveries = async () => {
   const [sales, cash, att] = await Promise.all([get('sales', `delivered_by=eq.${S.me.id}&day=eq.${today()}&order=created_at.desc`), get('v_cash_now', 'mode=eq.with_delivery'), myAtt()]);
   const held = cash.filter(c => c.delivery_boy === S.me.id).reduce((a, c) => a + Number(c.balance), 0);
-  return homeBar('My deliveries', S.me.name + ' · ' + dmy(today())) + `<div class="pad">${attBox(att)}<div class="kpis"><div class="kpi"><span>With me (cash + PhonePe) · నా దగ్గర</span><b>${rs(held)}</b></div><div class="kpi"><span>Deliveries today</span><b>${sales.filter(s => !s.reverses).length}</b></div></div>
+  return homeBar('My deliveries', dayLabel(today())) + `<div class="pad">${attBox(att)}<div class="kpis"><div class="kpi"><span>With me (cash + PhonePe) · నా దగ్గర</span><b>${rs(held)}</b></div><div class="kpi"><span>Deliveries today</span><b>${sales.filter(s => !s.reverses).length}</b></div></div>
     <button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
     ${held > 0 ? `<div class="card">${denomBox({expect: held, open: true, title: 'Count my cash before handing over · అప్పగించే ముందు లెక్కించండి'})}<p class="note">This is only for checking. The in-charge records the cash when you hand it over.</p></div>` : ''}
     <div class="card"><ul class="list">${sales.map(s => `<li><div>${Math.abs(s.qty)} × ${esc(itemName(s.item_id))}<small>${BR[s.branch_id]} · ${hm(s.created_at)} · ${esc(s.pay_mode)}</small></div><span class="amt">${rs(s.amount)}</span></li>`).join('') || '<li class="note">No deliveries yet today.</li>'}</ul></div></div>${myPinBtn()}`;
@@ -802,7 +810,7 @@ V.myotp = async () => {
   const live = rounds.filter(r => !r.cancelled_at), given = d => live.filter(r => r.day === d).reduce((a, r) => a + r.qty, 0);
   const cur = counts.find(r => r.day === t) || {}, can = isOwner() || t >= addDays(today(), -1), g = given(t);
   const days = [...new Set(live.map(r => r.day).concat(counts.map(c => c.day)))].sort().reverse();
-  return (home ? homeBar : bar)('My OTPs · నా ఓటీపీలు', S.me.name + ' · ' + dayLabel(t), home ? null : homeView()) + `<div class="pad">${home ? attBox(att) : ''}${dayBox()}<div class="card">
+  return (home ? homeBar : bar)('My OTPs · నా ఓటీపీలు', (home ? '' : S.me.name + ' · ') + dayLabel(t), home ? null : homeView()) + `<div class="pad">${home ? attBox(att) : ''}${dayBox()}<div class="card">
     <div class="row"><span>OTPs given to me · నాకు ఇచ్చినవి</span><b style="text-align:right;font-size:22px">${g}</b></div>
     ${live.filter(r => r.day === t).map(r => `<p class="note" style="margin:2px 0">${r.qty} at ${hm(r.created_at)} by ${esc(staffName(r.assigned_by))}</p>`).join('')}
     ${can ? `<label for="od2">Completed so far · పూర్తి చేసినవి</label><input id="od2" type="number" inputmode="numeric" min="0" data-given="${g}" value="${cur.done ?? ''}">
@@ -845,7 +853,7 @@ V.owner = async () => {
       ${(() => { const o = r.otp_sales.filter(x => x.branch_id === b), y = o.filter(x => x.otp === 'otp').reduce((a, x) => a + x.qty, 0), n = o.filter(x => x.otp === 'no_otp').reduce((a, x) => a + x.qty, 0); return y || n ? `<p class="note">Domestic: OTP ${y} · <b class="${n ? 'neg' : ''}">without OTP ${n}</b></p>` : ''; })()}
       ${sum(cash, c => c.branch_id === b && c.mode === 'with_delivery') ? `<p class="note">With delivery boys: ${rs(sum(cash, c => c.branch_id === b && c.mode === 'with_delivery'))}</p>` : ''}
       <button class="btn ghost" data-branch="${b}">Open ${BR[b]}</button></div>`; };
-  return homeBar('Main office · ప్రధాన కార్యాలయం', S.me.name + ' · ' + dayLabel(t)) + `<div class="pad">${dayBox()}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
+  return homeBar('Main office · ప్రధాన కార్యాలయం', dayLabel(t)) + `<div class="pad">${dayBox()}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     <div class="kpis"><button class="kpi" data-go="banks" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Bank – all accounts ›</span><b>${rs(bank)}</b></button><button class="kpi" data-go="bpcl" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>${bpcl >= 0 ? 'With BPCL' : 'We owe BPCL'} ›</span><b class="${bpcl < 0 ? 'neg' : ''}">${rs(Math.abs(bpcl))}</b></button><button class="kpi" data-go="prem" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Sir's account › ${premBal(prem)[0]}</span><b class="${premBal(prem)[1]}">${rs(Math.abs(prem))}</b></button><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
     ${sections([
       ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక']]],
