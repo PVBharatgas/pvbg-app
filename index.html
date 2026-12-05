@@ -74,7 +74,8 @@ th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;w
 .paybox{background:#f4f7fc;border:1px solid #dfe3ea;border-radius:12px;padding:2px 12px 12px;margin-top:10px}
 .cxl{opacity:.6}.cxl .amt{text-decoration:line-through}
 .bal{font-size:13px;font-style:italic;color:#5b6472;margin:6px 2px 0}
-.sumrow{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:10px 0;font:inherit;color:var(--ink);text-align:left;border-bottom:1px solid var(--line)}.sumrow b{white-space:nowrap}
+.sumrow{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;padding:10px 0;font:inherit;color:var(--ink);text-align:left;border-bottom:1px solid var(--line)}.sumrow b{white-space:nowrap;flex:none}
+body:has(.bnav) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .neg{color:var(--red)}.pos{color:var(--grn)}
 .mini{border:1px solid #b9c3d6;background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;min-height:40px;color:var(--ink)}
 .people{display:grid;gap:10px}
@@ -91,6 +92,33 @@ th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;w
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14213d;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:20;max-width:90vw}
 #modal{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:flex-end;justify-content:center;z-index:15}
 #modal .sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#app{overflow-x:clip}
+.bh{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:12px}
+.bh .av{width:44px;height:44px;border-radius:50%;background:#fdf300;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.bh .bt{flex:1;min-width:0}.bh .bt b{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.bh .bt small{display:block;opacity:.85;font-size:13px}
+.bh button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;flex:none}
+.tstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.tstat div{background:#f4f7fc;border-radius:12px;padding:8px 4px;text-align:center}.tstat span{display:block;font-size:12px;color:var(--mute);line-height:1.2}.tstat b{display:block;font-size:16px;overflow-wrap:anywhere;line-height:1.2;margin-top:3px}
+.steps{margin-top:6px}
+.stp{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px;font:inherit;color:var(--ink);text-align:left;min-height:60px}
+.stp .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--blue2);color:var(--blue);flex:none}
+.stp.done .n{background:#e3f4e8;color:var(--grn)}.stp.now{background:#fffbe6;border-radius:10px}.stp.now .n{background:var(--yel);color:#111}
+.stp .tx{flex:1;min-width:0}.stp .tx b{display:block;font-size:16px;line-height:1.25}.stp .tx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere;line-height:1.3}
+.stp .go{color:var(--mute);font-size:24px;flex:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:2px 0 env(safe-area-inset-bottom);box-shadow:0 -2px 8px rgba(20,33,61,.06)}
+.bnav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px}
+.bnav button{background:none;border:0;font:inherit;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:56px}
+.bnav button i{font-style:normal;font-size:22px;line-height:1.2}.bnav button.on{color:var(--blue)}
+.bpad{height:72px}
+.ask{background:#fff3cd;border:1px solid #e6b800;border-radius:14px;padding:12px;margin:0 0 12px}
+.hl{border-top:1px solid var(--line);padding:10px 0}.hl:first-of-type{border-top:0}
+.h3c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;align-items:end}
+.h3c label{margin:0;font-size:13px;color:var(--mute);font-weight:600}.h3c input{margin-top:4px;text-align:center;font-size:18px;font-weight:700;padding:8px}
+.h3c>div{text-align:center;font-size:13px;color:var(--mute);font-weight:600}.h3c>div b{display:block;font-size:18px;color:var(--ink);padding:9px 0}
+.slot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.slot label{margin:0;aspect-ratio:1;border:2px dashed #b9c3d6;border-radius:10px;display:grid;place-items:center;font-size:24px;color:var(--mute);overflow:hidden;background:#fff}
+.slot label.has{border:2px solid var(--grn)}.slot label img{width:100%;height:100%;object-fit:cover}
+button.tcard{display:block;width:100%;text-align:left;font:inherit;color:inherit}
 .offline{background:#fff3cd;color:#7a5a00;text-align:center;padding:8px;font-weight:600;font-size:14px}
 </style>
 </head>
@@ -156,6 +184,8 @@ function ask(title, opts) {   // returns Promise<string|null>
 /* ---------- Supabase calls (no library) ---------- */
 let session = store.get('pvbg_session', null);
 const cleanErr = j => (j && (j.message || j.error_description || j.msg || j.error)) || 'Something went wrong. Please try again.';
+const askYes = (title, note) => new Promise(ok => { modal(`<h2 style="margin:0 0 6px">${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn ghost" id="askno" style="margin:0">No</button><button class="btn yel" id="askok" style="margin:0">Yes</button></div>`);
+  $('#askno').onclick = () => { closeModal(); ok(false); }; $('#askok').onclick = () => { closeModal(); ok(true); }; });
 async function authCall(grant, body) {
   const r = await fetch(`${SB}/auth/v1/token?grant_type=${grant}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
@@ -176,9 +206,9 @@ async function api(path, opt = {}) {
   return j;
 }
 const get = (t, q = '') => api(t + (q ? '?' + q : ''));
-const READ_RPC = ['day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report', 'credit_customers', 'customer_ledger', 'cyl_custody', 'to_check', 'my_day', 'commercial_report', 'staff_performance'];
+const READ_RPC = ['day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report', 'credit_customers', 'customer_ledger', 'cyl_custody', 'to_check', 'my_day', 'commercial_report', 'staff_performance', 'trip_info', 'trips_list', 'trip_customers', 'my_earnings'];
 const viewOnly = () => { throw new Error('View only. Tap Exit to make changes.'); };
-const VIEW_AS_RPC = ['my_day', 'cyl_custody', 'to_check', 'staff_performance'];   // these answer for "me": in See staff apps, ask the server as that person
+const VIEW_AS_RPC = ['my_day', 'cyl_custody', 'to_check', 'staff_performance', 'trip_info', 'my_earnings'];   // these answer for "me": in See staff apps, ask the server as that person
 const rpc = (fn, args) => S.viewAs && !READ_RPC.includes(fn) ? Promise.reject(new Error('View only. Tap Exit to make changes.'))
   : S.viewAs && VIEW_AS_RPC.includes(fn) ? api('rpc/view_as', {method: 'POST', body: JSON.stringify({p_staff: S.me.id, p_fn: fn, p_args: args || {}})})
   : api('rpc/' + fn, {method: 'POST', body: JSON.stringify(args)});
@@ -324,7 +354,7 @@ async function loadRef() {
     get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
     get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*'), get('bank_accounts', 'select=*&order=created_at'), get('owner_heads', 'select=*&active=is.true&order=sort_order').catch(() => [])]);
   const names = await rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')})));
-  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks, oheads};
+  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks, oheads, pay: S.me && S.me.roles.includes('owner') ? await get('staff_pay', 'select=*').catch(() => []) : []};
 }
 function rateFor(item, br, type, day = D()) {
   const pick = t => S.ref.rates.filter(r => r.item_id === item && r.sale_type === t && r.valid_from <= day && (r.branch_id === br || r.branch_id === null))
@@ -387,6 +417,7 @@ V.home = async () => {
   const lics = isIncharge() && !isOwner() ? await get('licences', 'active=eq.true&order=valid_to').catch(() => []) : [];
   const [chk, gives] = canCheck() ? await Promise.all([rpc('to_check', {p_branch: b}).catch(() => []), get('cash_handovers', `branch_id=eq.${b}&status=eq.given&order=created_at`).catch(() => [])]) : [[], []];
   const dends = isIncharge() || isOwner() ? await get('counter_day_ends', `branch_id=eq.${b}&status=eq.given&order=created_at`).catch(() => []) : [];
+  const [trips, cmpOpen] = isIncharge() || isOwner() ? await Promise.all([rpc('trips_list', {p_branch: b}).catch(() => []), get('complaints', `branch_id=eq.${b}&status=eq.open&select=id`).catch(() => [])]) : [[], []];
   const duesAmt = dues.reduce((a, x) => a + Number(x.left), 0);
   const cashNow = d.cash.filter(c => c.mode === 'cash').reduce((a, c) => a + Number(c.balance), 0);
   const withBoys = d.cash.filter(c => c.mode === 'with_delivery' && Number(c.balance) !== 0);
@@ -394,13 +425,13 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport'].includes(id) || (id === 'close' && !d.later);
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const homeSecs = sections([
     ['Daily entries', 'రోజువారీ ఎంట్రీలు', 'blue', pick([['sale', '🛢️', 'Sale', 'అమ్మకం', 1], ['expense', '➖', 'Expense', 'ఖర్చు'], ['money', '➕', 'Money in', 'వసూలు'], ['stock', '📦', 'Stock', 'స్టాక్'], canService() && ['services', '🧾', 'Services (NC, DBC…)', 'సేవలు'], (isIncharge() || isOwner()) && ['deposit', '🏦', 'Bank deposit', 'బ్యాంక్ జమ'], ['dcheck', '✅', 'Daily check', 'తనిఖీ']])],
     ['Day & reports', 'రోజు & నివేదికలు', 'purple', pick([['entries', '📋', now ? "Today's entries" : 'Entries', 'ఎంట్రీలు'], ['close', '🔒', 'Day End', 'రోజు ముగింపు'], isIncharge() && ['expreport', '📊', 'Expense report', 'నివేదిక'], isIncharge() && ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']])],
     ['Accounts', 'ఖాతాలు', 'green', pick([isIncharge() && ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], isIncharge() && ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], canSeePrem() && !isOwner() && ['prem', '👤', "Sir's account", 'సార్ ఖాతా']])],
-    ['Staff & OTPs', 'సిబ్బంది & ఓటీపీలు', 'orange', pick([['myotp', '🔢', 'My OTPs', 'నా ఓటీపీలు'], ['perf', '📈', isIncharge() ? 'Staff work' : 'My work', 'పనితీరు'], isIncharge() && ['attendance', '🕘', 'Attendance', 'హాజరు'], isIncharge() && ['assignotp', '🎯', 'Give OTPs', 'ఓటీపీలు ఇవ్వండి']])]]);
+    ['Staff & OTPs', 'సిబ్బంది & ఓటీపీలు', 'orange', pick([['myotp', '🔢', 'My OTPs', 'నా ఓటీపీలు'], ['perf', '📈', isIncharge() ? 'Staff work' : 'My work', 'పనితీరు'], isIncharge() && ['attendance', '🕘', 'Attendance', 'హాజరు'], isIncharge() && ['assignotp', '🎯', 'Give OTPs', 'ఓటీపీలు ఇవ్వండి'], isIncharge() && ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], isIncharge() && ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు']])]]);
   const cashCards = (cin.length ? `<div class="card" style="border-color:#e6b800"><h2>💰 Cash coming to you · వస్తున్న నగదు</h2><ul class="list">${cin.map(x => `<li><div><b>${rs(x.amount)}</b> from ${BR[x.from_branch]}<small>sent by ${esc(staffName(x.sent_by))} · ${dmy(x.day)} ${hm(x.sent_at)}${x.denoms ? '<br>' + esc(denomText(x.denoms)) : ''}${x.note ? '<br>' + esc(x.note) : ''}</small></div>${canEnterDay() ? `<div style="text-align:right"><button class="mini" data-crecv="${x.id}">Received ${rs(x.amount)} ✓</button><br><button class="mini" data-crless="${x.id}">Less?</button></div>` : ''}</li>
       ${S.form.crless === x.id ? `<li style="display:block"><label for="cra">Amount you counted (₹)</label><input id="cra" type="number" inputmode="decimal">${denomBox({target: 'cra', open: true, title: 'Count the notes · నోట్లు లెక్కించండి'})}<label for="crn">Why is it less? (${esc(staffName(x.sent_by))} will see this)</label><input id="crn" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="crsave">Save · సేవ్</button></li>` : ''}`).join('')}</ul><p class="note">Count it first. Tap Received only for the amount in your hand.</p></div>` : '')
     + (cout.length || cdone.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${cout.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${dmy(x.day)} ${hm(x.sent_at)} · waiting for them to receive</small></div>${canEnterDay() ? `<button class="mini" data-ccancel="${x.id}">Take back</button>` : ''}</li>`).join('')}${cdone.map(x => `<li><div><b>${rs(x.amount)}</b> to ${BR[x.to_branch]}<small>${Number(x.received_amount) < Number(x.amount) ? `<b class="neg">Received only ${rs(x.received_amount)} – ${rs(x.amount - x.received_amount)} less</b> by ${esc(staffName(x.received_by))}: ${esc(x.receive_note || '')}<br>The difference is on the Not yet paid list.` : `Received ✓ by ${esc(staffName(x.received_by))} ${hm(x.received_at)}`}</small></div></li>`).join('')}</ul></div>` : '');
@@ -410,7 +441,7 @@ V.home = async () => {
     ${!open ? `<div class="past">This day is ${esc(d.dc.status)}.<small>${isOwner() ? (d.dc.status === 'locked' ? 'A locked day cannot be reopened. Make a correcting entry on today\'s date.' : `Reopen it so ${esc(BR[b])} can change entries and do Day End again.`) : `To add or change entries for ${esc(dmy(D()))}, ask the main office.`}</small>${isOwner() && d.dc.status !== 'locked' ? '<button class="btn ghost" data-act="reopen" style="margin-top:10px">🔓 Reopen this day</button>' : ''}</div>` : d.later ? `<div class="past">View only<small>${esc(dmy(d.later.day))} is already closed, so ${esc(dmy(D()))} cannot be changed now. Ask the main office.</small></div>` : !canEnterDay() ? `<div class="past">View only<small>You can enter for today or yesterday. For ${esc(dmy(D()))}, ask the main office.</small></div>` : now ? '' : `<div class="past">New entries will be saved on ${esc(dayLabel(D()))}<small>Tap Today to go back.</small></div>`}
     <div class="kpis"><div class="kpi"><span>${now ? 'Cash in hand · చేతిలో నగదు' : 'Cash at day end · నగదు'}</span><b>${rs(cashNow)}</b><span>Opening ${rs(d.open.opening)} · In ${rs(d.open.cash_in)} · Out ${rs(d.open.cash_out)}</span></div><div class="kpi"><span>${now ? 'Sales today' : 'Sales that day'} · అమ్మకాలు</span><b>${rs(salesAmt)}</b><span>${cyl} items · PhonePe ${rs(upi)}</span></div>
       <div class="kpi"><span>Expenses · ఖర్చులు</span><b>${rs(exp)}</b></div><div class="kpi"><span>Cylinders sold</span><b>${d.sales.filter(s => (S.ref.items.find(i => i.id === s.item_id) || {}).kind === 'cylinder').reduce((a, s) => a + Number(s.qty), 0)}</b></div></div>
-    ${licAlert(lics)}${dayEndCard(dends, gives)}${checkCard(chk, gives)}${cashCards}${myCylCard(cust)}${godownCylCard(cust, b, true)}
+    ${licAlert(lics)}${tripCard(trips)}${cmpCard(cmpOpen.length)}${dayEndCard(dends, gives)}${checkCard(chk, gives)}${cashCards}${myCylCard(cust)}${godownCylCard(cust, b, true)}
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(duesAmt)}</b></div><p class="note">${dues.filter(x => x.kind === 'due').length} customer due · ${dues.filter(x => x.kind === 'shortage').length} staff shortage</p><button class="btn ghost" data-go="dues">See and collect</button></div>` : ''}
     ${withBoys.length ? `<div class="card"><h2>Cash with delivery boys</h2>${withBoys.map(w => `<div class="row"><span>${esc(staffName(w.delivery_boy))}</span><b style="text-align:right">${rs(w.balance)}</b></div>`).join('')}</div>` : ''}
     ${d.transit.length ? `<div class="card" style="border-color:#e6b800"><h2>📦 Coming to you · వస్తున్నవి</h2><ul class="list">${d.transit.map(t => `<li><div>${t.qty} ${esc(itemName(t.item_id))} (${t.state})<small>from ${BR[t.from_branch]} · sent ${dmy(t.day)}</small></div>${canEnterDay() ? `<span style="display:flex;flex-direction:column;gap:6px"><button class="mini" data-recv="${t.id}">Received ✓</button><button class="mini ghost" data-recvless="${t.id}" data-q="${t.qty}">Fewer came</button></span>` : ''}</li>`).join('')}</ul><p class="note">Tap Received only when the cylinders reach your godown. Until then they are counted in neither godown. If fewer came, tap Fewer came.</p></div>` : ''}
@@ -432,7 +463,8 @@ V.sale = async () => {
   const oweE = refill && !f.editOf ? (await rpc('credit_customers', {p_branch: b}).catch(() => [])).filter(c => Number(c.empties) > 0 && (it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial')) : [];
   if (f.type === 'online') f.pay = 'online_bpcl'; else if (!f.pay || f.pay === 'online_bpcl' || f.pay === 'upi') f.pay = f.type === 'bda' ? 'credit' : 'cash';
   const custs = S.ref.customers.filter(c => c.active && (it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial' && c.branch_id === b) && (f.type === 'bda' ? c.kind === 'bda' : true));
-  const boys = S.ref.staff.filter(s => s.active && s.roles.includes('delivery') && s.branches.includes(b));
+  const onTrip = new Set((await get('delivery_trips', 'status=in.(open,handed)&select=incharge').catch(() => [])).map(x => x.incharge));
+  const boys = S.ref.staff.filter(s => s.active && s.roles.includes('delivery') && s.branches.includes(b) && (!onTrip.has(s.id) || s.id === f.sboy));
   const needCust = f.pay === 'credit' || f.type === 'bda';
   const short0 = refill && f.empties != null ? qty - (+f.empties || 0) : 0, extra0 = -short0, missedE = !needCust && !f.editOf && f.emk === 'missed';
   const boy = f.type !== 'online' && boys.some(s => s.id === f.sboy) ? f.sboy : '';
@@ -1009,16 +1041,18 @@ V.perf = async () => {
     <button class="btn ghost" data-go="clinic">🩺 Safety clinic entry ›</button></div>`;
 };
 V.clinic = async () => {
-  const f = S.form, brs = myBranches().filter(x => x !== 'HO'); if (!brs.includes(f.cb)) f.cb = brs.includes(S.branch) ? S.branch : brs[0];
-  const rows = await get('safety_clinics', `${isOwner() || isIncharge() ? '' : `created_by=eq.${S.me.id}&`}day=gte.${addDays(today(), -31)}&order=day.desc,created_at.desc`);
-  return bar('Safety clinic · భద్రతా శిబిరం', 'Gas safety awareness camp', homeView()) + `<div class="pad"><div class="card">
+  const f = S.form, brs = myBranches().filter(x => x !== 'HO'); if (!brs.includes(f.cb)) f.cb = brs.includes(S.branch) ? S.branch : brs[0]; f.cph = f.cph || []; f.cpu = f.cpu || [];
+  const rows = S.clinRows = await get('safety_clinics', `${isOwner() || isIncharge() ? '' : `created_by=eq.${S.me.id}&`}day=gte.${addDays(today(), -31)}&order=day.desc,created_at.desc`), nph = f.cph.filter(Boolean).length;
+  return bar('Safety clinic · భద్రతా శిబిరం', 'Gas safety awareness camp', homeView()) + `<div class="pad">${S.viewAs ? '' : `<div class="card">
     ${brs.length > 1 ? `<label>Godown</label><div class="chips">${brs.map(x => `<button class="chip ${f.cb === x ? 'on' : ''}" data-set="cb" data-v="${x}">${BR[x]}</button>`).join('')}</div>` : ''}
-    <label for="cplace">Village / place · గ్రామం *</label><input id="cplace" autocomplete="off">
-    <label for="cfam">Families attended · హాజరైన కుటుంబాలు *</label><input id="cfam" type="number" inputmode="numeric" min="0">
+    <label for="cplace">Village · గ్రామం *</label><input id="cplace" autocomplete="off">
+    <label for="cfam">Participants · పాల్గొన్నవారు *</label><input id="cfam" type="number" inputmode="numeric" min="1">
     <label for="cnote">Note</label><input id="cnote" autocomplete="off" placeholder="e.g. at the school, with the sarpanch">
-    <label for="cphoto">Photo · ఫోటో</label><input id="cphoto" type="file" accept="image/*" capture="environment">
-    <div id="err" class="err"></div><button class="btn yel" data-act="saveclinic">Save · సేవ్</button></div>
-    <div class="card"><h2>Last 30 days</h2><ul class="list">${rows.map(c => `<li class="${c.cancelled_at ? 'cxl' : ''}"><div>${esc(c.place)} · ${c.families} families<small>${dmy(c.day)} · ${BR[c.branch_id]} · ${esc(staffName(c.created_by))}${c.note ? ' · ' + esc(c.note) : ''}${c.photo ? ' · 📷' : ''}${c.cancelled_at ? ' · Cancelled: ' + esc(c.cancel_reason || '') : ''}</small></div>${!c.cancelled_at && (isOwner() || isIncharge() || (c.created_by === S.me.id && c.day >= addDays(today(), -1))) ? `<button class="mini ghost" data-clinx="${c.id}">Cancel</button>` : ''}</li>`).join('') || '<li class="note">None yet.</li>'}</ul></div></div>`;
+    <label>5 photos · 5 ఫోటోలు <small class="te">${nph} of 5 added – tap a box to take a photo</small></label>
+    <div class="slot">${[0, 1, 2, 3, 4].map(i => `<label class="${f.cph[i] ? 'has' : ''}" aria-label="Photo ${i + 1}">${f.cph[i] ? `<img src="${f.cpu[i]}" alt="Photo ${i + 1}">` : '＋'}<input type="file" accept="image/*" capture="environment" data-cph="${i}" hidden></label>`).join('')}</div>
+    <div id="err" class="err"></div><button class="btn yel" data-act="saveclinic" ${nph === 5 ? '' : 'disabled'}>Save · సేవ్${nph === 5 ? '' : ` (${5 - nph} more photo${5 - nph > 1 ? 's' : ''})`}</button></div>`}
+    <div class="card"><h2>Last 30 days</h2><ul class="list">${rows.map(c => { const n = (c.photos || (c.photo ? [c.photo] : [])).length; return `<li class="${c.cancelled_at ? 'cxl' : ''}" style="flex-wrap:wrap"><div>${esc(c.place)} · ${c.families} people<small>${dmy(c.day)} · ${BR[c.branch_id]} · ${esc(staffName(c.created_by))}${c.note ? ' · ' + esc(c.note) : ''}${c.cancelled_at ? ' · Cancelled: ' + esc(c.cancel_reason || '') : ''}</small></div>
+      ${n ? `<button class="mini ghost" data-clph="${c.id}">📷 ${n}</button>` : ''}${!c.cancelled_at && !S.viewAs && (isOwner() || isIncharge() || (c.created_by === S.me.id && c.day >= addDays(today(), -1))) ? `<button class="mini ghost" data-clinx="${c.id}">Cancel</button>` : ''}<div class="ph" id="clp-${c.id}" style="flex-basis:100%"></div></li>`; }).join('') || '<li class="note">None yet.</li>'}</ul></div></div>${bnav('')}`;
 };
 
 /* ---- Checks only (Keerthana): checks other staff's entries, daily check, stock now – no entries of her own ---- */
@@ -1278,36 +1312,283 @@ V.entries = async () => {
 };
 
 /* ---- Delivery boy ---- */
+/* ---- Delivery boys: the day's trip, step by step (PhonePe-style home, a bottom bar, one job per screen) ---- */
+const vaBanner = () => S.viewAs ? `<div class="past" style="margin:0;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Viewing as ${esc(S.me.name)} – read only</span><button class="mini" data-act="exitview">Exit</button></div>` : '';
+const offBar = () => navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>';
+function bhead(sub) { const nm = String(S.me && S.me.name || '').trim();
+  return vaBanner() + `<div class="bh"><div class="av">${esc(nm.charAt(0).toUpperCase() || '?')}</div><div class="bt"><b>${esc(nm)}</b><small>${esc(sub || '')}</small></div><button data-act="switch">Switch user</button></div>` + offBar(); }
+const bnav = on => !isDeliveryOnly() ? '' : `<div class="bpad"></div><nav class="bnav"><div>${[['mydeliveries', '🏠', 'Home'], ['tripsale', '🛢️', 'Sales'], ['triphand', '🏁', 'Hand over'], ['earn', '💵', 'What I get']]
+  .map(x => `<button data-go="${x[0]}" class="${on === x[0] ? 'on' : ''}"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div></nav>`;
+const isCyl = id => (S.ref.items.find(i => i.id === id) || {}).kind === 'cylinder';
+const bossOf = b => (S.ref.staff.find(x => x.active && (x.roles || []).includes('branch_incharge') && (x.branches || []).includes(b)) || {}).name || 'the in-charge';
+const tStock = (ti, b) => (ti.stock || []).filter(x => x.branch_id === b && (Number(x.qty) !== 0 || Number(x.held) !== 0));
+async function tripCtx(id) {
+  const ti = await rpc('trip_info', id ? {p_trip: id} : {}), T = ti.trip && ti.trip.status !== 'cancelled' ? ti.trip : null, me = S.me.id;
+  const inc = !!T && T.incharge === me, open = !!T && T.status === 'open';
+  return {ti, T, role: ti.role, inc, open, can: inc && open && T.incharge_ok && !S.viewAs};
+}
+const startFirst = () => `<div class="pad"><div class="card"><p>Start today's delivery first: who is going and who is the in-charge.</p><button class="btn yel" data-go="tripteam">👥 Start · ప్రారంభించండి</button></div></div>`;
+const notInc = T => `<div class="card"><p class="note" style="margin:0">${T.status === 'open' ? `<b>${esc(T.incharge_name)}</b> is the in-charge today: he enters this on his phone. You can see it here.` : 'This trip is handed over.'}</p></div>`;
+const stTable = st => st.length ? `<table><thead><tr><th>Cylinder</th><th class="n">With us</th></tr></thead><tbody>${st.map(x => `<tr><td>${esc(itemName(x.item_id))} · ${x.state}${Number(x.pin) ? `<small class="te">${x.pin} waiting for the godown to confirm</small>` : ''}</td><td class="n"><b class="${Number(x.qty) < 0 ? 'neg' : ''}">${x.qty}</b></td></tr>`).join('')}</tbody></table>
+  ${st.some(x => Number(x.qty) < 0) ? '<p class="note neg">A minus means more was sold than taken. Enter what you took (Taken).</p>' : ''}` : '<p class="note">Nothing with you yet.</p>';
+const otpInfo = s => s.otp_lines && s.otp_lines.length ? ' · ' + s.otp_lines.map(l => l.otp === 'otp' ? 'OTP ' + l.qty : 'without OTP ' + l.qty + ' (' + otpWhy(l.reason, l.by, l.note) + ')').join(', ')
+  : s.otp === 'otp' ? ' · OTP ✓' : s.otp === 'no_otp' ? ' · without OTP – ' + otpWhy(s.no_otp_reason, s.no_otp_by, s.otp_note) : '';
+const TEXP = {lunch: '🍛 Lunch', bata: '💵 Bata', diesel: '⛽ Diesel', other: '➕ Other'};
+const texpLine = (e, act) => `<li class="${e.cancelled ? 'cxl' : ''}"><div>${TEXP[e.kind]}${e.for_name ? ' · ' + esc(e.for_name) : ''}${e.kind === 'diesel' ? ' · ' + esc(e.vehicle || '') + ' · ' + e.km + ' km' : ''}
+  <small>${hm(e.created_at)}${e.kind === 'other' ? ' · ' + esc(String(e.particulars || '').replace(/ \(trip of .*\)$/, '')) : ''}${e.status === 'asked' && !e.cancelled ? ' · <b class="neg">waiting for OK</b>' : e.status === 'approved' ? ' · OK ✓' : e.status === 'refused' ? ' · <b class="neg">not accepted</b>' + (e.answer_note ? ': ' + esc(e.answer_note) : '') : ''}${e.cancelled && e.status !== 'refused' ? ' · cancelled' : ''}</small></div>
+  <span class="amt">${rs(e.amount)}</span>${act || ''}</li>`;
+const tripSum = ti => { const live = (ti.sales || []).filter(s => !s.cancelled), ex = (ti.expenses || []).filter(e => !e.cancelled);
+  return {live, cyl: live.filter(s => isCyl(s.item_id)).reduce((a, s) => a + s.qty, 0), amt: live.reduce((a, s) => a + Number(s.amount), 0), upi: live.reduce((a, s) => a + Number(s.upi || 0), 0),
+    credit: live.filter(s => s.pay_mode === 'credit').reduce((a, s) => a + Number(s.amount), 0), exp: ex.reduce((a, e) => a + Number(e.amount), 0), asked: ex.filter(e => e.status === 'asked').length}; };
+const earnCalc = e => { const pay = (e && e.pay) || {}, dr = Number(pay.day_rate || 0), pc = Number(pay.per_cyl || 0), sh = x => Number((x || {}).dom || 0) + Number((x || {}).com || 0);
+  const paid = (e && e.paid) || [], pT = paid.filter(x => x.day === e.day), sum = a => a.reduce((s, x) => s + Number(x.amount), 0);
+  return {dr, pc, set: !!(dr || pc), tShare: sh(e && e.today), mShare: sh(e && e.month), tPresent: Number(((e && e.today) || {}).present || 0), mPresent: Number(((e && e.month) || {}).present || 0), paid, pT, paidT: sum(pT), paidM: sum(paid)}; };
+
 V.mydeliveries = async () => {
-  const [md, att, cust, tl, tmb, pf] = await Promise.all([rpc('my_day', {}), myAtt(), rpc('cyl_custody', {}).catch(() => null),
-    get('delivery_teams', `day=eq.${today()}&leader=eq.${S.me.id}&order=created_at`).catch(() => []), get('delivery_teams', `day=eq.${today()}&member=eq.${S.me.id}&order=created_at`).catch(() => []),
-    rpc('staff_performance', {p_from: today(), p_to: today()}).catch(() => [])]);
-  const me = S.me.id, f = S.form, held = Number(md.cash_now), sales = md.sales.slice().reverse(), live = md.sales.filter(s => !s.reverses && !s.cancelled), hv = md.handovers;
-  const taken = hv.filter(h => h.to_staff === me && h.state === 'full' && h.status === 'accepted').reduce((a, h) => a + h.accepted_qty, 0);
-  const back = hv.filter(h => h.from_staff === me).reduce((a, h) => a + h.qty, 0), sold = live.reduce((a, s) => a + s.qty, 0);
-  const withMe = (cust ? cust.holders.filter(x => x.staff_id === me) : []).reduce((a, x) => a + Math.max(0, x.qty), 0);
-  const ok = m => !m.reverses && !m.cancelled, exps = md.money.filter(m => m.type === 'expense' && !m.reverses), expAmt = -exps.filter(ok).reduce((a, m) => a + Number(m.amount), 0);
-  const hand = md.money.filter(m => m.type === 'delivery_handover' && ok(m)), hCash = hand.filter(m => m.mode === 'cash').reduce((a, m) => a + Number(m.amount), 0), hUpi = hand.filter(m => m.mode === 'bank').reduce((a, m) => a + Number(m.amount), 0);
-  const brs = (S.me.branches || []).filter(x => x !== 'HO'); if (!f.bb || !brs.includes(f.bb)) f.bb = (live[live.length - 1] || {}).branch_id || brs[0];
-  const box = (n, en, te) => `<div class="kpi" style="text-align:center"><span>${en}<small style="display:block">${te}</small></span><b style="font-size:17px">${n}</b></div>`;
-  return homeBar('My deliveries', dayLabel(today())) + `<div class="pad">${attBox(att)}
+  const [c, att, earn, rounds, counts] = await Promise.all([tripCtx(), myAtt(), rpc('my_earnings', {}).catch(() => null),
+    get('otp_rounds', `staff_id=eq.${S.me.id}&day=eq.${today()}&cancelled_at=is.null&select=qty`).catch(() => []), get('otp_counts', `staff_id=eq.${S.me.id}&day=eq.${today()}&select=done`).catch(() => [])]);
+  const {ti, T, inc} = c, b = T ? T.branch_id : null, st = T ? tStock(ti, b) : [], sm = tripSum(ti);
+  const fulls = st.filter(x => x.state === 'full').reduce((a, x) => a + Number(x.qty), 0), empt = st.filter(x => x.state === 'empty').reduce((a, x) => a + Number(x.qty), 0), cash = Number(ti.cash || 0);
+  const pend = ti.pending || [], gives = T ? groupBy(pend.filter(x => x.to_staff === T.incharge && !isTake(x)), 'group_id') : [], takes = T ? pend.filter(x => isTake(x) && x.to_staff === T.incharge) : [];
+  const boss = b ? bossOf(b) : '', otpG = rounds.reduce((a, r) => a + r.qty, 0), otpD = (counts[0] || {}).done || 0, E = earnCalc(earn);
+  const asks = (ti.asked || []).map(a => `<div class="ask"><b>${esc(a.name)} added you to today's delivery.</b><small style="display:block">Did you go with them? · మీరు కలిసి వెళ్ళారా?</small><div class="row" style="margin-top:8px"><button class="btn yel" data-teamyes="${a.id}" style="margin:0">Yes, I went</button><button class="btn ghost" data-teamno="${a.id}" style="margin:0">No</button></div></div>`).join('')
+    + (T && inc && !T.incharge_ok && T.status === 'open' ? `<div class="ask"><b>You are chosen as today's in-charge.</b><small style="display:block">All the cylinders and cash of the trip will be on your name. · మీరు ఈరోజు ఇన్‌చార్జ్</small><div class="row" style="margin-top:8px"><button class="btn yel" data-tinc="${T.id}" data-v="1" style="margin:0">Yes, I am the in-charge</button><button class="btn ghost" data-tinc="${T.id}" data-v="0" style="margin:0">No</button></div></div>` : '');
+  const stName = !T ? 'Not started' : T.status === 'open' ? (T.incharge_ok ? 'On delivery' : 'Waiting for the in-charge') : T.status === 'handed' ? 'Waiting for ' + boss : 'Accepted ✓';
+  const teamTxt = T ? `${esc(T.incharge_name)} (in-charge)${ti.team.length ? ' with ' + ti.team.map(m => esc(m.name) + (m.status === 'confirmed' ? ' ✓' : ' (waiting)')).join(', ') : ' · alone'}` : '';
+  const started = !!T && T.incharge_ok, nextN = !att.in ? 1 : !started ? 2 : !(fulls || takes.length || sm.cyl) ? 3 : T.status === 'open' ? 4 : 6;
+  const step = (n, done, go, title, sub, extra = '') => `<button class="stp ${done ? 'done' : nextN === n ? 'now' : ''}" ${go} ${extra}><span class="n">${done ? '✓' : n}</span><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
+  const attGo = S.viewAs ? 'data-go="mydeliveries"' : !att.in ? 'data-att="in"' : !att.out ? 'data-att="out"' : 'data-go="mydeliveries"';
+  const getT = E.paidT + E.tShare * E.pc + (E.tPresent ? E.dr : 0);
+  return bhead('Delivery · ' + dayLabel(today())) + `<div class="pad">${asks}
+    <div class="card"><div class="row" style="align-items:flex-start"><h2 style="margin:0">🚚 Today's delivery<small class="te">ఈరోజు డెలివరీ</small></h2><span class="pill ${!T ? '' : T.status === 'accepted' ? 'ok' : 'warn'}" style="flex:none;max-width:52%;text-align:center">${esc(stName)}</span></div>
+      ${T ? `<p class="note" style="margin:6px 0 0">${BR[b]}${T.villages ? ' · ' + esc(T.villages) : ''}<br>${teamTxt}</p>` : ''}
+      <div class="tstat"><div><span>Sold</span><b>${sm.cyl}</b></div><div><span>Full with us</span><b>${fulls}</b></div><div><span>Empty with us</span><b>${empt}</b></div><div><span>Cash${T && !inc ? ' (in-charge)' : ''}</span><b class="${cash < 0 ? 'neg' : ''}">${rs(cash)}</b></div></div>
+      <div class="steps">
+        ${step(1, !!att.in, attGo, 'Attendance · హాజరు', att.in ? `In ${hm(att.in.at)}${att.in.late ? ' · late' : ''}${att.out ? ' · out ' + hm(att.out.at) : ' · tap to check out'}${att.duty ? ' · on duty: ' + esc(att.duty.note) : ''}` : 'Tap to check in with a photo')}
+        ${step(2, started, 'data-go="tripteam"', 'Who is going · ఎవరు వెళ్తున్నారు', T ? teamTxt : 'Choose the boys and today\'s in-charge')}
+        ${step(3, started && (fulls > 0 || takes.length > 0 || sm.cyl > 0) && !gives.length, 'data-go="triptake"', 'Cylinders taken · తీసుకున్నవి', gives.length && inc ? `<b class="neg">The godown gave you cylinders – count and approve</b>` : takes.length ? takes.reduce((a, x) => a + x.qty, 0) + ' waiting for the godown to confirm' : fulls ? fulls + ' full with us' : 'Enter what you took from the godown')}
+        ${step(4, sm.live.length > 0, 'data-go="tripsale"', 'Sales · అమ్మకాలు', sm.live.length ? `${sm.cyl} cylinders · ${rs(sm.amt)}${sm.upi ? ' · PhonePe ' + rs(sm.upi) : ''}` : 'Each sale: how many, PhonePe, cash, OTP')}
+        ${step(5, (ti.expenses || []).some(e => !e.cancelled), 'data-go="tripexp"', 'Expenses · ఖర్చులు', sm.exp ? rs(sm.exp) + (sm.asked ? ` · <b class="neg">${sm.asked} waiting for OK</b>` : '') : 'Lunch, bata, diesel, other')}
+        ${step(6, !!T && ['handed', 'accepted'].includes(T.status), 'data-go="triphand"', 'Hand over · అప్పగించండి', !T ? 'In the evening: cylinders and cash' : T.status === 'open' ? `To ${esc(boss)} – cylinders and cash` : T.status === 'handed' ? 'Waiting for ' + esc(boss) + ' to accept' : 'Accepted ✓ by ' + esc(T.answered_name || boss))}
+      </div></div>
+    ${sections([['Other work', 'ఇతర పనులు', 'green', [['clinic', '🩺', 'Safety clinic', 'భద్రతా శిబిరం'], ['myotp', '🔢', `OTPs ${otpD}/${otpG}`, 'ఓటీపీలు'], ['complaint', '📝', 'Complaint', 'ఫిర్యాదు']].concat(inc ? [['tripdef', '♻️', 'Defective taken back', 'లోపం సిలిండర్']] : [])],
+      ['Me', 'నేను', 'orange', [['earn', '💵', 'What I get', 'నాకు వచ్చేది'], ['perf', '📈', 'My work', 'నా పని'], ['newpin', '🔑', 'My PIN', 'పిన్']]]])}
+    <button class="sumrow card" data-go="earn" style="padding:12px 14px;border:1px solid var(--line)"><span>💵 What I get today<small style="display:block;color:var(--mute)">${E.set ? `${n1(E.tShare)} deliveries × ${rs(E.pc)}${E.tPresent && E.dr ? ' + day ' + rs(E.dr) : ''} + paid ${rs(E.paidT)}` : 'Paid to you today (bata, lunch…)'}</small></span><b style="font-size:20px">${rs(E.set ? getT : E.paidT)}</b></button>
+  </div>${bnav('mydeliveries')}`;
+};
+
+V.tripteam = async () => {
+  const {ti, T, inc, open} = await tripCtx(), f = S.form, me = S.me.id, brs = (S.me.branches || []).filter(x => x === 'VJ' || x === 'PC');
+  const startNew = !T || (T.status === 'accepted' && inc);
+  let body = '';
+  if (T) { const inTeam = new Set([T.incharge, ...ti.team.map(m => m.member)]), canAdd = inc && open && !S.viewAs;
+    const more = canAdd ? S.ref.staff.filter(x => x.active && !inTeam.has(x.id) && (x.roles || []).includes('delivery') && (x.branches || []).includes(T.branch_id)) : [];
+    body = `<div class="card"><h2>${T.status === 'accepted' ? 'Last trip' : "Today's trip"} · ${BR[T.branch_id]}</h2><p class="note" style="margin-top:0">Started ${dmy(T.day)} ${hm(T.created_at)}${T.vehicle ? ' · ' + esc(T.vehicle) : ''}</p>
+      <ul class="list"><li><div><b>${esc(T.incharge_name)}</b> · in-charge<small>${T.incharge_ok ? 'said yes ✓' : 'waiting for him to say yes'}</small></div></li>
+      ${ti.team.map(m => `<li><div>${esc(m.name)}<small>${m.status === 'confirmed' ? 'went ✓' : 'waiting for him to confirm'}</small></div>${!S.viewAs && open && (inc || m.member === me) ? `<button class="mini ghost" data-teamx="${m.id}">${m.member === me ? 'Leave' : 'Remove'}</button>` : ''}</li>`).join('')}</ul>
+      ${more.length ? `<label>Add a boy who came · చేర్చండి</label><div class="chips">${more.map(x => `<button class="chip" data-teamadd="${x.id}">＋ ${esc(x.name)}</button>`).join('')}</div><p class="note">He confirms on his phone. The deliveries are shared equally.</p>` : ''}
+      ${['open', 'handed'].includes(T.status) && !S.viewAs ? `<label for="tvil">Villages today · గ్రామాలు</label><input id="tvil" autocomplete="off" value="${esc(T.villages || '')}" placeholder="e.g. Nagalapuram, Kavanoor"><button class="btn ghost" data-act="savevil" data-trip="${T.id}">Save villages</button>` : T.villages ? `<p>Villages: ${esc(T.villages)}</p>` : ''}
+      ${inc && open && !S.viewAs && !(ti.sales || []).length && !(ti.expenses || []).length ? `<button class="btn ghost" data-act="canceltrip" data-trip="${T.id}" style="margin-top:8px">Cancel this trip (started by mistake)</button>` : ''}</div>`; }
+  if (startNew && !S.viewAs) { if (!brs.includes(f.tb)) f.tb = brs[0];
+    const boys = S.ref.staff.filter(x => x.active && x.id !== me && (x.roles || []).includes('delivery') && (x.branches || []).includes(f.tb));
+    const sel = (f.tboys || []).filter(id => boys.some(x => x.id === id)); f.tboys = sel; const cands = [me, ...sel]; if (!cands.includes(f.tinc)) f.tinc = me;
+    body += `<div class="card"><h2>${T ? 'Start a new trip' : "Start today's delivery"} · ప్రారంభం</h2>
+      ${brs.length > 1 ? `<label>Cylinders from which godown? · ఏ గోడౌన్</label><div class="chips">${brs.map(x => `<button class="chip ${f.tb === x ? 'on' : ''}" data-set="tb" data-v="${x}">${BR[x]}</button>`).join('')}</div>` : `<p class="note">Godown: <b>${BR[f.tb] || ''}</b></p>`}
+      <label>Who is going with you? · మీతో ఎవరు?</label><div class="chips">${boys.map(x => `<button class="chip ${sel.includes(x.id) ? 'on' : ''}" data-tboy="${x.id}">${sel.includes(x.id) ? '✓ ' : '＋ '}${esc(x.name)}</button>`).join('') || '<span class="note">No other delivery boys here.</span>'}</div><p class="note" style="margin:4px 0 0">Going alone? Leave this empty.</p>
+      <label>Who is the in-charge today? · ఇన్‌చార్జ్ ఎవరు?</label><div class="chips">${cands.map(id => `<button class="chip ${f.tinc === id ? 'on' : ''}" data-set="tinc" data-v="${id}">${id === me ? 'Me' : esc(staffName(id))}</button>`).join('')}</div>
+      <p class="note">The in-charge keeps all the cylinders and the cash of the trip and enters the sales. The deliveries are shared equally.</p>
+      <label for="tveh">Vehicle · వాహనం</label><select id="tveh"><option value="">— choose —</option>${(ti.vehicles || []).map(v => `<option>${esc(v)}</option>`).join('')}<option value="Other">Other / own vehicle</option></select>
+      <label for="tvil">Villages today · గ్రామాలు</label><input id="tvil" autocomplete="off" placeholder="e.g. Nagalapuram, Kavanoor">
+      <div id="err" class="err"></div><button class="btn yel" data-act="starttrip">Start · ప్రారంభించండి</button></div>`; }
+  return bar('Who is going · ఎవరు వెళ్తున్నారు', dayLabel(today()), 'mydeliveries') + `<div class="pad">${body || '<div class="card"><p class="note">Nothing yet.</p></div>'}</div>${bnav('')}`;
+};
+
+V.triptake = async () => {
+  const {ti, T, inc, can} = await tripCtx(), f = S.form;
+  if (!T || !T.incharge_ok) return bar('Cylinders taken · తీసుకున్నవి', '', 'mydeliveries') + startFirst() + bnav('');
+  const b = T.branch_id, pend = ti.pending || [], gives = groupBy(pend.filter(x => x.to_staff === T.incharge && !isTake(x)), 'group_id'), takes = groupBy(pend.filter(x => isTake(x) && x.to_staff === T.incharge), 'group_id');
+  f.tb = b; f.ts = f.ts || 'full'; const cyl = S.ref.items.filter(i => i.kind === 'cylinder');
+  const keepers = S.ref.staff.filter(x => x.active && !(x.roles || []).includes('delivery') && !(x.roles || []).includes('owner') && (x.branches || []).includes(b) && (x.roles || []).some(r => ['godown', 'branch_incharge'].includes(r))).map(x => x.name).join(' / ');
+  return bar('Cylinders taken · తీసుకున్నవి', BR[b] + ' · in-charge ' + T.incharge_name, 'mydeliveries') + `<div class="pad">
+    ${gives.length && inc && !S.viewAs ? `<div class="card" style="border-color:#e6b800"><h2>The godown gave you – count and approve</h2><ul class="list">${gives.map(approveBox).join('')}</ul></div>` : ''}
+    <div class="card"><h2>With us now · మా దగ్గర</h2>${stTable(tStock(ti, b))}</div>
+    ${takes.length ? `<div class="card"><h2>Waiting for the godown to confirm</h2><ul class="list">${takes.map(g => `<li><div>${cylLines(g)}<small>${dmy(g[0].day)} ${hm(g[0].created_at)}${g[0].note ? ' · ' + esc(g[0].note) : ''}</small></div>${can ? `<button class="mini ghost" data-hcancel="${g[0].group_id}">Take back</button>` : ''}</li>`).join('')}</ul><p class="note">${esc(keepers || 'The godown staff')} check the stock and confirm. You can go now.</p></div>` : ''}
+    ${can ? `<div class="card"><h2>📦 I took cylinders · నేను తీసుకున్నాను</h2><p class="note" style="margin-top:0">From ${BR[b]} godown, in the morning or on the way.</p>
+      <div class="chips"><button class="chip ${f.ts === 'full' ? 'on' : ''}" data-set="ts" data-v="full">Full · నిండు</button><button class="chip ${f.ts === 'empty' ? 'on' : ''}" data-set="ts" data-v="empty">Empty · ఖాళీ</button></div>
+      <table style="margin-top:8px"><tbody>${cyl.map(i => `<tr><td>${esc(i.name)}</td><td class="n"><input class="tkq" data-i="${i.id}" id="tk-${i.id}" type="number" inputmode="numeric" min="0" placeholder="0" style="width:84px;min-height:42px;text-align:right"></td></tr>`).join('')}</tbody></table>
+      <label for="tknote">Note</label><input id="tknote" autocomplete="off" placeholder="e.g. 7 am, office was closed">
+      <div id="err" class="err"></div><button class="btn yel" data-act="savetake">Save · సేవ్</button></div>` : notInc(T)}
+  </div>${bnav('')}`;
+};
+
+V.tripsale = async () => {
+  const {ti, T, can} = await tripCtx(), f = S.form;
+  if (!T || !T.incharge_ok) return bar('Sales · అమ్మకాలు', '', 'mydeliveries') + startFirst() + bnav('tripsale');
+  const b = T.branch_id, sm = tripSum(ti), custs = can ? await rpc('trip_customers', {p_trip: T.id}).catch(() => []) : [];
+  const items = S.ref.items.filter(i => rateFor(i.id, b, 'home_delivery') !== null);
+  if (!items.some(i => i.id === f.titem)) f.titem = (items[0] || {}).id;
+  const it = S.ref.items.find(i => i.id === f.titem) || {}, rate = rateFor(f.titem, b, 'home_delivery') || 0, cylI = it.kind === 'cylinder', dom = cylI && it.category === 'domestic';
+  f.tpay = f.tpay || 'cash'; f.temk = f.temk || 'credit';
+  const k = f.keep || {}, qty = Math.max(1, +(k.tqty || 1)), cl = custs.filter(c => it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial');
+  const form = !can ? notInc(T) : `<div class="card">
+    <label for="titem" style="margin-top:0">Item · వస్తువు</label><select id="titem" data-sel="titem">${items.map(i => `<option value="${i.id}" ${f.titem === i.id ? 'selected' : ''}>${esc(i.name)} – ${rs(rateFor(i.id, b, 'home_delivery'))}</option>`).join('')}</select>
+    <label for="tqty">How many · ఎన్ని</label><div class="step"><button data-act="tq" data-v="-1" aria-label="One less">−</button><input id="tqty" type="number" inputmode="numeric" min="1" value="${qty}"><button data-act="tq" data-v="1" aria-label="One more">＋</button></div>
+    ${cylI ? `<label for="temp">Empties received · వచ్చిన ఖాళీలు</label><input id="temp" type="number" inputmode="numeric" min="0" value="${qty}">
+    <div id="tshort" class="paybox" hidden><label>Empty not received – what is it? · ఖాళీ రాలేదు</label><div class="chips"><button class="chip ${f.temk !== 'missed' ? 'on' : ''}" data-set="temk" data-v="credit">Credit cylinder (customer owes)</button><button class="chip ${f.temk === 'missed' ? 'on' : ''}" data-set="temk" data-v="missed">Missed cylinder</button></div>
+      ${f.temk === 'missed' ? '<label for="tmiss">What happened? · ఏమైంది</label><input id="tmiss" autocomplete="off" placeholder="e.g. customer not at home, empty not given"><p class="note">It goes on the missed register. The boys who went today are responsible.</p>' : '<p class="note">Choose the customer below (name, mobile, reference).</p>'}</div>
+    <div id="textra" class="paybox" hidden><label for="trc">Extra empty – which credit customer gave it back? · ఎవరు ఇచ్చారు</label><select id="trc"><option value="">— choose —</option>${cl.filter(c => Number(c.empties) > 0).map(c => `<option value="${c.id}">${esc(c.name)}${c.phone4 ? ' · …' + esc(c.phone4) : ''} – owes ${n1(c.empties)}</option>`).join('')}</select></div>` : ''}
+    <label>Payment · చెల్లింపు</label><div class="chips"><button class="chip ${f.tpay === 'cash' ? 'on' : ''}" data-set="tpay" data-v="cash">Paid now · ఇప్పుడు</button><button class="chip ${f.tpay === 'credit' ? 'on' : ''}" data-set="tpay" data-v="credit">Credit · అప్పు</button></div>
+    ${f.tpay === 'cash' ? `<div class="paybox"><label for="tupi">PhonePe · ఫోన్‌పే (₹)</label><input id="tupi" type="number" inputmode="decimal" min="0" placeholder="0"><div class="sumrow" style="border:0"><span>Cash · నగదు</span><b id="tcash">₹0</b></div></div>` : ''}
+    <div id="tcustbox" ${f.tpay === 'credit' ? '' : 'hidden'}><label for="tcust">Customer · కస్టమర్</label><div class="row" style="gap:8px"><select id="tcust" style="flex:1"><option value="">— choose —</option>${cl.map(c => `<option value="${c.id}">${esc(c.name)}${c.phone4 ? ' · …' + esc(c.phone4) : ''}${c.credit_ok === false ? ' (credit stopped)' : ''}</option>`).join('')}</select><button class="mini" data-act="tnewcust" data-trip="${T.id}" style="flex:none">＋ New</button></div></div>
+    ${dom ? (f.otpm === 'split' ? otpSplitBox(f, qty) : `<label>OTP · ఓటీపీ</label><div class="chips"><button class="chip on" data-set="otpm" data-v="">OTP done – all ✓</button><button class="chip" data-set="otpm" data-v="split">Some / all without OTP</button></div>`) : ''}
+    <div class="total"><span>Total · మొత్తం</span><b id="ttot" data-rate="${rate}">${rs(qty * rate)}</b></div>
+    <div id="err" class="err"></div><button class="btn yel" data-act="savetsale" data-trip="${T.id}" data-b="${b}">Save · సేవ్</button></div>`;
+  return bar('Sales · అమ్మకాలు', BR[b] + ' · in-charge ' + T.incharge_name, 'mydeliveries') + `<div class="pad">${form}
+    <div class="card"><h2>This trip · ఈ ట్రిప్</h2><div class="tstat" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><span>Cylinders</span><b>${sm.cyl}</b></div><div><span>Sales</span><b>${rs(sm.amt)}</b></div><div><span>PhonePe</span><b>${rs(sm.upi)}</b></div></div>
+      ${sm.credit ? `<p class="note">Credit: ${rs(sm.credit)}</p>` : ''}
+      <ul class="list">${(ti.sales || []).slice().reverse().map(s => `<li class="${s.cancelled ? 'cxl' : ''}"><div>${s.qty} × ${esc(itemName(s.item_id))}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}
+        <small>${hm(s.created_at)} · ${s.pay_mode === 'credit' ? 'credit' : Number(s.upi) ? 'PhonePe ' + rs(s.upi) + ' + cash ' + rs(s.amount - s.upi) : 'cash'}${otpInfo(s)}${isCyl(s.item_id) && s.qty - s.empties > 0 ? ' · ' + (s.qty - s.empties) + ' empty owed' : ''}${isCyl(s.item_id) && s.empties - s.qty > 0 ? ' · ' + (s.empties - s.qty) + ' extra empty' : ''}${Number(s.missed) ? ' · ' + s.missed + ' empty missed' : ''}${s.cancelled ? ' · cancelled' : ''}</small></div>
+        <span class="amt">${rs(s.amount)}</span>${can && !s.cancelled ? `<button class="mini ghost" data-tsx="${s.id}" aria-label="Cancel">✕</button>` : ''}</li>`).join('') || '<li class="note">No sales yet.</li>'}</ul></div>
+  </div>${bnav('tripsale')}`;
+};
+
+V.tripexp = async () => {
+  const {ti, T, can} = await tripCtx(), f = S.form, me = S.me.id;
+  if (!T || !T.incharge_ok) return bar('Expenses · ఖర్చులు', '', 'mydeliveries') + startFirst() + bnav('');
+  const b = T.branch_id, team = [{id: T.incharge, name: T.incharge_name}].concat(ti.team.filter(m => m.status === 'confirmed').map(m => ({id: m.member, name: m.name}))), sm = tripSum(ti);
+  f.xk = f.xk || 'lunch'; if (!f.xbs) f.xbs = team.length === 1 ? [team[0].id] : [];
+  const per = ['lunch', 'bata'].includes(f.xk);
+  const who = per ? `<label>For whom · ఎవరికి <small class="te">tap everyone who got it</small></label><div class="chips">${team.map(m => `<button class="chip ${f.xbs.includes(m.id) ? 'on' : ''}" data-xb="${m.id}">${f.xbs.includes(m.id) ? '✓ ' : ''}${m.id === me ? 'Me' : esc(m.name)}</button>`).join('')}</div>`
+    : f.xk === 'other' ? `<label>For a boy? · ఎవరికైనా</label><div class="chips"><button class="chip ${!f.xo ? 'on' : ''}" data-set="xo" data-v="">Not for a boy</button>${team.map(m => `<button class="chip ${f.xo === m.id ? 'on' : ''}" data-set="xo" data-v="${m.id}">${m.id === me ? 'Me' : esc(m.name)}</button>`).join('')}</div>` : '';
+  const form = !can ? notInc(T) : `<div class="card"><label style="margin-top:0">What for? · దేనికి?</label><div class="chips">${Object.entries(TEXP).map(([k, l]) => `<button class="chip ${f.xk === k ? 'on' : ''}" data-set="xk" data-v="${k}">${l}</button>`).join('')}</div>
+    ${who}
+    ${f.xk === 'diesel' ? `<label for="xveh">Vehicle · వాహనం</label><select id="xveh"><option value="">— choose —</option>${(ti.vehicles || []).map(v => `<option ${v === T.vehicle ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+      <label for="xkm">Km reading now · కి.మీ</label><input id="xkm" type="number" inputmode="numeric" min="1" placeholder="e.g. 45210">
+      <label for="xphoto">Diesel receipt photo · రసీదు ఫోటో *</label><input id="xphoto" type="file" accept="image/*" capture="environment">` : ''}
+    ${f.xk === 'other' ? `<label for="xnote">What was it for? · ఎందుకు *</label><input id="xnote" autocomplete="off" placeholder="e.g. puncture, loading help"><p class="note">${esc(bossOf(b))} has to say OK for this.</p>` : ''}
+    <label for="xamt">Amount${per ? ' for each' : ''} · మొత్తం (₹)</label><input id="xamt" type="number" inputmode="decimal" min="1">
+    <div id="err" class="err"></div><button class="btn yel" data-act="savetexp" data-trip="${T.id}">Save · సేవ్</button></div>`;
+  return bar('Expenses · ఖర్చులు', BR[b] + ' · in-charge ' + T.incharge_name, 'mydeliveries') + `<div class="pad">${form}
+    <div class="card"><div class="row"><h2 style="margin:0">This trip</h2><b style="text-align:right">${rs(sm.exp)}</b></div>
+      <ul class="list">${(ti.expenses || []).slice().reverse().map(e => texpLine(e, can && !e.cancelled && e.status !== 'approved' ? `<button class="mini ghost" data-txx="${e.entry_id}" aria-label="Cancel">✕</button>` : '')).join('') || '<li class="note">No expenses yet.</li>'}</ul>
+      <p class="note">Expenses are paid from the trip cash. Lunch and bata show in each boy's "What I get".</p></div></div>${bnav('')}`;
+};
+
+V.triphand = async () => {
+  const {ti, T, inc, can} = await tripCtx();
+  if (!T || !T.incharge_ok) return bar('Hand over · అప్పగించండి', '', 'mydeliveries') + startFirst() + bnav('triphand');
+  const b = T.branch_id, boss = bossOf(b), cash = Number(ti.cash || 0), sm = tripSum(ti), H = T.handover || {}, A = T.accept || {};
+  const gives = (ti.pending || []).filter(x => x.to_staff === T.incharge && !isTake(x) && x.branch_id === b), st = tStock(ti, b), rows = st.filter(x => Number(x.qty) > 0), neg = st.filter(x => Number(x.qty) < 0);
+  const head = `<div class="card"><div class="tstat" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0"><div><span>Sold</span><b>${sm.cyl}</b></div><div><span>Sales</span><b>${rs(sm.amt)}</b></div><div><span>Expenses</span><b>${rs(sm.exp)}</b></div></div></div>`;
+  let body;
+  if (T.status !== 'open') {
+    body = `<div class="card" style="border-color:${T.status === 'accepted' ? '#2e7d32' : '#e6b800'}"><h2>${T.status === 'accepted' ? `✅ Accepted by ${esc(T.answered_name || boss)} · ${hm(T.answered_at)}` : `⏳ Waiting for ${esc(boss)} to count and accept`}</h2>
+      <table><thead><tr><th>Cylinder</th><th class="n">Given</th><th class="n">Auto</th><th class="n">Missing</th></tr></thead><tbody>${(H.lines || []).map(l => `<tr><td>${esc(itemName(l.item))} · ${l.state}</td><td class="n">${l.back}</td><td class="n">${l.auto}</td><td class="n ${l.missing ? 'neg' : ''}">${l.missing}</td></tr>`).join('')}</tbody></table>
+      ${(H.lines || []).some(l => l.missing) ? `<p class="note">Missing: ${esc((H.lines.find(l => l.reason) || {}).reason || '')}</p>` : ''}
+      <div class="sumrow"><span>Cash handed over</span><b>${rs(H.cash || 0)}</b></div>${Number(H.cash_expected) !== Number(H.cash) ? `<p class="note">The app showed ${rs(H.cash_expected)}${H.note ? ' · ' + esc(H.note) : ''}</p>` : ''}
+      ${T.status === 'accepted' ? `<p class="note">${Number(A.cash_short) ? `<b class="neg">Cash short ${rs(A.cash_short)}</b> (on Not yet paid) · ` : 'Cash counted ✓ · '}${Number(A.cyl_short) ? `<b class="neg">${A.cyl_short} cylinder(s) fewer counted</b>` : 'Cylinders counted ✓'}${Number(A.paid_back) ? ' · paid back to you ' + rs(A.paid_back) : ''}${T.answer_note ? ' · ' + esc(T.answer_note) : ''}</p>
+        ${rows.length ? `<p class="note">Still with you (in the auto): ${rows.map(x => x.qty + ' ' + esc(itemName(x.item_id)) + ' ' + x.state).join(', ')}. They stay on your name for the next trip.</p>` : ''}${inc && !S.viewAs ? '<button class="btn" data-go="tripteam">🚚 Start the next trip</button>' : ''}`
+      : inc && !S.viewAs ? `<button class="btn ghost" data-act="takeback" data-trip="${T.id}">Take back to change it</button>` : ''}</div>`;
+  } else if (!can) body = notInc(T);
+  else body = `${gives.length ? `<div class="past">The godown gave you cylinders: count and approve them first (Cylinders taken).</div>` : ''}
+    ${neg.length ? `<div class="past">More sold than taken: ${neg.map(x => -x.qty + ' ' + esc(itemName(x.item_id)) + ' ' + x.state).join(', ')}. Enter what you took first (Cylinders taken).</div>` : ''}
+    <div class="card"><h2>🛢️ Cylinders · సిలిండర్లు</h2><p class="note" style="margin-top:0">Count what is in the auto. What stays in the auto stays on your name.</p>
+      ${rows.map(x => `<div class="hl"><div class="row"><b>${esc(itemName(x.item_id))} · ${x.state}</b><span style="text-align:right;flex:none">with you <b>${x.qty}</b></span></div>
+        <div class="h3c"><label>Give back<input class="hb" data-i="${x.item_id}" data-s="${x.state}" data-q="${x.qty}" type="number" inputmode="numeric" min="0" value="${x.qty}"></label><label>In the auto<input class="ha" data-i="${x.item_id}" data-s="${x.state}" type="number" inputmode="numeric" min="0" value="0"></label><div><span>Missing</span><b class="hmn" data-i="${x.item_id}" data-s="${x.state}">0</b></div></div></div>`).join('') || '<p class="note">No cylinders with you.</p>'}
+      <div id="hmissbox" hidden><label for="hreason">What happened to the missing ones? · ఏమైంది *</label><input id="hreason" autocomplete="off"><p class="note">Missing ones go on the missed register. The boys who went together are all responsible.</p></div></div>
+    <div class="card"><h2>💰 Cash · నగదు</h2>
+      ${cash >= 0 ? `<div class="sumrow" style="border:0"><span>Cash you should have<small style="display:block;color:var(--mute)">sales ${rs(sm.amt)} − PhonePe ${rs(sm.upi)} − credit ${rs(sm.credit)} − expenses ${rs(sm.exp)}</small></span><b style="font-size:20px">${rs(cash)}</b></div>
+        <label for="hcash">Cash you are handing over · ఇచ్చే నగదు</label><input id="hcash" type="number" inputmode="decimal" min="0" value="${cash}">${denomBox({target: 'hcash', expect: cash})}`
+        : `<p>You spent <b>${rs(-cash)}</b> more than you collected. ${esc(boss)} gives it back to you.</p><input id="hcash" type="hidden" value="0">`}
+      <label for="hnote">Note · గమనిక</label><input id="hnote" autocomplete="off" placeholder="Needed if the cash is less"></div>
+    <div id="err" class="err"></div><button class="btn yel" data-act="savetriphand" data-trip="${T.id}">Hand over to ${esc(boss)} · అప్పగించండి</button>
+    <p class="note">${esc(boss)} counts the cylinders and the cash and accepts. Until then they stay on your name.</p>`;
+  return bar('Hand over · అప్పగించండి', BR[b] + ' · to ' + boss, 'mydeliveries') + `<div class="pad">${head}${body}</div>${bnav('triphand')}`;
+};
+
+V.tripdef = async () => {
+  const {ti, T, can} = await tripCtx();
+  if (!T || !T.incharge_ok) return bar('Defective taken back', '', 'mydeliveries') + startFirst() + bnav('');
+  const cyl = S.ref.items.filter(i => i.kind === 'cylinder'), defs = ti.defectives || [];
+  return bar('Defective cylinder · లోపం సిలిండర్', 'Taken back from a customer', 'mydeliveries') + `<div class="pad">
+    ${can ? `<div class="card"><p class="note" style="margin-top:0">A customer's leaking / defective cylinder taken back and a good full given in its place.</p>
+      <label for="ditem">Cylinder</label><select id="ditem">${cyl.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>
+      <label for="dqty">How many</label><input id="dqty" type="number" inputmode="numeric" min="1" value="1">
+      <label for="dcust">Customer – name or consumer no. *</label><input id="dcust" autocomplete="off">
+      <label for="dnote">What is wrong? · సమస్య</label><input id="dnote" autocomplete="off" placeholder="e.g. valve leaking">
+      <div id="err" class="err"></div><button class="btn yel" data-act="savetdef" data-trip="${T.id}">Save · సేవ్</button>
+      <p class="note">Give it back at the handover; ${esc(bossOf(T.branch_id))} sends it to the main godown.</p></div>` : notInc(T)}
+    <div class="card"><h2>This trip</h2><ul class="list">${defs.map(d => `<li class="${d.cancelled ? 'cxl' : ''}"><div>${d.qty} × ${esc(itemName(d.item_id))}<small>${hm(d.created_at)} · ${esc(d.reason)}${d.cancelled ? ' · cancelled' : ''}</small></div>${can && !d.cancelled ? `<button class="mini ghost" data-tdx="${d.group}" data-trip="${T.id}">✕</button>` : ''}</li>`).join('') || '<li class="note">None.</li>'}</ul></div></div>${bnav('')}`;
+};
+
+const CMP = [['leak', 'Gas leak · లీక్'], ['regulator', 'Regulator / DPR'], ['hose', 'Hose · పైపు'], ['stove', 'Stove · స్టవ్'], ['other', 'Other · ఇతర']];
+V.complaint = async () => {
+  const f = S.form, mgr = !isLimited(), ctx = isDeliveryOnly() ? await tripCtx().catch(() => null) : null, T = ctx && ctx.T;
+  const brs = myBranches().filter(x => x !== 'HO'); if (!brs.includes(f.kb)) f.kb = T ? T.branch_id : brs.includes(S.branch) ? S.branch : brs[0];
+  const rows = await get('complaints', `${mgr ? '' : `created_by=eq.${S.me.id}&`}order=status.desc,created_at.desc&limit=60`).catch(() => []);
+  const canClose = x => x.status === 'open' && !S.viewAs && (isOwner() || canCheck()) && (isOwner() || (S.me.branches || []).includes(x.branch_id));
+  return bar('Complaints · ఫిర్యాదులు', mgr ? 'From customers' : 'Problems seen at a home', isDeliveryOnly() ? 'mydeliveries' : isOwner() && !S.branch ? 'owner' : 'home') + `<div class="pad">
+    ${S.viewAs ? '' : `<div class="card"><h2>＋ New complaint</h2>${brs.length > 1 ? `<div class="chips">${brs.map(x => `<button class="chip ${f.kb === x ? 'on' : ''}" data-set="kb" data-v="${x}">${BR[x]}</button>`).join('')}</div>` : ''}
+      <label>Problem · సమస్య</label><div class="chips">${CMP.map(x => `<button class="chip ${f.kk === x[0] ? 'on' : ''}" data-set="kk" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <label for="kc">Customer name *</label><input id="kc" autocomplete="off"><label for="kp">Mobile</label><input id="kp" type="tel" inputmode="numeric" autocomplete="off">
+      <label for="kn">Consumer no.</label><input id="kn" inputmode="numeric" autocomplete="off"><label for="kv">Village</label><input id="kv" autocomplete="off" value="${esc(T && T.villages ? T.villages.split(',')[0].trim() : '')}">
+      <label for="knote">Details</label><input id="knote" autocomplete="off" placeholder="e.g. smell near the regulator">
+      <div id="err" class="err"></div><button class="btn yel" data-act="savecomp" data-trip="${T ? T.id : ''}">Save · సేవ్</button></div>`}
+    <div class="card"><h2>${mgr ? 'Complaints' : 'My complaints'}</h2><ul class="list">${rows.map(x => `<li class="${x.status === 'done' ? 'cxl' : ''}" style="${x.status === 'done' ? 'opacity:.75' : ''}"><div><b>${esc((CMP.find(c => c[0] === x.kind) || [x.kind, x.kind])[1].split(' · ')[0])}</b> · ${esc(x.customer)}${x.village ? ', ' + esc(x.village) : ''}
+      <small>${dmy(x.day)} · ${BR[x.branch_id]}${x.phone ? ` · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ''}${x.consumer_no ? ' · no. ' + esc(x.consumer_no) : ''}${x.note ? ' · ' + esc(x.note) : ''} · by ${esc(staffName(x.created_by))}${x.status === 'done' ? ` · <b class="pos">done: ${esc(x.done_note || '')}</b> (${esc(staffName(x.done_by))})` : ' · <b class="neg">open</b>'}</small></div>
+      ${canClose(x) ? `<button class="mini" data-cpx="${x.id}">Done ✓</button>` : ''}</li>`).join('') || '<li class="note">None yet.</li>'}</ul></div></div>${bnav('')}`;
+};
+
+V.earn = async () => {
+  const e = await rpc('my_earnings', {}), E = earnCalc(e), byWhat = Object.entries(E.paid.reduce((a, x) => (a[x.what] = (a[x.what] || 0) + Number(x.amount), a), {}));
+  const tEarn = E.tShare * E.pc + (E.tPresent ? E.dr : 0), mEarn = E.mShare * E.pc + E.mPresent * E.dr;
+  const line = (l, r, s) => `<div class="sumrow"><span>${l}${s ? `<small style="display:block;color:var(--mute)">${s}</small>` : ''}</span><b>${r}</b></div>`;
+  return bar('What I get · నాకు వచ్చేది', S.me.name + ' · ' + dmy(e.day), 'mydeliveries') + `<div class="pad">
+    ${E.set ? '' : '<div class="past">Your pay rates are not set in the app yet. Ask the main office.<small>Below: the money paid to you (bata, lunch…).</small></div>'}
     <div class="card"><h2>Today · ఈరోజు</h2>
-      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">${box(taken, 'Taken', 'తీసుకున్నవి')}${box(sold, 'Sold', 'అమ్మినవి')}${box(back, 'Given back', 'తిరిగి ఇచ్చినవి')}${box(withMe, 'With me', 'నా దగ్గర')}</div>
-      <div class="sumrow" style="border:0"><span>Sales · అమ్మకాలు</span><b>${rs(live.reduce((a, s) => a + Number(s.amount), 0))}</b></div>
-      <div class="sumrow" style="border:0"><span>My expenses · నా ఖర్చులు</span><b class="neg">${expAmt ? '− ' + rs(expAmt) : rs(0)}</b></div>
-      <div class="sumrow" style="border:0"><span>Handed over · అప్పగించినది<small style="display:block;color:var(--mute)">cash ${rs(hCash)} + PhonePe ${rs(hUpi)}</small></span><b>${rs(hCash + hUpi)}</b></div>
-      <div class="sumrow" style="border:0;background:#fff8d6;border-radius:10px"><span><b>With me now – to hand over</b><small style="display:block">నా దగ్గర ఉన్నది – అప్పగించాలి</small></span><b class="${held < 0 ? 'pos' : ''}" style="font-size:22px">${held < 0 ? 'Godown owes me ' + rs(-held) : rs(held)}</b></div>
-      <button class="btn ghost" data-act="bexpopen" style="margin-top:10px">➖ I spent money · నేను ఖర్చు చేశాను</button>
-      ${f.bexp ? `<div style="margin-top:10px"><label>What for? · దేనికి?</label><div class="chips">${[['food', 'Food & tea'], ['travel', 'Travel / petrol'], ['diesel', 'Vehicle diesel'], ['repair', 'Vehicle repair'], ['other', 'Other']].map(x => `<button class="chip ${f.bw === x[0] ? 'on' : ''}" data-set="bw" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
-        ${['diesel', 'repair'].includes(f.bw) ? `<label for="bveh">Vehicle</label><select id="bveh"><option value="">— choose —</option>${(md.vehicles || []).map(v => `<option>${esc(v)}</option>`).join('')}</select>` : ''}
-        ${brs.length > 1 ? `<label>Godown</label><div class="chips">${brs.map(x => `<button class="chip ${f.bb === x ? 'on' : ''}" data-set="bb" data-v="${x}">${BR[x]}</button>`).join('')}</div>` : ''}
-        <label for="bamt">Amount · మొత్తం</label><input id="bamt" type="number" inputmode="decimal">
-        <label for="bnote">Note</label><input id="bnote" autocomplete="off" placeholder="e.g. diesel at Nagalapuram bunk">
-        <div id="err" class="err"></div><button class="btn yel" data-act="savebexp">Save · సేవ్</button></div>` : ''}
-      ${exps.length ? `<ul class="list" style="margin-top:8px">${exps.map(m => `<li class="${m.cancelled ? 'cxl' : ''}"><div>${esc(m.sub_head || 'Expense')}<small>${hm(m.created_at)} · ${BR[m.branch_id]}${m.cancelled ? ' · cancelled' : ''}</small></div><span class="amt">${rs(-m.amount)}</span></li>`).join('')}</ul><p class="note">Your expenses are taken off the cash you hand over. The in-charge sees them.</p>` : ''}</div>
-    ${teamBox(tl, tmb, (pf || []).find(r => r.id === S.me.id))}${myCylCard(cust)}${takeBox(f)}${held > 0 || (md.given || []).length ? giveCashBox(md, f.bb, true) : ''}<div class="row" style="margin-bottom:8px"><button class="btn ghost" data-go="perf">📈 My work · నా పని</button><button class="btn ghost" data-go="clinic">🩺 Safety clinic</button></div><button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
-    ${held > 0 ? `<div class="card">${denomBox({expect: held, open: true, title: 'Count my cash before handing over · అప్పగించే ముందు లెక్కించండి'})}<p class="note">This is only for checking. The in-charge records the cash when you hand it over.</p></div>` : ''}
-    <div class="card"><h2>My deliveries today</h2><ul class="list">${sales.filter(s => !s.reverses).map(s => `<li class="${s.cancelled ? 'cxl' : ''}"><div>${s.qty} × ${esc(itemName(s.item_id))}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}<small>${BR[s.branch_id]} · ${hm(s.created_at)}${s.qty - s.empties > 0 ? ' · ' + (s.qty - s.empties) + ' empty not received' : ''}</small></div><span class="amt">${rs(s.amount)}</span></li>`).join('') || '<li class="note">No deliveries yet today.</li>'}</ul></div></div>${myPinBtn()}`;
+      ${E.set ? line('Deliveries (your share) · డెలివరీలు', rs(E.tShare * E.pc), `${n1(E.tShare)} × ${rs(E.pc)}${(e.today || {}).team_note ? ' · ' + esc(e.today.team_note) : ''}`) + (E.dr ? line('Day wage · రోజు జీతం', rs(E.tPresent ? E.dr : 0), E.tPresent ? 'present ✓' : 'not checked in today') : '') : ''}
+      ${E.pT.map(x => line(esc(x.what), rs(x.amount), 'paid by ' + esc(x.by))).join('') || '<p class="note">Nothing paid to you yet today.</p>'}
+      <div class="total"><span>Today${E.set ? ' (earned + paid)' : ' (paid)'}</span><b>${rs(tEarn + E.paidT)}</b></div></div>
+    <div class="card"><h2>This month · ఈ నెల <small class="te">from ${dmy(e.from)}</small></h2>
+      ${E.set ? line('Days present · హాజరు', rs(E.mPresent * E.dr), `${E.mPresent} days × ${rs(E.dr)}`) + line('Deliveries (your share)', rs(E.mShare * E.pc), `${n1(E.mShare)} × ${rs(E.pc)}`) + `<div class="total"><span>Earned this month</span><b>${rs(mEarn)}</b></div>` : ''}
+      <h3 style="margin:14px 0 4px">Paid to you this month · చెల్లించినవి</h3>${byWhat.map(([w, a]) => line(esc(w), rs(a))).join('') || '<p class="note">Nothing yet.</p>'}
+      ${byWhat.length ? `<div class="total"><span>Paid</span><b>${rs(E.paidM)}</b></div>` : ''}
+      <p class="note">Bata, lunch, advance, loan and help paid to you are shown as paid. The main office settles the salary.</p></div></div>${bnav('earn')}`;
+};
+
+/* ---- In-charge / owner: the boys' trips – out now, handed over (count and accept) ---- */
+const cmpCard = n => !n ? '' : `<button class="card tcard" data-go="complaint" style="border-color:#c62828"><b>📝 ${n} customer complaint${n > 1 ? 's' : ''} open ›</b><small class="note" style="display:block">Leak, regulator, hose… see them and mark done</small></button>`;
+const tripCard = list => { const live = list.filter(x => x.status !== 'accepted'); if (!live.length) return '';
+  return `<div class="card" style="${live.some(x => x.status === 'handed') ? 'border-color:#e6b800' : ''}"><h2>🚚 Delivery trips · డెలివరీ</h2><ul class="list">${live.map(x => `<li><div><b>${esc(x.name)}</b>${x.team ? ' + ' + esc(x.team) : ''}<small>${x.status === 'handed' ? '<b class="neg">Handed over – count and accept</b>' : x.incharge_ok ? 'Out now' : 'Starting'} · ${BR[x.branch_id]} · ${x.sold} sold · cash ${rs(x.cash)}${+x.asked ? ` · <b class="neg">${x.asked} expense to OK</b>` : ''}${x.day < today() ? ' · since ' + dmy(x.day) : ''}</small></div><button class="mini ${x.status === 'handed' ? '' : 'ghost'}" data-trip="${x.id}">${x.status === 'handed' ? 'Accept ›' : 'See ›'}</button></li>`).join('')}</ul></div>`; };
+V.trips = async () => {
+  const b = isOwner() && !S.branch ? null : S.branch, list = await rpc('trips_list', clean({p_branch: b || undefined}));
+  return bar('Delivery trips · డెలివరీ', b ? BR[b] : 'All godowns', isOwner() ? 'owner' : 'home') + `<div class="pad">${list.map(x => `<button class="card tcard" data-trip="${x.id}" style="${x.status === 'handed' ? 'border-color:#e6b800' : ''}"><div class="row"><b>${esc(x.name)}${x.team ? ' + ' + esc(x.team) : ''}</b><span class="pill ${x.status === 'accepted' ? 'ok' : 'warn'}" style="flex:none">${x.status === 'handed' ? 'Count & accept' : x.status === 'accepted' ? 'Accepted' : 'Out now'}</span></div>
+    <small class="note">${BR[x.branch_id]} · ${dmy(x.day)}${x.villages ? ' · ' + esc(x.villages) : ''} · ${x.sold} sold · cash ${rs(x.cash)}${+x.asked ? ' · ' + x.asked + ' expense to OK' : ''}${x.status === 'accepted' ? ' · by ' + esc(x.answered_name || '') + ' ' + hm(x.answered_at) : ''}</small></button>`).join('') || '<div class="card"><p class="note">No trips out now.</p></div>'}</div>`;
+};
+V.tripview = async () => {
+  const {ti, T} = await tripCtx(S.form.tid), f = S.form;
+  if (!T) return bar('Delivery trip', '', 'trips') + '<div class="pad"><div class="card"><p class="note">This trip was cancelled.</p></div></div>';
+  const b = T.branch_id, mine = !S.viewAs && T.incharge !== S.me.id && (isOwner() || (isIncharge() && (S.me.branches || []).includes(b))), sm = tripSum(ti), H = T.handover || {}, A = T.accept || {}, cash = Number(ti.cash || 0);
+  const exps = ti.expenses || [], stLine = l => esc(itemName(l.item)) + ' · ' + l.state;
+  const team = ti.team.filter(m => m.status === 'confirmed').map(m => m.name);
+  return bar('Trip of ' + T.incharge_name, BR[b] + ' · ' + dmy(T.day), 'trips') + `<div class="pad">
+    <div class="card"><div class="row" style="align-items:flex-start"><h2 style="margin:0">${esc(T.incharge_name)} (in-charge)${team.length ? '<small class="te">with ' + team.map(esc).join(', ') + '</small>' : ''}</h2><span class="pill ${T.status === 'accepted' ? 'ok' : 'warn'}" style="flex:none">${T.status === 'handed' ? 'Handed over' : T.status === 'accepted' ? 'Accepted' : 'Out now'}</span></div>
+      <p class="note">${T.villages ? 'Villages: ' + esc(T.villages) + ' · ' : ''}${T.vehicle ? esc(T.vehicle) + ' · ' : ''}started ${hm(T.created_at)}${T.handed_at ? ' · handed over ' + hm(T.handed_at) : ''}</p>
+      <div class="tstat"><div><span>Sold</span><b>${sm.cyl}</b></div><div><span>Sales</span><b>${rs(sm.amt)}</b></div><div><span>PhonePe</span><b>${rs(sm.upi)}</b></div><div><span>Expenses</span><b>${rs(sm.exp)}</b></div></div>
+      ${sm.credit ? `<p class="note">Credit: ${rs(sm.credit)}</p>` : ''}<div class="sumrow" style="border:0"><span>Cash with ${esc(T.incharge_name)} now</span><b class="${cash < 0 ? 'neg' : ''}">${rs(cash)}</b></div></div>
+    ${exps.length ? `<div class="card"><h2>Expenses · ఖర్చులు</h2><ul class="list">${exps.map(e => texpLine(e, mine && e.status === 'asked' && !e.cancelled ? `<span style="display:flex;flex-direction:column;gap:6px"><button class="mini" data-teok="${e.entry_id}">OK ✓</button><button class="mini ghost" data-teno="${e.entry_id}">Not OK</button></span>` : e.photo && (isOwner() || e.created_by === S.me.id) ? `<button class="mini ghost" data-tphoto="${esc(e.photo)}" data-box="tp-${e.entry_id}">📷</button>` : '') + (e.photo ? `<li style="border:0;padding:0" id="tp-${e.entry_id}"></li>` : '')).join('')}</ul></div>` : ''}
+    <details class="card"><summary><b>Sales (${sm.live.length})</b></summary><ul class="list">${(ti.sales || []).map(s => `<li class="${s.cancelled ? 'cxl' : ''}"><div>${s.qty} × ${esc(itemName(s.item_id))}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}<small>${hm(s.created_at)} · ${s.pay_mode === 'credit' ? 'credit' : Number(s.upi) ? 'PhonePe ' + rs(s.upi) + ' + cash' : 'cash'}${otpInfo(s)}${Number(s.missed) ? ' · ' + s.missed + ' empty missed' : ''}</small></div><span class="amt">${rs(s.amount)}</span></li>`).join('') || '<li class="note">None.</li>'}</ul></details>
+    ${(ti.defectives || []).filter(d => !d.cancelled).length ? `<div class="card"><h2>Defective taken back</h2>${ti.defectives.filter(d => !d.cancelled).map(d => `<p class="note">${d.qty} × ${esc(itemName(d.item_id))} – ${esc(d.reason)}</p>`).join('')}</div>` : ''}
+    ${T.status === 'handed' ? `<div class="card" style="border-color:#e6b800"><h2>🛢️ Cylinders handed over – count · లెక్కించండి</h2>
+      ${(H.lines || []).map(l => `<div class="hl"><div class="row"><b>${stLine(l)}</b><span style="text-align:right;flex:none">had ${l.expected}</span></div>
+        <div class="h3c"><div><span>Given</span><b>${l.back}</b></div>${l.state === 'defective' || !mine ? `<div><span>Counted</span><b>${l.back}</b></div>` : `<label>Counted<input class="acn" data-i="${l.item}" data-s="${l.state}" data-q="${l.back}" type="number" inputmode="numeric" min="0" value="${l.back}"></label>`}<div><span>Auto / missing</span><b>${l.auto} / <span class="${l.missing ? 'neg' : ''}">${l.missing}</span></b></div></div>${l.missing ? `<p class="note neg" style="margin:4px 0 0">Missing: ${esc(l.reason || '')}</p>` : ''}</div>`).join('') || '<p class="note">No cylinders.</p>'}</div>
+      <div class="card"><h2>💰 Cash · నగదు</h2><div class="sumrow"><span>App shows</span><b>${rs(cash)}</b></div><div class="sumrow"><span>${esc(T.incharge_name)} gave</span><b>${rs(H.cash || 0)}</b></div>${H.note ? `<p class="note">Note: ${esc(H.note)}</p>` : ''}
+        ${mine && cash > 0 ? `<label for="acash">Cash you counted · లెక్కించిన నగదు</label><input id="acash" type="number" inputmode="decimal" min="0" value="${Number(H.cash || 0)}">${denomBox({target: 'acash', expect: Number(H.cash || 0)})}` : mine && cash < 0 ? `<p>He spent ${rs(-cash)} more than he collected – give it back to him from the cash.</p>` : ''}
+        ${mine ? `<label for="areason">Note (needed if anything is less)</label><input id="areason" autocomplete="off">` : ''}</div>
+      ${mine ? `<div id="err" class="err"></div><button class="btn yel" data-act="tripaccept" data-trip="${T.id}" data-cash="${cash}" data-hcash="${Number(H.cash || 0)}">✓ Counted – accept · ఆమోదించండి</button><button class="btn ghost" data-act="tripback" data-trip="${T.id}">Send back to ${esc(T.incharge_name)}</button>` : `<p class="note">${esc(bossOf(b))} counts and accepts.</p>`}` : ''}
+    ${T.status === 'accepted' ? `<div class="card" style="border-color:#2e7d32"><h2>✅ Accepted by ${esc(T.answered_name || '')} · ${hm(T.answered_at)}</h2><p class="note">${(H.lines || []).map(l => `${stLine(l)}: given ${l.back}${l.auto ? ', auto ' + l.auto : ''}${l.missing ? ', missing ' + l.missing : ''}`).join(' · ')}</p>
+      <p class="note">Cash: ${rs(A.cash_got || 0)} of ${rs(A.cash_expected || 0)}${Number(A.cash_short) ? ` · <b class="neg">short ${rs(A.cash_short)}</b>` : ''}${Number(A.cyl_short) ? ` · <b class="neg">${A.cyl_short} fewer counted</b>` : ''}${Number(A.paid_back) ? ' · paid back ' + rs(A.paid_back) : ''}${T.answer_note ? ' · ' + esc(T.answer_note) : ''}</p></div>` : ''}
+  </div>`;
 };
 
 /* ---- Attendance ---- */
@@ -1356,6 +1637,9 @@ async function startEdit(kind, id) {
   S.form = {kind: e.entry_type === 'collection' ? 'Customer dues collected' : e.head, cust: e.customer_id || '', mode: e.mode === 'with_delivery' ? 'cash' : e.mode, keep: {amt: a, rem, who: e.paid_to || ''}, editOf: ed};
   return go('money', true);
 }
+async function addClinicPhoto(i, file) { if (!file) return; keepInputs(); toast('Uploading photo ' + (i + 1) + '…');
+  try { const blob = await shrinkPhoto(file, 1400), path = await uploadPhoto(blob, 'slips'); S.form.cph = S.form.cph || []; S.form.cpu = S.form.cpu || []; S.form.cph[i] = path; S.form.cpu[i] = URL.createObjectURL(blob); toast('Photo ' + (i + 1) + ' ✓'); rerender(); }
+  catch (e) { toast(e.message); } }
 async function addSlip(grp, file) { if (!file) return;
   try { toast('Uploading the slip…'); const path = await uploadPhoto(await shrinkPhoto(file, 1400), 'slips'); await rpc('add_entry_photo', {p_group: grp, p_path: path}); toast('Slip photo added ✓'); rerender(); } catch (e) { toast(e.message); } }
 async function addCheckPhoto(kind, file) { if (!file) return;
@@ -1514,6 +1798,7 @@ V.owner = async () => {
   const t = D(), now = isToday();
   const [r, pending, dues, lics, checks, unchk, custs, loads7, checks7] = await Promise.all([rpc('day_report', {p_day: t}), get('day_closings', 'status=eq.submitted&order=day'), rpc('open_dues', {}).catch(() => []), get('licences', 'active=eq.true&order=valid_to').catch(() => []), get('daily_checks', 'day=eq.' + t).catch(() => []), rpc('to_check', {}).catch(() => []), get('customers', 'select=id,name,pending_opening').catch(() => []),
     get('stock_moves', `move_type=eq.bpcl_load&qty=gt.0&day=gte.${addDays(today(), -7)}&select=branch_id,day`).catch(() => []), get('daily_checks', `day=gte.${addDays(today(), -7)}&select=branch_id,day,photos`).catch(() => [])]);
+  const [trips, cmpOpen] = await Promise.all([rpc('trips_list', {}).catch(() => []), get('complaints', 'status=eq.open&select=id').catch(() => [])]);
   const {cash, sales, stock} = r, dcs = r.closings;
   const sum = (arr, f) => arr.filter(f).reduce((a, r) => a + Number(r.balance ?? r.amount), 0);
   const bank = sum(cash, c => c.mode === 'bank'), bpcl = sum(cash, c => c.mode === 'bpcl'), prem = sum(cash, c => c.mode === 'prem'), ho = sum(cash, c => c.branch_id === 'HO' && c.mode === 'cash');
@@ -1528,12 +1813,12 @@ V.owner = async () => {
       <button class="btn ghost" data-branch="${b}">Open ${BR[b]}</button></div>`; };
   const opWait = custs.filter(c => c.pending_opening);
   const sqcMiss = [...new Set(loads7.map(m => m.branch_id + '|' + m.day))].filter(k => { const [bb, dd] = k.split('|'); return !checks7.some(c => c.branch_id === bb && c.day === dd && (c.photos || []).some(p => p.kind === 'sqc')); }).sort().reverse();
-  return homeBar('Main office · ప్రధాన కార్యాలయం', dayLabel(t)) + `<div class="pad">${dayBox()}${licAlert(lics)}${sqcMiss.length ? `<div class="card" style="border-color:#c62828"><h2>📋 SQC register – load day photo missing</h2><p class="note">${sqcMiss.map(k => { const [bb, dd] = k.split('|'); return BR[bb] + ' · ' + dmy(dd) + (dd === today() ? ' (today – not yet)' : ''); }).join('<br>')}</p></div>` : ''}${opWait.length ? `<div class="card" style="border-color:#e6b800"><h2>🏪 Old balances waiting for your OK</h2><p class="note">${opWait.map(c => esc(c.name)).join(', ')}</p><button class="btn ghost" data-go="credit">Open Credit & cylinders ›</button></div>` : ''}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
+  return homeBar('Main office · ప్రధాన కార్యాలయం', dayLabel(t)) + `<div class="pad">${dayBox()}${licAlert(lics)}${tripCard(trips)}${cmpCard(cmpOpen.length)}${sqcMiss.length ? `<div class="card" style="border-color:#c62828"><h2>📋 SQC register – load day photo missing</h2><p class="note">${sqcMiss.map(k => { const [bb, dd] = k.split('|'); return BR[bb] + ' · ' + dmy(dd) + (dd === today() ? ' (today – not yet)' : ''); }).join('<br>')}</p></div>` : ''}${opWait.length ? `<div class="card" style="border-color:#e6b800"><h2>🏪 Old balances waiting for your OK</h2><p class="note">${opWait.map(c => esc(c.name)).join(', ')}</p><button class="btn ghost" data-go="credit">Open Credit & cylinders ›</button></div>` : ''}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     <div class="kpis"><button class="kpi" data-go="banks" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Bank – all accounts ›</span><b>${rs(bank)}</b></button><button class="kpi" data-go="bpcl" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>${bpcl >= 0 ? 'With BPCL' : 'We owe BPCL'} ›</span><b class="${bpcl < 0 ? 'neg' : ''}">${rs(Math.abs(bpcl))}</b></button><button class="kpi" data-go="prem" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Sir's account › ${premBal(prem)[0]}</span><b class="${premBal(prem)[1]}">${rs(Math.abs(prem))}</b></button><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
     ${sections([
       ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక'], ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']]],
       ['Accounts', 'ఖాతాలు', 'green', [['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు']]],
-      ['People', 'సిబ్బంది', 'orange', [['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
+      ['People', 'సిబ్బంది', 'orange', [['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
       ['Settings', 'సెట్టింగులు', 'grey', [['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
     ${pending.length ? `<div class="card" style="border-color:#e6b800"><h2>Submitted days · తనిఖీ చేయాలి</h2><ul class="list">${pending.map(p => `<li><div>${BR[p.branch_id]} · ${dmy(p.day)}<small>Closing ${rs(p.closing_cash)} · difference <b class="${Number(p.cash_difference) < 0 ? 'neg' : ''}">${rs(p.cash_difference)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><button class="mini" data-approve="${p.branch_id}|${p.day}">Checked ✓</button><button class="mini" data-lock="${p.branch_id}|${p.day}">Lock</button></li>`).join('')}</ul></div>` : ''}
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(dues.reduce((a, x) => a + Number(x.left), 0))}</b></div><p class="note">${['VJ', 'PC'].map(b => BR[b] + ' ' + rs(dues.filter(x => x.branch_id === b).reduce((a, x) => a + Number(x.left), 0))).join(' · ')}</p><button class="btn ghost" data-go="dues">See all</button></div>` : ''}
@@ -1541,6 +1826,7 @@ V.owner = async () => {
     <div class="card"><h2>${now ? 'Stock – all godowns' : 'Stock at end of ' + esc(dmy(t))}</h2>${['VJ', 'PC'].map(b => `<p style="margin:8px 0 4px"><b>${BR[b]}</b></p>${stockTable(stock.filter(r => r.branch_id === b))}`).join('')}</div>
 </div>${myPinBtn()}`;
 };
+const payTxt = id => { const p = (S.ref.pay || []).find(x => x.staff_id === id); return p && (p.day_rate != null || p.per_cyl != null) ? `${p.day_rate != null ? rs(p.day_rate) + '/day' : ''}${p.day_rate != null && p.per_cyl != null ? ' · ' : ''}${p.per_cyl != null ? rs(p.per_cyl) + '/cylinder' : ''}` : 'not set'; };
 V.staff = () => {
   const act = S.ref.staff.filter(s => s.active), gone = S.ref.staff.filter(s => !s.active);
   const pill = s => !s.user_id ? '<span class="pill warn">no PIN yet</span>' : s.must_change_pin ? '<span class="pill warn">temporary PIN</span>' : '<span class="pill ok">own PIN ✓</span>';
@@ -1548,7 +1834,7 @@ V.staff = () => {
     (s.roles.every(r => ['staff', 'godown'].includes(r)) ? [['job', s.roles.includes('godown') ? 'Job: godown / counter → make office staff' : 'Make godown / counter (can enter)']] : []).concat([['chk', s.needs_check ? 'Entries checked by a 2nd person: ON' : 'Entries checked by a 2nd person: off'],
      ['cash', s.holds_cash ? 'Keeps sale cash until handover: ON' : 'Keeps sale cash until handover: off'], ['scr', 'Screen: ' + ({counter: 'Counter (simple)', keeper: 'Godown keeper (simple)'}[s.simple_home] || 'Normal')],
      ...(s.roles.some(r => ['godown', 'branch_incharge'].includes(r)) && !s.needs_check && !s.holds_cash ? [['only', s.checks_only ? 'Checks only (no entries): ON' : 'Checks only (no entries): off']] : []),
-     ['viewas', 'View as ' + s.name]]).concat([ ['place', 'Works at ' + (s.work_branch === 'VJ' ? 'Pichatur instead' : 'Vijayapuram instead')], ['att2', (s.att_offices || []).length > 1 ? 'Check in at own office only' : 'Check in at both offices'], ['leave', 'Left the job']]));
+     ['viewas', 'View as ' + s.name], ['pay', 'Pay: ' + payTxt(s.id)]]).concat([ ['place', 'Works at ' + (s.work_branch === 'VJ' ? 'Pichatur instead' : 'Vijayapuram instead')], ['att2', (s.att_offices || []).length > 1 ? 'Check in at own office only' : 'Check in at both offices'], ['leave', 'Left the job']]));
   return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><div><b>${esc(s.name)}</b> ${pill(s)}<small>${esc({branch_incharge: 'in-charge', godown: 'godown', commercial: 'commercial', delivery: 'delivery', staff: 'office', owner: 'main office', tirupati: 'Tirupati'}[s.roles[0]] || s.roles[0])} · ${BR[s.work_branch] || '—'}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small></div>
     <select data-staffopt="${s.id}" aria-label="Options for ${esc(s.name)}">${opts(s).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select></li>`).join('')}</ul>
     <p class="note">The PIN you give is temporary; at their next login they choose their own. "View as" shows exactly what that person sees, read only.</p></div>
@@ -1613,6 +1899,20 @@ function afterRender(view) {
   if (view === 'sale') { const q = $('#qty'); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); payCalc(); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
     ['pupi', 'pcash'].forEach(id => { const x = $('#' + id); if (x) x.oninput = payCalc; }); payCalc();
     const ce = $('#empties'); if (ce) ce.addEventListener('input', custCheck); q.addEventListener('input', custCheck); custCheck(); }
+  if (view === 'tripsale' && $('#tqty')) { const q = $('#tqty'), e = $('#temp'), u = $('#tupi'), tt = $('#ttot');
+    const chk = () => { const n = Math.max(1, +q.value || 1), em = e ? (e.value === '' ? n : +e.value) : n, tot = n * (+tt.dataset.rate || 0); tt.textContent = rs(tot);
+      if ($('#tcash')) { const up = +((u && u.value) || 0); $('#tcash').innerHTML = up > tot ? '<span class="neg">more than the total</span>' : rs(Math.round((tot - up) * 100) / 100); }
+      if ($('#tshort')) $('#tshort').hidden = !(e && em < n); if ($('#textra')) $('#textra').hidden = !(e && em > n);
+      if ($('#tcustbox')) $('#tcustbox').hidden = !(S.form.tpay === 'credit' || (e && em < n && S.form.temk !== 'missed'));
+      if ($('#otpyes')) { const sm = [...document.querySelectorAll('.oqty')].reduce((a, x) => a + (+x.value || 0), 0); $('#otpyes').textContent = n - sm; $('#otpyes').className = n - sm < 0 ? 'neg' : ''; } };
+    let last = Math.max(1, +q.value || 1);
+    q.oninput = () => { const n = Math.max(1, +q.value || 1); if (e && (e.value === '' || +e.value === last)) e.value = n; last = n; chk(); };
+    if (e) e.oninput = chk; if (u) u.oninput = chk;
+    document.querySelectorAll('.owhy').forEach(x => { const tg = () => { $('#owb' + x.dataset.i).hidden = x.value !== 'staff'; $('#own' + x.dataset.i).hidden = x.value !== 'other'; }; x.onchange = tg; tg(); });
+    document.querySelectorAll('.oqty').forEach(x => { x.oninput = chk; }); chk(); }
+  if (view === 'triphand' && $('.hb')) { const upd = () => { let miss = 0; document.querySelectorAll('.hb').forEach(e => { const a = document.querySelector(`.ha[data-i="${e.dataset.i}"][data-s="${e.dataset.s}"]`), m = +e.dataset.q - (+e.value || 0) - (+(a && a.value) || 0), o = document.querySelector(`.hmn[data-i="${e.dataset.i}"][data-s="${e.dataset.s}"]`);
+        o.textContent = m < 0 ? 'too many' : m; o.className = 'hmn ' + (m ? 'neg' : ''); if (m > 0) miss += m; }); $('#hmissbox').hidden = !miss; };
+    document.querySelectorAll('.hb,.ha').forEach(e => { e.oninput = upd; }); upd(); }
   if (view === 'dues' && S.form.due && $('#dueform')) $('#dueform').scrollIntoView({block: 'start'});
   if (view === 'dcheck' && $('#memo')) { const m = $('#memo'), del = +$('[data-act=savecheck]').dataset.del, sh = () => { $('#mdiff').innerHTML = m.value === '' ? '' : +m.value === del ? '<b class="pos">Matches ✓</b>' : `<b class="neg">Different by ${+m.value - del}</b> – write why below`; }; m.oninput = sh; sh(); }
   document.querySelectorAll('.cnt').forEach(e => e.oninput = () => { const o = $('#cd-' + e.dataset.i + '-' + e.dataset.s), d = (+e.value || 0) - +e.dataset.book; o.innerHTML = e.value === '' || !d ? (e.value === '' ? '' : '<b class="pos">✓</b>') : `<b class="neg">${d < 0 ? d + ' short' : '+' + d + ' extra'}</b>`;
@@ -1688,6 +1988,24 @@ document.addEventListener('click', async ev => {
   if (d.deok) return busy(null, async () => { await rpc('accept_counter_day', {p_id: d.deok}); toast('Accepted ✓ · her entries are checked'); rerender(); });
   if (d.dere) { const why = await ask('Reopen her day?', {note: 'She can make entries again today. Why?', ph: 'Reason', ok: 'Reopen'}); if (!why) return;
     return busy(null, async () => { await rpc('reopen_counter_day', {p_id: d.dere, p_reason: why}); toast('Reopened'); rerender(); }); }
+  if (d.tboy) { keepInputs(); const g = new Set(S.form.tboys || []); g.has(d.tboy) ? g.delete(d.tboy) : g.add(d.tboy); S.form.tboys = [...g]; return rerender(); }
+  if (d.xb) { keepInputs(); const g = new Set(S.form.xbs || []); g.has(d.xb) ? g.delete(d.xb) : g.add(d.xb); S.form.xbs = [...g]; return rerender(); }
+  if (d.tinc) { if (d.v !== '1' && !(await askYes('Not the in-charge today?', 'The trip is dropped. The boys choose again.'))) return;
+    return busy(t, async () => { await rpc('answer_trip_incharge', {p_trip: d.tinc, p_yes: d.v === '1'}); toast(d.v === '1' ? 'You are the in-charge today ✓' : 'Done'); rerender(); }); }
+  if (d.tsx || d.txx) { const why = await ask(d.tsx ? 'Cancel this sale?' : 'Cancel this expense?', {note: 'Write the reason. This is recorded.', ph: 'Reason · కారణం', ok: 'Cancel it'}); if (!why) return;
+    return busy(null, async () => { await rpc(d.tsx ? 'cancel_trip_sale' : 'cancel_trip_expense', d.tsx ? {p_sale: d.tsx, p_reason: why} : {p_entry: d.txx, p_reason: why}); toast('Cancelled'); rerender(); }); }
+  if (d.tdx) { if (!(await askYes('Cancel this defective entry?', 'The full and the defective go back as they were.'))) return;
+    return busy(null, async () => { await rpc('cancel_trip_defective', {p_trip: d.trip, p_group: d.tdx}); toast('Cancelled'); rerender(); }); }
+  if (d.teok) return busy(t, async () => { await rpc('answer_trip_expense', {p_entry: d.teok, p_ok: true}); toast('OK ✓'); rerender(); });
+  if (d.teno) { const why = await ask('Not OK – why?', {note: 'The money goes back on the trip in-charge (he has to hand it over).', ph: 'Reason', ok: 'Not OK'}); if (!why) return;
+    return busy(null, async () => { await rpc('answer_trip_expense', {p_entry: d.teno, p_ok: false, p_note: why}); toast('Not accepted – back on the in-charge'); rerender(); }); }
+  if (d.cpx) { const what = await ask('Complaint done – what was done?', {ph: 'e.g. regulator changed, leak fixed', ok: 'Save'}); if (!what) return;
+    return busy(null, async () => { await rpc('close_complaint', {p_id: d.cpx, p_note: what}); toast('Done ✓'); rerender(); }); }
+  if (d.tphoto) return showPhoto(d.tphoto, 'slips', d.box);
+  if (d.clph) { const box = $('#clp-' + d.clph); if (!box) return; if (box.innerHTML) { box.innerHTML = ''; return; } box.innerHTML = '<span class="note">Loading…</span>';
+    const c = (S.clinRows || []).find(x => x.id === d.clph) || {}, list = c.photos || (c.photo ? [c.photo] : []);
+    try { const imgs = []; for (const p of list) imgs.push(`<img src="${await photoURL(p, 'slips')}" alt="Safety clinic photo">`); box.innerHTML = imgs.join(''); } catch (e) { box.innerHTML = '<span class="note">Only the main office and the person who took the photos can see them.</span>'; } return; }
+  if (d.trip && !d.act) { S.form = {tid: d.trip}; return go('tripview', true); }
   if (d.teamadd || d.teamyes || d.teamno || d.teamx) return busy(null, async () => {
     if (d.teamadd) await rpc('add_team_member', {p_member: d.teamadd}); else if (d.teamx) await rpc('remove_team_member', {p_id: d.teamx}); else await rpc('answer_team', {p_id: d.teamyes || d.teamno, p_yes: !!d.teamyes});
     toast(d.teamadd ? 'Added · he must confirm on his phone' : d.teamyes ? 'Confirmed ✓' : 'Done'); rerender(); });
@@ -1824,14 +2142,75 @@ document.addEventListener('click', async ev => {
         p_kyc_id: $('#skyc') ? val('skyc') : undefined, p_sv_no: $('#ssv') ? val('ssv') : undefined, p_customer_name: val('sname') || undefined, p_old_name: $('#sold') ? val('sold') : undefined,
         p_reason: $('#swhy') ? val('swhy') : undefined, p_given: S.form.give || [], p_item: conn ? S.form.sitem : undefined, p_note: val('snote') || undefined, p_day: D()}));
         toast('Saved ✓ ' + svcName(k)); S.form = {sk: k}; rerender(); }); }
-    case 'saveclinic': { if (!val('cplace')) return fail('Write the village / place.'); if (val('cfam') === '') return fail('Enter how many families attended.');
-      const file = $('#cphoto').files[0];
-      return busy(t, async () => { const id = await rpc('add_safety_clinic', clean({p_branch: S.form.cb, p_place: val('cplace'), p_families: +val('cfam'), p_note: val('cnote') || undefined}));
-        if (file) { try { const path = await uploadPhoto(await shrinkPhoto(file, 1400), 'slips'); await rpc('set_clinic_photo', {p_id: id, p_path: path}); } catch (e) { toast('Saved, but the photo did not upload: ' + e.message); } }
+    case 'saveclinic': { if (!val('cplace')) return fail('Write the village.'); if (!(+val('cfam') > 0)) return fail('Enter how many people attended.');
+      const ph = (S.form.cph || []).filter(Boolean); if (ph.length !== 5) return fail(`Add 5 photos (${ph.length} added).`);
+      return busy(t, async () => { await rpc('add_safety_clinic_photos', clean({p_branch: S.form.cb, p_place: val('cplace'), p_families: +val('cfam'), p_photos: ph, p_note: val('cnote') || undefined}));
         toast('Safety clinic saved ✓'); S.form = {}; rerender(); }); }
     case 'endday': { const n = await ask('End my day · రోజు ముగింపు', {note: 'After this you cannot make more entries today. Anything to tell the in-charge?', ph: 'Note (optional)', ok: 'End my day', optional: true}); if (n === null) return;
       return busy(t, async () => { await rpc('end_my_day', clean({p_branch: S.branch, p_note: n || undefined})); toast('Day handed over ✓ · waiting for the in-charge'); rerender(); }); }
     case 'tkopen': S.form.tk = true; return rerender();
+    case 'starttrip': { const f = S.form; if (!f.tb) return fail('Choose the godown.');
+      return busy(t, async () => { await rpc('start_trip', clean({p_branch: f.tb, p_incharge: f.tinc, p_boys: f.tboys || [], p_vehicle: val('tveh') || undefined, p_villages: val('tvil') || undefined}));
+        toast(f.tinc === S.me.id ? 'Started ✓ · you are the in-charge' : 'Started ✓ · ' + staffName(f.tinc) + ' says yes on his phone'); S.form = {}; go('mydeliveries'); }); }
+    case 'savevil': return busy(t, async () => { await rpc('set_trip_info', {p_trip: d.trip, p_villages: val('tvil')}); toast('Saved ✓'); rerender(); });
+    case 'canceltrip': { const why = await ask('Cancel this trip?', {note: 'Only when it was started by mistake.', ph: 'Reason', ok: 'Cancel trip'}); if (!why) return;
+      return busy(null, async () => { await rpc('cancel_trip', {p_trip: d.trip, p_reason: why}); toast('Trip cancelled'); S.form = {}; go('mydeliveries'); }); }
+    case 'tq': { const q = $('#tqty'); if (!q) return; q.value = Math.max(1, (+q.value || 1) + (+d.v || 0)); q.dispatchEvent(new Event('input')); return; }
+    case 'tnewcust': { const name = await ask('New customer · కొత్త కస్టమర్', {note: 'Name and place, e.g. Ramaiah, Kothapeta', ph: 'Name', ok: 'Next'}); if (!name) return;
+      const ph = await ask('Mobile number', {note: '10 digits (you can leave it empty).', ph: 'Mobile', type: 'tel', mode: 'numeric', ok: 'Next', optional: true}); if (ph === null) return;
+      const refr = await ask('Reference / address', {note: 'Who knows them, or where they live (you can leave it empty).', ph: 'e.g. near the temple', ok: 'Add', optional: true}); if (refr === null) return;
+      keepInputs(); return busy(null, async () => { const id = await rpc('trip_new_customer', clean({p_trip: d.trip, p_name: refr ? name + ' (' + refr + ')' : name, p_phone: ph || undefined})); S.form.keep.tcust = id; toast('Added ✓ ' + name); rerender(); }); }
+    case 'savetsale': { const f = S.form, it = S.ref.items.find(i => i.id === f.titem) || {}, cylI = it.kind === 'cylinder', dom = cylI && it.category === 'domestic';
+      const qN = +val('tqty'); if (!(qN >= 1)) return fail('Enter how many.');
+      const emp = cylI ? (val('temp') === '' ? qN : +val('temp')) : null; if (cylI && !(emp >= 0)) return fail('Enter the empties received.');
+      const short = cylI ? qN - emp : 0, extra = -short, missed = short > 0 && f.temk === 'missed', cust = val('tcust');
+      if (missed && !val('tmiss')) return fail('Write what happened to the empty cylinder.');
+      if (f.tpay === 'credit' && !cust) return fail('Choose the customer (or tap ＋ New).');
+      if (short > 0 && !missed && !cust) return fail('Choose who owes the empty cylinder (or tap ＋ New), or tap "Missed cylinder".');
+      if (extra > 0 && !val('trc')) return fail('Choose which credit customer gave back the extra empty.');
+      const total = qN * (rateFor(f.titem, d.b, 'home_delivery') || 0), upi = f.tpay === 'cash' ? (+val('tupi') || 0) : 0;
+      if (upi < 0 || upi > total) return fail(`PhonePe must be between ₹0 and ${rs(total)}.`);
+      let lines;
+      if (dom) { const ol = $('.owhy') ? otpLinesNow() : [];
+        for (const l of ol) { if (!l.why) return fail('For each "without OTP" line, choose why.'); if (!(l.qty > 0)) return fail('For each "without OTP" line, enter how many.');
+          if (l.why === 'staff' && !l.by) return fail('Choose which staff member said to give it.'); if (l.why === 'other' && !l.note) return fail('Write why it was given without OTP.'); }
+        const wo = ol.reduce((a, l) => a + l.qty, 0); if (wo > qN) return fail(`Without OTP is more than the ${qN} cylinders.`);
+        lines = [{otp: 'otp', qty: qN - wo}, ...ol.map(l => ({otp: 'no_otp', reason: l.why, by: l.by || null, note: l.note || null, qty: l.qty}))].filter(l => l.qty > 0); }
+      return busy(t, async () => { await rpc('trip_sale', clean({p_trip: d.trip, p_item: f.titem, p_qty: qN, p_pay: f.tpay, p_upi: upi || undefined, p_empties: cylI ? emp : undefined,
+          p_customer: f.tpay === 'credit' || (short > 0 && !missed) ? cust : undefined, p_otp_lines: lines, p_missed_note: missed ? val('tmiss') : undefined, p_extra_customer: extra > 0 ? val('trc') : undefined}));
+        toast(`Saved ✓ · ${qN} × ${it.name}${upi ? ' · PhonePe ' + rs(upi) : ''}`); S.form = {titem: f.titem, tpay: 'cash'}; rerender(); }); }
+    case 'savetexp': { const f = S.form, amt = +val('xamt'), per = ['lunch', 'bata'].includes(f.xk); if (!(amt > 0)) return fail('Enter the amount.');
+      if (per && !(f.xbs || []).length) return fail('Tap the boys who got it.');
+      if (f.xk === 'diesel') { if (!val('xveh')) return fail('Choose the vehicle.'); if (!(+val('xkm') > 0)) return fail('Enter the km reading.'); if (!$('#xphoto').files[0]) return fail('Take a photo of the diesel receipt.'); }
+      if (f.xk === 'other' && !val('xnote')) return fail('Write what it was for.');
+      return busy(t, async () => { const photo = f.xk === 'diesel' ? await uploadPhoto(await shrinkPhoto($('#xphoto').files[0], 1400), 'slips') : undefined, base = {p_trip: d.trip, p_kind: f.xk, p_amount: amt};
+        if (per) { for (const id of f.xbs) await rpc('trip_expense', {...base, p_for: id}); }
+        else await rpc('trip_expense', clean({...base, p_for: f.xk === 'other' ? f.xo || undefined : undefined, p_vehicle: f.xk === 'diesel' ? val('xveh') : undefined, p_km: f.xk === 'diesel' ? +val('xkm') : undefined, p_photo: photo, p_note: f.xk === 'other' ? val('xnote') : undefined}));
+        toast(f.xk === 'other' ? 'Saved ✓ · waiting for the in-charge\'s OK' : per && f.xbs.length > 1 ? `Saved ✓ · ${f.xbs.length} × ${rs(amt)}` : 'Saved ✓'); S.form = {xk: f.xk}; rerender(); }); }
+    case 'savetriphand': { const lines = [...document.querySelectorAll('.hb')].map(e => { const a = document.querySelector(`.ha[data-i="${e.dataset.i}"][data-s="${e.dataset.s}"]`); return {item: e.dataset.i, state: e.dataset.s, q: +e.dataset.q, back: +e.value || 0, auto: +(a && a.value) || 0}; });
+      for (const l of lines) { if (l.back < 0 || l.auto < 0) return fail('Numbers cannot be less than 0.'); if (l.back + l.auto > l.q) return fail(`${itemName(l.item)} ${l.state}: you have only ${l.q}.`);
+        if (l.state === 'defective' && l.back + l.auto < l.q) return fail('Defective cylinders: give them back or leave them in the auto.'); }
+      const miss = lines.some(l => l.back + l.auto < l.q); if (miss && !val('hreason')) return fail('Write what happened to the missing cylinders.');
+      const cash = +val('hcash') || 0; if (cash < 0) return fail('Cash cannot be less than 0.');
+      return busy(t, async () => { const dn = cash > 0 ? denomCheck(cash) : undefined;
+        await rpc('end_trip', clean({p_trip: d.trip, p_lines: lines.map(l => ({item: l.item, state: l.state, back: l.back, auto: l.auto, reason: l.back + l.auto < l.q ? val('hreason') : null})), p_cash: cash, p_denoms: dn, p_note: val('hnote') || undefined}));
+        toast('Handed over ✓ · waiting for the in-charge to accept'); S.form = {}; rerender(); }); }
+    case 'takeback': return busy(t, async () => { await rpc('take_back_trip', {p_trip: d.trip}); toast('Taken back – change and hand over again'); rerender(); });
+    case 'savetdef': { if (!(+val('dqty') > 0)) return fail('Enter how many.'); if (!val('dcust')) return fail('Write the customer name or consumer number.');
+      return busy(t, async () => { await rpc('trip_defective', clean({p_trip: d.trip, p_item: val('ditem'), p_qty: +val('dqty'), p_customer: val('dcust'), p_note: val('dnote') || undefined})); toast('Saved ✓'); S.form = {}; rerender(); }); }
+    case 'savecomp': { const f = S.form; if (!f.kk) return fail('Choose the problem.'); if (!val('kc')) return fail('Write the customer name.'); if (f.kk === 'other' && !val('knote')) return fail('Write what the problem is.');
+      return busy(t, async () => { await rpc('add_complaint', clean({p_branch: f.kb, p_customer: val('kc'), p_kind: f.kk, p_phone: val('kp') || undefined, p_consumer: val('kn') || undefined, p_village: val('kv') || undefined, p_note: val('knote') || undefined, p_trip: d.trip || undefined}));
+        toast('Complaint saved ✓ · the in-charge sees it'); S.form = {kb: f.kb}; rerender(); }); }
+    case 'tripaccept': { const counts = [...document.querySelectorAll('.acn')].map(e => ({item: e.dataset.i, state: e.dataset.s, qty: e.value === '' ? NaN : +e.value, q: +e.dataset.q}));
+      for (const c of counts) if (!(c.qty >= 0 && c.qty <= c.q)) return fail(`${itemName(c.item)} ${c.state}: count between 0 and ${c.q}.`);
+      const app = +d.cash, got = $('#acash') ? +val('acash') : null;
+      if (got != null && !(got >= 0 && got <= app)) return fail(`The cash counted must be between ₹0 and ${rs(app)}.`);
+      if ((counts.some(c => c.qty < c.q) || (got != null && got < +d.hcash)) && !val('areason')) return fail('Something is less than he handed over – please write what happened.');
+      return busy(t, async () => { const dn = got > 0 ? denomCheck(got) : undefined;
+        const r = await rpc('accept_trip', clean({p_trip: d.trip, p_counts: counts.map(c => ({item: c.item, state: c.state, qty: c.qty})), p_cash_got: got == null ? undefined : got, p_reason: val('areason') || undefined, p_denoms: dn}));
+        toast('Accepted ✓' + (Number(r.cash_short) ? ' · cash short ' + rs(r.cash_short) : '') + (r.cyl_short ? ' · ' + r.cyl_short + ' fewer counted' : '') + (Number(r.paid_back) ? ' · give back ' + rs(r.paid_back) : '')); rerender(); }); }
+    case 'tripback': { const why = await ask('Send back to correct?', {note: 'He changes the handover and gives it again.', ph: 'What to correct', ok: 'Send back'}); if (!why) return;
+      return busy(null, async () => { await rpc('reopen_trip', {p_trip: d.trip, p_reason: why}); toast('Sent back'); rerender(); }); }
     case 'savetake': { const lines = [...document.querySelectorAll('.tkq')].filter(e => +e.value > 0).map(e => ({item: e.dataset.i, state: S.form.ts || 'full', qty: +e.value}));
       if (!lines.length) return fail('Enter how many cylinders you took.');
       return busy(t, async () => { await rpc('give_cylinders', {p_branch: S.form.tb, p_from_staff: null, p_to_staff: S.me.id, p_lines: lines, p_note: val('tknote') || null});
@@ -1989,11 +2368,16 @@ async function staffOption(id, what) {
   if (['job', 'chk', 'cash', 'scr'].includes(what)) { const next = {counter: 'keeper', keeper: null, null: 'counter'};
     const roles = what === 'job' ? (s.roles.includes('godown') ? ['staff'] : ['godown']) : s.roles, nc = what === 'chk' ? !s.needs_check : !!s.needs_check, hc = what === 'cash' ? !s.holds_cash : !!s.holds_cash, sc = what === 'scr' ? next[s.simple_home || null] : s.simple_home || null;
     return run(async () => { await rpc('set_staff_setup', {p_staff: s.id, p_roles: roles, p_needs_check: nc, p_holds_cash: hc, p_simple_home: sc}); await loadRef(); toast('Saved for ' + s.name); rerender(); }); }
+  if (what === 'pay') { const p = (S.ref.pay || []).find(x => x.staff_id === s.id) || {};
+    const dr = await ask('Pay for ' + s.name + ' – per day (₹)', {note: 'Day wage for each day present. Leave empty if not paid per day.', type: 'number', mode: 'decimal', ph: '₹ per day', value: p.day_rate ?? '', ok: 'Next', optional: true}); if (dr === null) return;
+    const pc = await ask('Per cylinder delivered (₹)', {note: 'For delivery boys: for each cylinder delivered (shared equally when boys go together). Leave empty if none.', type: 'number', mode: 'decimal', ph: '₹ per cylinder', value: p.per_cyl ?? '', ok: 'Save', optional: true}); if (pc === null) return;
+    return run(async () => { await rpc('set_staff_pay', {p_staff: s.id, p_day_rate: dr === '' ? null : +dr, p_per_cyl: pc === '' ? null : +pc}); S.ref.pay = await get('staff_pay', 'select=*').catch(() => []); toast('Pay saved for ' + s.name); rerender(); }); }
   if (what === 'leave') { const note = await ask(s.name + ' left the job?', {note: 'Their login stops working now. All their past entries stay in the books. You can bring them back later.', ph: 'Note: resigned / stopped / other', ok: 'Confirm'}); if (!note) return;
     return run(async () => { await rpc('staff_leave', {p_staff: s.id, p_note: note}); await loadRef(); toast(s.name + ' moved to "Left the job"'); rerender(); }); }
 }
 document.addEventListener('change', ev => { if (ev.target.id === 'cam') return finishAttendance(ev.target.files[0]);
   if (ev.target.dataset && ev.target.dataset.addslip) return addSlip(ev.target.dataset.addslip, ev.target.files[0]);
+  if (ev.target.dataset && ev.target.dataset.cph != null) return addClinicPhoto(+ev.target.dataset.cph, ev.target.files[0]);
   if (ev.target.dataset && ev.target.dataset.ckphoto) return addCheckPhoto(ev.target.dataset.ckphoto, ev.target.files[0]);
   if (ev.target.dataset && ev.target.dataset.staffopt) { const id = ev.target.dataset.staffopt, v = ev.target.value; ev.target.value = ''; return staffOption(id, v); }
   if (ev.target.id === 'wday') { const v = ev.target.value; S.day = v && v <= today() ? v : today(); touch(); return go(S.view); }
