@@ -812,6 +812,19 @@ function giveCashBox(md, b, upiToo) {
         <label for="gnote">Note</label><input id="gnote" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="savegive" data-b="${b}">Give to the in-charge · ఇవ్వండి</button>` : '<button class="btn yel" data-act="giveopen">💰 Hand over now</button>'}`
       : '<p class="note">Nothing to hand over.</p>'}</div>`;
 }
+// boys going together on one vehicle: the leader adds the boys who came; each confirms; the deliveries are shared equally
+const n1 = x => { const v = Number(x) || 0; return Number.isInteger(v) ? String(v) : v.toFixed(1); };
+const teamBox = (tl, tmb, me) => {
+  const live = t => ['asked', 'confirmed'].includes(t.status), mine = tl.filter(live), asMember = tmb.filter(live), conf = asMember.find(t => t.status === 'confirmed'), asked = asMember.filter(t => t.status === 'asked');
+  const taken = new Set(mine.map(t => t.member)), others = S.ref.staff.filter(x => x.active && x.id !== S.me.id && (x.roles || []).includes('delivery') && (x.branches || []).some(b => (S.me.branches || []).includes(b)) && !taken.has(x.id));
+  const share = me && (conf || mine.some(t => t.status === 'confirmed')) ? `<p class="note" style="margin-top:6px">${esc(me.team_note || '')} · your share today: <b>${n1(me.dom)}</b> domestic${Number(me.com) ? ', <b>' + n1(me.com) + '</b> commercial' : ''}</p>` : '';
+  const body = conf ? `<p>You are going with <b>${esc(staffName(conf.leader))}</b> today. The cylinders and cash are on ${esc(staffName(conf.leader))}'s name; the deliveries are shared equally.</p>${share}<button class="btn ghost" data-teamx="${conf.id}">Leave this team</button>`
+    : asked.map(t => `<div class="past" style="background:#fff3cd"><b>${esc(staffName(t.leader))} added you to his team today.</b><small>Did you go with him? · మీరు కలిసి వెళ్ళారా?</small><div class="row" style="margin-top:6px"><button class="btn yel" data-teamyes="${t.id}">Yes, I went</button><button class="btn ghost" data-teamno="${t.id}">No</button></div></div>`).join('')
+      + (asked.length ? '' : mine.length ? `<ul class="list">${mine.map(t => `<li><div>${esc(staffName(t.member))}<small>${t.status === 'confirmed' ? 'went with you ✓' : 'waiting for him to confirm'}</small></div><button class="mini ghost" data-teamx="${t.id}">Remove</button></li>`).join('')}</ul>${share}`
+        : '<p class="note">Going together today on one vehicle? You are the leader: the cylinders and cash stay on your name. Add the boys who came with you – the deliveries are shared equally.</p>')
+      + (!asked.length && others.length ? `<div class="chips" style="margin-top:6px">${others.map(x => `<button class="chip" data-teamadd="${x.id}">＋ ${esc(x.name)}</button>`).join('')}</div>` : '');
+  return `<div class="card"><h2>👥 Going together · కలిసి వెళ్తున్నాం</h2>${body}</div>`;
+};
 // a delivery boy enters what he took; he can leave – the godown staff check the stock and confirm later
 const takeBox = f => { const brs = (S.me.branches || []).filter(x => x === 'VJ' || x === 'PC'); if (!brs.length) return ''; if (!brs.includes(f.tb)) f.tb = brs[0]; f.ts = f.ts || 'full';
   const cyl = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false);
@@ -934,27 +947,27 @@ V.perf = async () => {
   const bar_ = bar(all ? 'Staff performance · పనితీరు' : 'My work · నా పని', dmy(from) + (from !== to ? ' to ' + dmy(to) : ''), isOwner() ? 'owner' : homeView());
   const chips = `<div class="card"><div class="chips">${ranges.map(x => `<button class="chip ${f.rg === x[0] ? 'on' : ''}" data-set="rg" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>`;
   const otpTxt = r => `${r.otp_done}/${r.otp_given}`, otpBad = r => r.otp_given > r.otp_done;
-  const BOY = [['Domestic', r => r.dom, r => day1 && !(r.dom + r.com)], ['Commercial', r => r.com], ['Hose', r => r.hose], ['Blue Book', r => r.bluebook], ['OTP done', otpTxt, otpBad],
-    ['Safety clinic', r => r.clinics, r => !day1 && !r.clinics], ['Stove', r => r.stove], ['Days present', r => r.present]];
+  const BOY = [['Domestic', r => n1(r.dom), r => day1 && !(Number(r.dom) + Number(r.com))], ['Commercial', r => n1(r.com)], ['Hose', r => n1(r.hose)], ['Blue Book', r => n1(r.bluebook)], ['OTP done', otpTxt, otpBad],
+    ['Safety clinic', r => r.clinics, r => !day1 && !r.clinics], ['Stove', r => n1(r.stove)], ['Days present', r => r.present], ['Team days', r => r.team_days]];
   const CTR = [['New conn.', r => sv(r, 'nc') + sv(r, 'nc_double')], ['DBC', r => sv(r, 'dbc')], ['Name change', r => sv(r, 'name_change')], ['Mobile upd.', r => sv(r, 'mobile_update')], ['eKYC', r => sv(r, 'ekyc')],
     ['DPR change', r => sv(r, 'dpr_change')], ['OTP done', otpTxt, otpBad], ['Cylinders sold', r => r.dom + r.com], ['Hose + Blue Book', r => r.hose + r.bluebook], ['Safety clinic', r => r.clinics], ['Days present', r => r.present]];
   const OTH = [['OTP done', otpTxt, otpBad], ['Cylinders sold', r => r.dom + r.com], ['Safety clinic', r => r.clinics], ['Days present', r => r.present]];
   if (!all) {   // one person: their own numbers as big boxes
     const r = rows[0]; if (!r) return bar_ + `<div class="pad">${chips}<p class="note">Nothing yet.</p></div>`;
     const cols = r.delivery ? BOY : isCtr(r) ? CTR : OTH;
-    return bar_ + `<div class="pad">${chips}<div class="card"><h2>${esc(r.name)}</h2><div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:6px">${cols.map(([l, v, bad]) => `<div class="kpi" style="text-align:center;padding:8px 4px"><span style="font-size:12px">${l}</span><b style="font-size:20px" class="${bad && bad(r) ? 'neg' : ''}">${v(r)}</b></div>`).join('')}</div></div>
+    return bar_ + `<div class="pad">${chips}<div class="card"><h2>${esc(r.name)}</h2>${r.team_note ? `<p class="note">👥 ${esc(r.team_note)}${day1 ? '' : ' (last time)'} – team deliveries are shared equally</p>` : ''}<div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:6px">${cols.map(([l, v, bad]) => `<div class="kpi" style="text-align:center;padding:8px 4px"><span style="font-size:12px">${l}</span><b style="font-size:20px" class="${bad && bad(r) ? 'neg' : ''}">${v(r)}</b></div>`).join('')}</div></div>
       <button class="btn ghost" data-go="clinic">🩺 Safety clinic entry ›</button></div>`;
   }
   const tbl = (title, te, list, cols, short) => !list.length ? '' : `<div class="card" style="padding:10px 6px"><h2 style="margin:0 6px 8px">${title} · ${te}</h2><div style="overflow-x:auto"><table style="font-size:13px;width:100%"><thead><tr><th style="text-align:left">Name</th>${cols.map((c, i) => `<th class="n" style="padding:4px 3px;font-size:11px;line-height:1.2">${short[i]}</th>`).join('')}</tr></thead><tbody>
-    ${list.map(r => `<tr><td style="padding:5px 3px">${esc(r.name)}</td>${cols.map(([, v, bad]) => `<td class="n ${bad && bad(r) ? 'neg' : ''}" style="padding:5px 3px">${v(r)}</td>`).join('')}</tr>`).join('')}
-    <tr><td style="padding:5px 3px"><b>Total</b></td>${cols.map(([l, v]) => { const vals = list.map(v); return `<td class="n" style="padding:5px 3px"><b>${typeof vals[0] === 'string' ? `${list.reduce((a, r) => a + r.otp_done, 0)}/${list.reduce((a, r) => a + r.otp_given, 0)}` : vals.reduce((a, x) => a + x, 0)}</b></td>`; }).join('')}</tr></tbody></table></div></div>`;
+    ${list.map(r => `<tr><td style="padding:5px 3px">${esc(r.name)}${r.team_note && r.delivery ? `<small style="display:block;color:var(--mute);font-size:11px">👥 ${esc(r.team_note)}</small>` : ''}</td>${cols.map(([, v, bad]) => `<td class="n ${bad && bad(r) ? 'neg' : ''}" style="padding:5px 3px">${v(r)}</td>`).join('')}</tr>`).join('')}
+    <tr><td style="padding:5px 3px"><b>Total</b></td>${cols.map(([l, v]) => { const vals = list.map(v); return `<td class="n" style="padding:5px 3px"><b>${l === 'OTP done' ? `${list.reduce((a, r) => a + r.otp_done, 0)}/${list.reduce((a, r) => a + r.otp_given, 0)}` : n1(vals.reduce((a, x) => a + Number(x), 0))}</b></td>`; }).join('')}</tr></tbody></table></div></div>`;
   const noSale = day1 ? boys.filter(r => !(r.dom + r.com)) : [], noClinic = !day1 ? boys.filter(r => !r.clinics) : [];
   return bar_ + `<div class="pad">${chips}
     ${noSale.length || noClinic.length ? `<div class="card" style="border-color:#c62828">${noSale.length ? `<p class="err" style="margin:0">No sales today: ${noSale.map(r => esc(r.name)).join(', ')}</p>` : ''}${noClinic.length ? `<p class="err" style="margin:4px 0 0">No safety clinic: ${noClinic.map(r => esc(r.name)).join(', ')}</p>` : ''}</div>` : ''}
     ${tbl('Delivery boys', 'డెలివరీ బాయ్స్', boys, BOY.slice(0, 7), ['Dom', 'Com', 'Hose', 'BB', 'OTP', 'Clinic', 'Stove'])}
     ${tbl('Counter staff', 'కౌంటర్ సిబ్బంది', ctr, CTR.slice(0, 8), ['NC', 'DBC', 'Name ch.', 'Mob.', 'eKYC', 'DPR', 'OTP', 'Cyl.'])}
     ${tbl('Others', 'ఇతరులు', oth, OTH, ['OTP', 'Cyl.', 'Clinic', 'Days'])}
-    <p class="note">Dom = domestic refills · Com = commercial · BB = Blue Book · OTP = done / given · NC = new connections · Name ch. = name changes · Mob. = mobile updates · Cyl. = cylinders sold at the counter. Red = needs attention.</p>
+    <p class="note">👥 Boys who went together share their deliveries equally (30 by a team of 3 = 10 each). Dom = domestic refills · Com = commercial · BB = Blue Book · OTP = done / given · NC = new connections · Name ch. = name changes · Mob. = mobile updates · Cyl. = cylinders sold at the counter. Red = needs attention.</p>
     <button class="btn ghost" data-go="clinic">🩺 Safety clinic entry ›</button></div>`;
 };
 V.clinic = async () => {
@@ -1203,7 +1216,9 @@ V.entries = async () => {
 
 /* ---- Delivery boy ---- */
 V.mydeliveries = async () => {
-  const [md, att, cust] = await Promise.all([rpc('my_day', {}), myAtt(), rpc('cyl_custody', {}).catch(() => null)]);
+  const [md, att, cust, tl, tmb, pf] = await Promise.all([rpc('my_day', {}), myAtt(), rpc('cyl_custody', {}).catch(() => null),
+    get('delivery_teams', `day=eq.${today()}&leader=eq.${S.me.id}&order=created_at`).catch(() => []), get('delivery_teams', `day=eq.${today()}&member=eq.${S.me.id}&order=created_at`).catch(() => []),
+    rpc('staff_performance', {p_from: today(), p_to: today()}).catch(() => [])]);
   const me = S.me.id, f = S.form, held = Number(md.cash_now), sales = md.sales.slice().reverse(), live = md.sales.filter(s => !s.reverses && !s.cancelled), hv = md.handovers;
   const taken = hv.filter(h => h.to_staff === me && h.state === 'full' && h.status === 'accepted').reduce((a, h) => a + h.accepted_qty, 0);
   const back = hv.filter(h => h.from_staff === me).reduce((a, h) => a + h.qty, 0), sold = live.reduce((a, s) => a + s.qty, 0);
@@ -1227,7 +1242,7 @@ V.mydeliveries = async () => {
         <label for="bnote">Note</label><input id="bnote" autocomplete="off" placeholder="e.g. diesel at Nagalapuram bunk">
         <div id="err" class="err"></div><button class="btn yel" data-act="savebexp">Save · సేవ్</button></div>` : ''}
       ${exps.length ? `<ul class="list" style="margin-top:8px">${exps.map(m => `<li class="${m.cancelled ? 'cxl' : ''}"><div>${esc(m.sub_head || 'Expense')}<small>${hm(m.created_at)} · ${BR[m.branch_id]}${m.cancelled ? ' · cancelled' : ''}</small></div><span class="amt">${rs(-m.amount)}</span></li>`).join('')}</ul><p class="note">Your expenses are taken off the cash you hand over. The in-charge sees them.</p>` : ''}</div>
-    ${myCylCard(cust)}${takeBox(f)}${held > 0 || (md.given || []).length ? giveCashBox(md, f.bb, true) : ''}<div class="row" style="margin-bottom:8px"><button class="btn ghost" data-go="perf">📈 My work · నా పని</button><button class="btn ghost" data-go="clinic">🩺 Safety clinic</button></div><button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
+    ${teamBox(tl, tmb, (pf || []).find(r => r.id === S.me.id))}${myCylCard(cust)}${takeBox(f)}${held > 0 || (md.given || []).length ? giveCashBox(md, f.bb, true) : ''}<div class="row" style="margin-bottom:8px"><button class="btn ghost" data-go="perf">📈 My work · నా పని</button><button class="btn ghost" data-go="clinic">🩺 Safety clinic</button></div><button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
     ${held > 0 ? `<div class="card">${denomBox({expect: held, open: true, title: 'Count my cash before handing over · అప్పగించే ముందు లెక్కించండి'})}<p class="note">This is only for checking. The in-charge records the cash when you hand it over.</p></div>` : ''}
     <div class="card"><h2>My deliveries today</h2><ul class="list">${sales.filter(s => !s.reverses).map(s => `<li class="${s.cancelled ? 'cxl' : ''}"><div>${s.qty} × ${esc(itemName(s.item_id))}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}<small>${BR[s.branch_id]} · ${hm(s.created_at)}${s.qty - s.empties > 0 ? ' · ' + (s.qty - s.empties) + ' empty not received' : ''}</small></div><span class="amt">${rs(s.amount)}</span></li>`).join('') || '<li class="note">No deliveries yet today.</li>'}</ul></div></div>${myPinBtn()}`;
 };
@@ -1602,6 +1617,9 @@ document.addEventListener('click', async ev => {
     return busy(null, async () => { await rpc('receive_transfer_short', {p_transfer: d.recvless, p_qty: +n, p_reason: why, p_day: D()}); toast(`Received ${n} ✓ · ${sent - n} missed in transit`); rerender(); }); }
   if (d.edit) return busy(null, () => startEdit(d.edit, d.id));
   if (d.brsw) { S.branch = d.brsw; S.cust = null; return rerender(); }
+  if (d.teamadd || d.teamyes || d.teamno || d.teamx) return busy(null, async () => {
+    if (d.teamadd) await rpc('add_team_member', {p_member: d.teamadd}); else if (d.teamx) await rpc('remove_team_member', {p_id: d.teamx}); else await rpc('answer_team', {p_id: d.teamyes || d.teamno, p_yes: !!d.teamyes});
+    toast(d.teamadd ? 'Added · he must confirm on his phone' : d.teamyes ? 'Confirmed ✓' : 'Done'); rerender(); });
   if (d.stog) { keepInputs(); const g = new Set(S.form.give || []); g.has(d.stog) ? g.delete(d.stog) : g.add(d.stog); S.form.give = [...g]; return rerender(); }
   if (d.svcx || d.clinx) { const why = await ask('Cancel this entry?', {note: 'Write the reason.', ph: 'Reason', ok: 'Cancel entry'}); if (!why) return;
     return busy(null, async () => { await rpc(d.svcx ? 'cancel_service' : 'cancel_safety_clinic', {p_id: d.svcx || d.clinx, p_reason: why}); toast('Cancelled'); rerender(); }); }
