@@ -170,7 +170,7 @@ async function api(path, opt = {}) {
   return j;
 }
 const get = (t, q = '') => api(t + (q ? '?' + q : ''));
-const READ_RPC = ['day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report'];
+const READ_RPC = ['day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report'];
 const viewOnly = () => { throw new Error('View only. Tap Exit to make changes.'); };
 const rpc = (fn, args) => S.viewAs && !READ_RPC.includes(fn) ? Promise.reject(new Error('View only. Tap Exit to make changes.')) : api('rpc/' + fn, {method: 'POST', body: JSON.stringify(args)});
 async function fn(name, body) {
@@ -309,11 +309,11 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'dues'].includes(id) || (id === 'close' && !d.later);
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const homeSecs = sections([
     ['Daily entries', 'రోజువారీ ఎంట్రీలు', 'blue', pick([['sale', '🛢️', 'Sale', 'అమ్మకం', 1], ['expense', '➖', 'Expense', 'ఖర్చు'], ['money', '➕', 'Money in', 'వసూలు'], ['stock', '📦', 'Stock', 'స్టాక్']])],
-    ['Day & reports', 'రోజు & నివేదికలు', 'purple', pick([['entries', '📋', now ? "Today's entries" : 'Entries', 'ఎంట్రీలు'], ['close', '🔒', 'Day End', 'రోజు ముగింపు'], isIncharge() && ['expreport', '📊', 'Expense report', 'నివేదిక']])],
+    ['Day & reports', 'రోజు & నివేదికలు', 'purple', pick([['entries', '📋', now ? "Today's entries" : 'Entries', 'ఎంట్రీలు'], ['close', '🔒', 'Day End', 'రోజు ముగింపు'], isIncharge() && ['expreport', '📊', 'Expense report', 'నివేదిక'], isIncharge() && ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']])],
     ['Accounts', 'ఖాతాలు', 'green', pick([['dues', '🧾', 'Not yet paid', 'బాకీలు'], canSeePrem() && !isOwner() && ['prem', '👤', "Sir's account", 'సార్ ఖాతా']])],
     ['Staff & OTPs', 'సిబ్బంది & ఓటీపీలు', 'orange', pick([['myotp', '🔢', 'My OTPs', 'నా ఓటీపీలు'], isIncharge() && ['attendance', '🕘', 'Attendance', 'హాజరు'], isIncharge() && ['assignotp', '🎯', 'Give OTPs', 'ఓటీపీలు ఇవ్వండి']])]]);
   const cashCards = (cin.length ? `<div class="card" style="border-color:#e6b800"><h2>💰 Cash coming to you · వస్తున్న నగదు</h2><ul class="list">${cin.map(x => `<li><div><b>${rs(x.amount)}</b> from ${BR[x.from_branch]}<small>sent by ${esc(staffName(x.sent_by))} · ${dmy(x.day)} ${hm(x.sent_at)}${x.denoms ? '<br>' + esc(denomText(x.denoms)) : ''}${x.note ? '<br>' + esc(x.note) : ''}</small></div>${canEnterDay() ? `<div style="text-align:right"><button class="mini" data-crecv="${x.id}">Received ${rs(x.amount)} ✓</button><br><button class="mini" data-crless="${x.id}">Less?</button></div>` : ''}</li>
@@ -578,6 +578,47 @@ V.expreport = async () => {
     ${!f.rh ? sumCard('By head (tap one)', 'head', 'rh') : !f.rs && subs.length > 1 ? sumCard('By sub head', 'sub_head', 'rs') : ''}
     ${f.rh && !f.rp && new Set(rows.map(x => x.paid_to)).size > 1 ? sumCard('By paid to', 'paid_to', 'rp') : ''}
     ${f.rh ? days.map(d => { const r = rows.filter(x => x.day === d); return `<div class="card"><div class="row"><h2 style="margin:0">${dayLabel(d)}</h2><b style="text-align:right">${rs(r.reduce((a, x) => a + Number(x.amount), 0))}</b></div><ul class="list">${r.map(line).join('')}</ul></div>`; }).join('') || '<p class="note">No entries for this.</p>' : '<p class="note">Choose a head to see each entry day by day.</p>'}</div>`;
+};
+
+/* ---- Stock report: register per product, loads, on the way, day by day ---- */
+const MK = {opening: 'Opening stock entered', bpcl_load: 'Load from plant', transfer_in: 'Received from godown', sale: 'Sold', transfer_out: 'Sent to godown',
+  empties_from_customer: 'Empties from customers', empties_to_plant: 'Empties to plant', found_defective: 'Found defective', defective_to_plant: 'Defective to plant', adjust: 'Adjustment'};
+V.stockreport = async () => {
+  const f = S.form, t = D(); if (!f.rf) f.rf = t; if (!f.rt) f.rt = t;
+  const brs = isOwner() ? ['', 'VJ', 'PC'] : myBranches().filter(b => b !== 'HO'); if (!brs.includes(f.rb || '')) f.rb = brs[0] || '';
+  const r = await rpc('stock_report', clean({p_from: f.rf === 'all' ? undefined : f.rf, p_to: f.rt, p_branch: f.rb || undefined}));
+  const pi = f.ri || '', want = id => { const it = S.ref.items.find(i => i.id === id) || {}; return !pi || pi === id || pi === 'cat:' + (it.kind === 'cylinder' ? it.category : 'accessory'); };
+  const items = S.ref.items.filter(i => want(i.id)), moves = r.moves.filter(m => want(m.item_id)), sg = n => n > 0 ? `<b class="pos">+${n}</b>` : n < 0 ? `<b class="neg">−${-n}</b>` : '–';
+  const op = (id, st) => (r.opening.find(o => o.item_id === id && o.state === st) || {}).qty || 0;
+  const sum = (id, st, k) => moves.filter(m => m.item_id === id && m.state === st && (!k || m.kind === k)).reduce((a, m) => a + m.qty, 0);
+  const reg = items.map(i => { const kinds = Object.keys(MK).filter(k => sum(i.id, 'full', k) || sum(i.id, 'empty', k)), def0 = op(i.id, 'defective'), def1 = def0 + sum(i.id, 'defective');
+    const o1 = op(i.id, 'full'), o2 = op(i.id, 'empty'), c1 = o1 + sum(i.id, 'full'), c2 = o2 + sum(i.id, 'empty');
+    if (!kinds.length && !o1 && !o2 && !def0 && !def1) return '';
+    return `<div class="card"><h2>${esc(i.name)}</h2><table><thead><tr><th></th><th class="n">Full</th>${i.kind === 'cylinder' ? '<th class="n">Empty</th>' : ''}</tr></thead><tbody>
+      <tr><td>Opening (${dmy(r.from)})</td><td class="n">${o1}</td>${i.kind === 'cylinder' ? `<td class="n">${o2}</td>` : ''}</tr>
+      ${kinds.map(k => `<tr><td>${MK[k]}</td><td class="n">${sg(sum(i.id, 'full', k))}</td>${i.kind === 'cylinder' ? `<td class="n">${sg(sum(i.id, 'empty', k))}</td>` : ''}</tr>`).join('')}
+      <tr><td><b>Closing (${dmy(r.to)})</b></td><td class="n"><b>${c1}</b></td>${i.kind === 'cylinder' ? `<td class="n"><b>${c2}</b></td>` : ''}</tr></tbody></table>
+      ${def0 || def1 ? `<p class="note">Defective: ${def0} at the start · ${def1} at the end</p>` : ''}</div>`; }).join('');
+  const loads = r.loads.filter(l => want(l.item_id)), transit = r.transit.filter(x => want(x.item_id));
+  const det = r.details.filter(x => want(x.item_id)), days = [...new Set(moves.map(m => m.day))].sort().reverse();
+  const where = b => f.rb ? '' : BR[b] + ' · ';
+  const dayCard = d => { const sales = moves.filter(m => m.day === d && ['sale', 'empties_from_customer'].includes(m.kind)), other = det.filter(x => x.day === d);
+    const soldTot = -sales.filter(m => m.kind === 'sale' && m.state === 'full').reduce((a, m) => a + m.qty, 0);
+    return `<div class="card"><div class="row"><h2 style="margin:0">${dayLabel(d)}</h2><b style="text-align:right">${soldTot ? 'Sold ' + soldTot : ''}</b></div><ul class="list">
+      ${sales.map(m => `<li><div>${where(m.branch_id)}${esc(itemName(m.item_id))}<small>${MK[m.kind]}${m.n ? ' · ' + m.n + ' entries' : ''}</small></div><span class="amt">${sg(m.qty)}</span></li>`).join('')}
+      ${other.map(x => `<li><div>${where(x.branch_id)}${esc(itemName(x.item_id))} · ${x.state}<small>${MK[x.kind] || x.kind}${x.note ? ' · ' + esc(x.note) : ''}<br>${esc(staffName(x.created_by))} · ${hm(x.created_at)}</small></div><span class="amt">${sg(x.qty)}</span></li>`).join('')}</ul></div>`; };
+  const prods = [['', 'All products'], ['cat:domestic', 'Domestic cylinders'], ['cat:commercial', 'Commercial cylinders'], ['cat:accessory', 'Accessories']].concat(S.ref.items.map(i => [i.id, i.name]));
+  return bar('Stock report · స్టాక్ నివేదిక', (f.rf === 'all' ? 'From the start' : dmy(r.from)) + ' to ' + dmy(r.to), 'home') + `<div class="pad"><div class="card">
+    <div class="chips">${[['today', 'Today'], ['yday', 'Yesterday'], ['month', 'This month'], ['last', 'Last month'], ['all', 'All']].map(x => `<button class="chip" data-set="rng" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:8px"><div style="flex:1"><label for="rf">From</label><input id="rf" type="date" data-sel="rf" value="${f.rf === 'all' ? '' : f.rf}" max="${today()}"></div><div style="flex:1"><label for="rt">To</label><input id="rt" type="date" data-sel="rt" value="${f.rt}" max="${today()}"></div></div>
+    ${brs.length > 1 ? `<label>Godown</label><div class="chips">${brs.map(b => `<button class="chip ${(f.rb || '') === b ? 'on' : ''}" data-set="rb" data-v="${b}">${b ? BR[b] : 'All'}</button>`).join('')}</div>` : ''}
+    <label for="ri">Product · వస్తువు</label><select id="ri" data-sel="ri">${prods.map(x => `<option value="${x[0]}" ${x[0] === pi ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></div>
+    ${transit.length ? `<div class="card" style="border-color:#e6b800"><h2>On the way · దారిలో</h2><ul class="list">${transit.map(x => `<li><div>${esc(itemName(x.item_id))} · ${x.state}<small>${BR[x.from_branch]} → ${BR[x.to_branch]} · sent by ${esc(staffName(x.sent_by))} ${dmy(x.day)} ${hm(x.sent_at)} · not received yet</small></div><span class="amt">${x.qty}</span></li>`).join('')}</ul></div>` : ''}
+    <h3 style="margin:14px 4px 6px">Stock register · స్టాక్ రిజిస్టర్</h3>${reg || '<p class="note">No stock or movements for this choice.</p>'}
+    <div class="card"><h2>Loads from plant · ప్లాంట్ నుండి లోడ్</h2>${loads.length ? `<ul class="list">${loads.map(l => `<li><div>${where(l.branch_id)}${l.qty_full} × ${esc(itemName(l.item_id))}<small>${dmy(l.day)} · BPCL invoice ${esc(l.invoice_no)}${l.empties_sent ? ' · empties sent back ' + l.empties_sent : ''} · ${esc(staffName(l.created_by))}</small></div>${l.invoice_total != null ? `<span class="amt">${rs(l.invoice_total)}</span>` : ''}</li>`).join('')}</ul>
+      <p class="note">Total: ${Object.entries(loads.reduce((a, l) => (a[l.item_id] = (a[l.item_id] || 0) + l.qty_full, a), {})).map(([k, v]) => v + ' × ' + esc(itemName(k))).join(' · ')}</p>` : '<p class="note">No loads in this period.</p>'}</div>
+    <h3 style="margin:14px 4px 6px">Day by day · రోజువారీ</h3>${days.map(dayCard).join('') || '<p class="note">No movements in this period.</p>'}
+    <p class="note">Cancelled entries are left out. Sales are added up per day; loads, transfers, defective and adjustments are shown one by one.</p></div>`;
 };
 
 /* ---- Not yet paid: customer dues and staff shortages ---- */
@@ -856,7 +897,7 @@ V.owner = async () => {
   return homeBar('Main office · ప్రధాన కార్యాలయం', dayLabel(t)) + `<div class="pad">${dayBox()}${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     <div class="kpis"><button class="kpi" data-go="banks" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Bank – all accounts ›</span><b>${rs(bank)}</b></button><button class="kpi" data-go="bpcl" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>${bpcl >= 0 ? 'With BPCL' : 'We owe BPCL'} ›</span><b class="${bpcl < 0 ? 'neg' : ''}">${rs(Math.abs(bpcl))}</b></button><button class="kpi" data-go="prem" style="text-align:left;border:1px solid #dfe3ea;background:#fff;font:inherit"><span>Sir's account › ${premBal(prem)[0]}</span><b class="${premBal(prem)[1]}">${rs(Math.abs(prem))}</b></button><div class="kpi"><span>Main office cash</span><b>${rs(ho)}</b></div><div class="kpi"><span>Days to check</span><b>${pending.length}</b></div></div>
     ${sections([
-      ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక']]],
+      ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక'], ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']]],
       ['Accounts', 'ఖాతాలు', 'green', [['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు']]],
       ['People', 'సిబ్బంది', 'orange', [['attendance', '🕘', 'Attendance', 'హాజరు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
       ['Settings', 'సెట్టింగులు', 'grey', [['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ']]]])}
@@ -977,7 +1018,8 @@ document.addEventListener('click', async ev => {
   if (d.rejoin) return busy(t, async () => { await rpc('staff_rejoin', {p_staff: d.rejoin}); await loadRef(); toast('Back on the staff list'); rerender(); });
   if (d.viewas) return staffOption(d.viewas, 'viewas');
   if (d.branch) { S.branch = d.branch; return go('home'); }
-  if (d.set === 'rng') { const t0 = D(); if (d.v === 'month') { S.form.rf = t0.slice(0, 8) + '01'; S.form.rt = t0; } else if (d.v === 'last') { S.form.rt = addDays(t0.slice(0, 8) + '01', -1); S.form.rf = S.form.rt.slice(0, 8) + '01'; } else { S.form.rf = addDays(t0, -6); S.form.rt = t0; } return rerender(); }
+  if (d.set === 'rng') { const t0 = D(); if (d.v === 'month') { S.form.rf = t0.slice(0, 8) + '01'; S.form.rt = t0; } else if (d.v === 'last') { S.form.rt = addDays(t0.slice(0, 8) + '01', -1); S.form.rf = S.form.rt.slice(0, 8) + '01'; }
+    else if (d.v === 'today') { S.form.rf = S.form.rt = t0; } else if (d.v === 'yday') { S.form.rf = S.form.rt = addDays(t0, -1); } else if (d.v === 'all') { S.form.rf = 'all'; S.form.rt = t0; } else { S.form.rf = addDays(t0, -6); S.form.rt = t0; } return rerender(); }
   if (d.set === 'rh' || d.set === 'rs') { S.form[d.set] = d.v; if (d.set === 'rh') S.form.rs = ''; S.form.rp = ''; return rerender(); }
   if (d.set) { keepInputs(); S.form[d.set] = d.v; if (d.set === 'type' || d.set === 'item') { S.form.empties = null; } if (d.set === 'from') { S.form.used = d.v === 'HO' ? '' : d.v; S.form.head = ''; } return rerender(); }
   if (d.due) { keepInputs(); S.form.due = d.due; return rerender(); }
