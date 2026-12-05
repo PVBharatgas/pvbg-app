@@ -178,7 +178,10 @@ async function api(path, opt = {}) {
 const get = (t, q = '') => api(t + (q ? '?' + q : ''));
 const READ_RPC = ['day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report', 'credit_customers', 'customer_ledger', 'cyl_custody', 'to_check', 'my_day', 'commercial_report', 'staff_performance'];
 const viewOnly = () => { throw new Error('View only. Tap Exit to make changes.'); };
-const rpc = (fn, args) => S.viewAs && !READ_RPC.includes(fn) ? Promise.reject(new Error('View only. Tap Exit to make changes.')) : api('rpc/' + fn, {method: 'POST', body: JSON.stringify(args)});
+const VIEW_AS_RPC = ['my_day', 'cyl_custody', 'to_check', 'staff_performance'];   // these answer for "me": in See staff apps, ask the server as that person
+const rpc = (fn, args) => S.viewAs && !READ_RPC.includes(fn) ? Promise.reject(new Error('View only. Tap Exit to make changes.'))
+  : S.viewAs && VIEW_AS_RPC.includes(fn) ? api('rpc/view_as', {method: 'POST', body: JSON.stringify({p_staff: S.me.id, p_fn: fn, p_args: args || {}})})
+  : api('rpc/' + fn, {method: 'POST', body: JSON.stringify(args)});
 async function fn(name, body) {
   if (S.viewAs) viewOnly();
   const t = await token();
@@ -845,6 +848,17 @@ V.keeper = async () => {
     <div class="card"><h2>Stock now · ప్రస్తుత స్టాక్</h2>${stockTable(d.stock)}</div></div>${myPinBtn()}`;
 };
 
+/* ---- See staff apps (owner): open the app as a staff member sees it – read only ---- */
+V.viewpick = () => {
+  const act = S.ref.staff.filter(s => s.active && !s.roles.includes('owner'));
+  const job = s => s.roles.includes('delivery') ? 'Delivery boy' : s.roles.includes('branch_incharge') ? 'In-charge' : s.roles.includes('commercial') ? 'Commercial' : s.checks_only ? 'Checking'
+    : s.simple_home === 'counter' ? 'Counter' : s.simple_home === 'keeper' ? 'Godown keeper' : s.roles.includes('godown') ? 'Godown' : 'Staff';
+  const order = s => ['In-charge', 'Commercial', 'Checking', 'Counter', 'Godown keeper', 'Godown', 'Delivery boy', 'Staff'].indexOf(job(s));
+  return bar('See staff apps · సిబ్బంది యాప్', 'Read only – nothing can be changed', 'owner') + `<div class="pad"><div class="card">
+    <p class="note">Tap 👁 to open the app exactly as that person sees it – their screens and their numbers. Nothing can be entered or changed. Tap <b>Exit</b> at the top to come back here.</p>
+    <ul class="list">${act.slice().sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name)).map(s => `<li><div>${esc(s.name)}<small>${job(s)} · ${s.branches.map(x => BR[x] || x).join(', ')}${s.user_id ? '' : ' · no PIN yet'}</small></div><button class="mini" data-viewas="${s.id}">👁 See</button></li>`).join('')}</ul></div></div>`;
+};
+
 /* ---- Services: new connections, DBC, name change, mobile update, eKYC, DPR change ---- */
 const svcLine = (x, wide) => `<li class="${x.cancelled_at ? 'cxl' : ''}"><div>${esc(svcName(x.kind))} · <b>${esc(x.consumer_no)}</b><small>${[wide && BR[x.branch_id] + ' ' + dmy(x.day),
     x.old_name ? esc(x.old_name) + ' → ' + esc(x.customer_name) : x.customer_name && esc(x.customer_name), x.mobile && (wide ? `<a href="tel:${esc(x.mobile)}">📞 ${esc(x.mobile)}</a>` : esc(x.mobile)),
@@ -897,7 +911,9 @@ V.perf = async () => {
   const f = S.form, t = today(), m0 = t.slice(0, 8) + '01', lm = addDays(m0, -1), pm = lm.slice(0, 8) + '01';
   const ranges = [['today', 'Today', t, t], ['month', 'This month', m0, t], ['last', 'Last month', pm, lm]]; f.rg = f.rg || 'today';
   const [, , from, to] = ranges.find(x => x[0] === f.rg) || ranges[0], day1 = f.rg === 'today';
-  const rows = await rpc('staff_performance', {p_from: from, p_to: to}), all = rows.length > 1, sv = (r, k) => (r.services || {})[k] || 0;
+  let rows = await rpc('staff_performance', {p_from: from, p_to: to});
+  if (S.viewAs) { const me = S.me; rows = rows.filter(r => r.id === me.id || (me.roles.includes('branch_incharge') && r.branches.some(x => me.branches.includes(x)))); }
+  const all = rows.length > 1, sv = (r, k) => (r.services || {})[k] || 0;
   const isCtr = r => !r.delivery && r.roles.some(x => ['branch_incharge', 'godown', 'commercial'].includes(x));
   const boys = rows.filter(r => r.delivery), ctr = rows.filter(isCtr), oth = rows.filter(r => !r.delivery && !isCtr(r) && (r.otp_given || r.otp_done || r.dom + r.com || r.clinics || Object.keys(r.services || {}).length));
   const bar_ = bar(all ? 'Staff performance · పనితీరు' : 'My work · నా పని', dmy(from) + (from !== to ? ' to ' + dmy(to) : ''), isOwner() ? 'owner' : homeView());
@@ -1422,7 +1438,7 @@ V.owner = async () => {
     ${sections([
       ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక'], ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']]],
       ['Accounts', 'ఖాతాలు', 'green', [['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు']]],
-      ['People', 'సిబ్బంది', 'orange', [['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
+      ['People', 'సిబ్బంది', 'orange', [['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
       ['Settings', 'సెట్టింగులు', 'grey', [['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
     ${pending.length ? `<div class="card" style="border-color:#e6b800"><h2>Submitted days · తనిఖీ చేయాలి</h2><ul class="list">${pending.map(p => `<li><div>${BR[p.branch_id]} · ${dmy(p.day)}<small>Closing ${rs(p.closing_cash)} · difference <b class="${Number(p.cash_difference) < 0 ? 'neg' : ''}">${rs(p.cash_difference)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><button class="mini" data-approve="${p.branch_id}|${p.day}">Checked ✓</button><button class="mini" data-lock="${p.branch_id}|${p.day}">Lock</button></li>`).join('')}</ul></div>` : ''}
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(dues.reduce((a, x) => a + Number(x.left), 0))}</b></div><p class="note">${['VJ', 'PC'].map(b => BR[b] + ' ' + rs(dues.filter(x => x.branch_id === b).reduce((a, x) => a + Number(x.left), 0))).join(' · ')}</p><button class="btn ghost" data-go="dues">See all</button></div>` : ''}
@@ -1614,7 +1630,7 @@ document.addEventListener('click', async ev => {
   switch (d.act) {
     case 'retry': return go(S.view, true);
     case 'daytoday': S.day = today(); return go(S.view);
-    case 'switch': if (S.viewAs) { S.me = S.realMe; S.realMe = null; S.viewAs = false; S.branch = null; return go('staff'); }
+    case 'switch': if (S.viewAs) { S.me = S.realMe; S.realMe = null; S.viewAs = false; S.branch = null; S.form = {}; return go(S.viewFrom || 'staff'); }
       S.pinTyped = null; try { await fetch(`${SB}/auth/v1/logout`, {method: 'POST', headers: {apikey: KEY, Authorization: 'Bearer ' + (session && session.access_token)}}); } catch (e) {}
       session = null; store.del('pvbg_session'); S.me = null; S.branch = null; return go('pick');
     case 'tomobilepin': { const m = val('mob').replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(m)) return fail('Enter a 10-digit mobile number.'); S.form = {mobile: m}; return go('pin', true); }
@@ -1788,7 +1804,7 @@ document.addEventListener('click', async ev => {
       if (n1 !== n2) return fail('The two new PINs are not the same.');
       return busy(t, async () => { await fn('staff-admin', {action: 'change_my_pin', old_pin: old, new_pin: n1}); S.pinTyped = null; S.me.must_change_pin = false; toast('Your PIN is changed ✓'); home(); }); }
     case 'viewas': return;
-    case 'exitview': S.me = S.realMe; S.realMe = null; S.viewAs = false; S.branch = null; return go('staff');
+    case 'exitview': S.me = S.realMe; S.realMe = null; S.viewAs = false; S.branch = null; S.form = {}; return go(S.viewFrom || 'staff');
     case 'saveotp': { const d2 = val('od2'); if (d2 === '') return fail('Enter how many you completed.');
       return busy(t, async () => { await rpc('set_otp_done', clean({p_done: +d2, p_day: D(), p_staff: $('#ow') ? val('ow') : undefined})); toast('Saved ✓ · సేవ్ అయింది'); go(S.view); }); }
     case 'addbank': { if (!val('bn')) return fail('Write the bank and account name.');
@@ -1819,7 +1835,7 @@ async function staffOption(id, what) {
   if (what === 'pin') { const own = s.roles.includes('owner');
     const p = await ask((s.user_id ? 'Reset PIN for ' : 'Set PIN for ') + s.name, {type: 'password', mode: 'numeric', ph: own ? '6 digits' : '4 or 6 digits', note: 'Login: ' + (s.mobile || 'no mobile') + '. ' + (own ? 'This becomes your PIN.' : 'This is a temporary PIN. Tell it to ' + s.name + ' yourself; they choose their own at the next login.'), ok: 'Set PIN'}); if (!p) return;
     return run(async () => { await fn('staff-admin', {action: 'set_pin', staff_id: s.id, pin: p}); await loadRef(); toast('PIN set for ' + s.name); rerender(); }); }
-  if (what === 'viewas') { S.realMe = S.me; S.me = {...s}; S.viewAs = true; S.day = today(); S.branch = isLimited() ? null : myBranches()[0] || null; return home(); }
+  if (what === 'viewas') { S.viewFrom = S.view === 'viewpick' ? 'viewpick' : 'staff'; S.realMe = S.me; S.me = {...s}; S.viewAs = true; S.day = today(); S.branch = isLimited() ? null : myBranches()[0] || null; return home(); }
   if (what === 'place') return run(async () => { await rpc('set_work_place', {p_staff: s.id, p_branch: s.work_branch === 'VJ' ? 'PC' : 'VJ'}); await loadRef(); toast(s.name + ' now works at ' + BR[s.work_branch === 'VJ' ? 'PC' : 'VJ']); rerender(); });
   if (what === 'att2') { const both = (s.att_offices || []).length > 1;
     return run(async () => { await rpc('set_att_offices', {p_staff: s.id, p_offices: both ? [] : ['VJ', 'PC']}); await loadRef(); toast(s.name + (both ? ' checks in at ' + (BR[s.work_branch] || 'own office') + ' only' : ' can check in at Vijayapuram and Pichatur')); rerender(); }); }
