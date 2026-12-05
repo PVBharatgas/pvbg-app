@@ -192,7 +192,7 @@ const isLimited = () => S.me && S.me.roles.every(r => r === 'delivery' || r === 
 const isIncharge = () => S.me && S.me.roles.includes('branch_incharge');
 const isManager = () => isOwner() || isIncharge();
 const isDeliveryOnly = () => S.me && S.me.roles.length === 1 && S.me.roles[0] === 'delivery';
-const homeView = () => isOwner() ? 'owner' : isDeliveryOnly() ? 'mydeliveries' : S.branch && S.me.simple_home === 'counter' ? 'counter' : S.branch && S.me.simple_home === 'keeper' ? 'keeper' : S.branch && isCommercial() ? 'commercial' : S.branch ? 'home' : 'myotp';
+const homeView = () => isOwner() ? 'owner' : isDeliveryOnly() ? 'mydeliveries' : S.branch && S.me.checks_only ? 'checker' : S.branch && S.me.simple_home === 'counter' ? 'counter' : S.branch && S.me.simple_home === 'keeper' ? 'keeper' : S.branch && isCommercial() ? 'commercial' : S.branch ? 'home' : 'myotp';
 const isCommercial = () => S.me && S.me.roles.includes('commercial');
 const canDiscount = () => isOwner() || (S.me && S.me.roles.some(r => ['commercial', 'branch_incharge'].includes(r)));
 const canCheck = () => isOwner() || isIncharge() || (S.me && S.me.roles.includes('godown') && !S.me.needs_check);
@@ -309,7 +309,7 @@ async function loadMe() {
 async function loadRef() {
   const [items, rates, staff, heads, minHeads, customers, branches, banks, oheads] = await Promise.all([
     get('items', 'select=*&active=is.true&order=sort_order'), get('rates', 'select=*&order=valid_from.desc,id.desc'),
-    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
+    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
     get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*'), get('bank_accounts', 'select=*&order=created_at'), get('owner_heads', 'select=*&active=is.true&order=sort_order').catch(() => [])]);
   const names = await rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')})));
   S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks, oheads};
@@ -788,7 +788,7 @@ function checkCard(chk, gives) {
     ${cg.map(g => `<div style="border-bottom:1px solid #e5e8ee;padding:8px 0"><b>💰 ${esc(staffName(g.from_staff))} hands over ${rs(g.amount)}${Number(g.upi) ? ' cash + ' + rs(g.upi) + ' PhonePe' : ''}</b><small style="display:block;color:var(--mute)">${hm(g.created_at)}${g.denoms ? ' · ' + esc(denomText(g.denoms)) : ''}${g.note ? ' · ' + esc(g.note) : ''}</small>
       <div class="row" style="margin-top:6px"><button class="btn yel" data-gok="${g.id}" data-amt="${g.amount}">✓ Counted ${rs(g.amount)}</button><button class="btn ghost" data-gless="${g.id}" data-amt="${g.amount}">Less?</button></div></div>`).join('')}
     ${mine.length ? `<ul class="list">${mine.map(x => `<li><div>${esc(x.summary)}<small>${KIND_TE[x.kind] || x.kind} · ${esc(staffName(x.by))} · ${dmy(x.day)} ${x.at ? hm(x.at) : ''}</small></div><button class="mini" data-ck="${x.kind}|${x.ref}">✓ OK</button></li>`).join('')}</ul>
-      ${mine.length > 1 ? `<button class="btn ghost" data-act="ckall">✓ All ${mine.length} are correct</button>` : ''}<p class="note">Check each against the stock and the notebook. If something is wrong, change it from Today's entries first.</p>` : ''}</div>`;
+      ${mine.length > 1 ? `<button class="btn ghost" data-act="ckall">✓ All ${mine.length} are correct</button>` : ''}<p class="note">Check each against the stock and the notebook. If something is wrong, ${S.me.checks_only ? 'tell the in-charge to correct it first' : "change it from Today's entries first"}.</p>` : ''}</div>`;
 }
 function giveCashBox(md, b, upiToo) {
   const held = Number(md.cash_now), wait = (md.given || []).find(g => g.status === 'given'), done = (md.given || []).filter(g => g.status === 'accepted');
@@ -836,6 +836,21 @@ V.keeper = async () => {
     ${godownCylCard(cust, b)}
     <div class="card"><h2>Waiting for check · తనిఖీ కోసం</h2>${mine.length ? `<ul class="list">${mine.map(x => `<li><div>${esc(x.summary)}<small>${dmy(x.day)} ${x.at ? hm(x.at) : ''}</small></div></li>`).join('')}</ul><p class="note">The in-charge or another godown staff member checks these.</p>` : '<p class="note">Everything you entered is checked ✓</p>'}</div>
     <div class="card"><h2>Stock now · ప్రస్తుత స్టాక్</h2>${stockTable(d.stock)}</div></div>${myPinBtn()}`;
+};
+
+/* ---- Checks only (Keerthana): checks other staff's entries, daily check, stock now – no entries of her own ---- */
+V.checker = async () => {
+  const b = S.branch, t = today();
+  const [d, att, chk, dcs] = await Promise.all([homeData(b), myAtt(), rpc('to_check', {p_branch: b}).catch(() => []), get('daily_checks', `branch_id=eq.${b}&day=eq.${t}`).catch(() => [])]);
+  const c = dcs[0], kinds = new Set(((c && c.photos) || []).map(p => p.kind)), done = CHK.filter(k => kinds.has(k[0])).length;
+  const who = S.ref.staff.filter(x => x.active && x.needs_check && x.branches.includes(b)).map(x => x.name).join(', ');
+  return homeBar('Checking · తనిఖీ', BR[b] + ' · ' + dayLabel(t)) + `<div class="pad">${attBox(att)}
+    ${checkCard(chk, []) || `<div class="card"><h2>✅ To check · సరిచూడాలి</h2><p class="note">Nothing waiting now.${who ? ' Entries made by ' + esc(who) + ' come here for you (or the in-charge) to check.' : ''}</p></div>`}
+    <div class="card"><h2>📋 Daily check · రోజువారీ తనిఖీ</h2>
+      <div class="sumrow" style="border:0"><span>Cash memos printed vs cylinders delivered</span><b class="${c && c.memos_printed != null ? 'pos' : 'neg'}" style="text-align:right;white-space:nowrap">${c && c.memos_printed != null ? `${c.memos_printed} memos<small style="display:block">${c.delivered_app ?? 0} delivered</small>` : 'Not done yet'}</b></div>
+      <div class="sumrow" style="border:0"><span>Register & stock board photos</span><b class="${done === CHK.length ? 'pos' : 'neg'}">${done} of ${CHK.length}</b></div>
+      <button class="btn yel" data-go="dcheck">Open daily check ›</button></div>
+    <div class="card"><h2>Stock now · ప్రస్తుత స్టాక్</h2>${stockTable(d.stock)}<button class="btn ghost" data-go="stockreport" style="margin-top:8px">Stock report ›</button></div></div>${myPinBtn()}`;
 };
 
 /* ---- Commercial (Suresh): sales to shops at the shop's rate, his own cash, shops' dues and cylinders ---- */
@@ -1307,6 +1322,7 @@ V.staff = () => {
   const opts = s => [['', 'Options ▾'], ['mobile', 'Change mobile number'], ['pin', s.user_id ? 'Reset PIN' : 'Set PIN']].concat(s.roles.includes('owner') ? [] :
     (s.roles.every(r => ['staff', 'godown'].includes(r)) ? [['job', s.roles.includes('godown') ? 'Job: godown / counter → make office staff' : 'Make godown / counter (can enter)']] : []).concat([['chk', s.needs_check ? 'Entries checked by a 2nd person: ON' : 'Entries checked by a 2nd person: off'],
      ['cash', s.holds_cash ? 'Keeps sale cash until handover: ON' : 'Keeps sale cash until handover: off'], ['scr', 'Screen: ' + ({counter: 'Counter (simple)', keeper: 'Godown keeper (simple)'}[s.simple_home] || 'Normal')],
+     ...(s.roles.some(r => ['godown', 'branch_incharge'].includes(r)) && !s.needs_check && !s.holds_cash ? [['only', s.checks_only ? 'Checks only (no entries): ON' : 'Checks only (no entries): off']] : []),
      ['viewas', 'View as ' + s.name]]).concat([ ['place', 'Works at ' + (s.work_branch === 'VJ' ? 'Pichatur instead' : 'Vijayapuram instead')], ['att2', (s.att_offices || []).length > 1 ? 'Check in at own office only' : 'Check in at both offices'], ['leave', 'Left the job']]));
   return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><div><b>${esc(s.name)}</b> ${pill(s)}<small>${esc({branch_incharge: 'in-charge', godown: 'godown', commercial: 'commercial', delivery: 'delivery', staff: 'office', owner: 'main office', tirupati: 'Tirupati'}[s.roles[0]] || s.roles[0])} · ${BR[s.work_branch] || '—'}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small></div>
     <select data-staffopt="${s.id}" aria-label="Options for ${esc(s.name)}">${opts(s).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select></li>`).join('')}</ul>
@@ -1676,6 +1692,7 @@ async function staffOption(id, what) {
   if (what === 'place') return run(async () => { await rpc('set_work_place', {p_staff: s.id, p_branch: s.work_branch === 'VJ' ? 'PC' : 'VJ'}); await loadRef(); toast(s.name + ' now works at ' + BR[s.work_branch === 'VJ' ? 'PC' : 'VJ']); rerender(); });
   if (what === 'att2') { const both = (s.att_offices || []).length > 1;
     return run(async () => { await rpc('set_att_offices', {p_staff: s.id, p_offices: both ? [] : ['VJ', 'PC']}); await loadRef(); toast(s.name + (both ? ' checks in at ' + (BR[s.work_branch] || 'own office') + ' only' : ' can check in at Vijayapuram and Pichatur')); rerender(); }); }
+  if (what === 'only') return run(async () => { await rpc('set_checks_only', {p_staff: s.id, p_on: !s.checks_only}); await loadRef(); toast(s.name + (s.checks_only ? ': can make entries again' : ': checks only – no entries')); rerender(); });
   if (['job', 'chk', 'cash', 'scr'].includes(what)) { const next = {counter: 'keeper', keeper: null, null: 'counter'};
     const roles = what === 'job' ? (s.roles.includes('godown') ? ['staff'] : ['godown']) : s.roles, nc = what === 'chk' ? !s.needs_check : !!s.needs_check, hc = what === 'cash' ? !s.holds_cash : !!s.holds_cash, sc = what === 'scr' ? next[s.simple_home || null] : s.simple_home || null;
     return run(async () => { await rpc('set_staff_setup', {p_staff: s.id, p_roles: roles, p_needs_check: nc, p_holds_cash: hc, p_simple_home: sc}); await loadRef(); toast('Saved for ' + s.name); rerender(); }); }
@@ -1707,7 +1724,7 @@ window.addEventListener('popstate', () => {
 });
 // Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
 // When one arrives, reload at once on a main screen; otherwise at the next main screen, so nothing typed is lost.
-const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'counter', 'keeper', 'commercial', 'pick', 'mobile', 'pin'];
+const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'counter', 'keeper', 'commercial', 'checker', 'pick', 'mobile', 'pin'];
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
