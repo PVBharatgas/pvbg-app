@@ -841,11 +841,16 @@ V.keeper = async () => {
 /* ---- Checks only (Keerthana): checks other staff's entries, daily check, stock now – no entries of her own ---- */
 V.checker = async () => {
   const b = S.branch, t = today();
-  const [d, att, chk, dcs] = await Promise.all([homeData(b), myAtt(), rpc('to_check', {p_branch: b}).catch(() => []), get('daily_checks', `branch_id=eq.${b}&day=eq.${t}`).catch(() => [])]);
+  const [d, att, chk, dcs, ors, ocs] = await Promise.all([homeData(b), myAtt(), rpc('to_check', {p_branch: b}).catch(() => []), get('daily_checks', `branch_id=eq.${b}&day=eq.${t}`).catch(() => []),
+    get('otp_rounds', `staff_id=eq.${S.me.id}&day=eq.${t}`).catch(() => []), get('otp_counts', `staff_id=eq.${S.me.id}&day=eq.${t}`).catch(() => [])]);
+  const og = ors.filter(r => !r.cancelled_at).reduce((a, r) => a + r.qty, 0), od = (ocs[0] || {}).done;
   const c = dcs[0], kinds = new Set(((c && c.photos) || []).map(p => p.kind)), done = CHK.filter(k => kinds.has(k[0])).length;
   const who = S.ref.staff.filter(x => x.active && x.needs_check && x.branches.includes(b)).map(x => x.name).join(', ');
   return homeBar('Checking · తనిఖీ', BR[b] + ' · ' + dayLabel(t)) + `<div class="pad">${attBox(att)}
     ${checkCard(chk, []) || `<div class="card"><h2>✅ To check · సరిచూడాలి</h2><p class="note">Nothing waiting now.${who ? ' Entries made by ' + esc(who) + ' come here for you (or the in-charge) to check.' : ''}</p></div>`}
+    <div class="card"><h2>🔢 My OTPs · నా ఓటీపీలు</h2>
+      <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi" style="text-align:center"><span>Given</span><b>${og}</b></div><div class="kpi" style="text-align:center"><span>Completed</span><b>${od ?? '–'}</b></div><div class="kpi" style="text-align:center"><span>Left</span><b class="${og - (od || 0) > 0 ? 'neg' : ''}">${Math.max(0, og - (od || 0))}</b></div></div>
+      <button class="btn yel" data-go="myotp" style="margin-top:8px">Enter OTPs completed ›</button></div>
     <div class="card"><h2>📋 Daily check · రోజువారీ తనిఖీ</h2>
       <div class="sumrow" style="border:0"><span>Cash memos printed vs cylinders delivered</span><b class="${c && c.memos_printed != null ? 'pos' : 'neg'}" style="text-align:right;white-space:nowrap">${c && c.memos_printed != null ? `${c.memos_printed} memos<small style="display:block">${c.delivered_app ?? 0} delivered</small>` : 'Not done yet'}</b></div>
       <div class="sumrow" style="border:0"><span>Register & stock board photos</span><b class="${done === CHK.length ? 'pos' : 'neg'}">${done} of ${CHK.length}</b></div>
