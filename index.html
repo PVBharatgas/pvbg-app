@@ -241,17 +241,19 @@ function fromChips(b, f, it) {
   if (f.gfrom === undefined || (f.gfrom && !hs.some(x => x.staff_id === f.gfrom))) f.gfrom = (hs.find(x => x.staff_id === S.me.id) || (hs.length === 1 ? hs[0] : {})).staff_id || '';
   return `<label>Given from · ఎవరి దగ్గర నుండి</label><div class="chips"><button class="chip ${!f.gfrom ? 'on' : ''}" data-set="gfrom" data-v="">Godown</button>${hs.map(x => `<button class="chip ${f.gfrom === x.staff_id ? 'on' : ''}" data-set="gfrom" data-v="${x.staff_id}">${esc(staffName(x.staff_id))} (${x.qty} with them)</button>`).join('')}</div>`;
 }
-const approveBox = g => `<li style="display:block"><div><b>${esc(who(g[0].from_staff))} → ${esc(who(g[0].to_staff))}</b><small style="display:block">${BR[g[0].branch_id]} · ${dmy(g[0].day)} ${hm(g[0].created_at)}${g[0].note ? ' · ' + esc(g[0].note) : ''}</small></div>
-  ${g.map(x => `<div class="row" style="margin-top:6px"><span>${esc(itemName(x.item_id))} · ${x.state} <small>(given ${x.qty})</small></span><input class="hcnt" data-h="${x.id}" data-q="${x.qty}" type="number" inputmode="numeric" value="${x.qty}" style="flex:0 0 84px;min-height:40px;text-align:right" aria-label="Counted"></div>`).join('')}
+const isTake = x => !x.from_staff && x.to_staff && x.created_by === x.to_staff;   // "I took these from the godown" – the godown confirms
+const approveBox = g => `<li style="display:block"><div><b>${isTake(g[0]) ? `${esc(who(g[0].to_staff))} took from the godown – check the stock and confirm` : `${esc(who(g[0].from_staff))} → ${esc(who(g[0].to_staff))}`}</b><small style="display:block">${BR[g[0].branch_id]} · ${dmy(g[0].day)} ${hm(g[0].created_at)}${g[0].note ? ' · ' + esc(g[0].note) : ''}</small></div>
+  ${g.map(x => `<div class="row" style="margin-top:6px"><span>${esc(itemName(x.item_id))} · ${x.state} <small>(${isTake(x) ? 'says took' : 'given'} ${x.qty})</small></span><input class="hcnt" data-h="${x.id}" data-q="${x.qty}" type="number" inputmode="numeric" value="${x.qty}" style="flex:0 0 84px;min-height:40px;text-align:right" aria-label="Counted"></div>`).join('')}
   <button class="btn yel" data-hok="${g[0].group_id}" style="margin-top:8px">✓ Counted – approve · లెక్కించి ఆమోదించండి</button></li>`;
 function myCylCard(c) {
   if (!c || !S.me) return '';
-  const me = S.me.id, toMe = groupBy(c.pending.filter(x => x.to_staff === me), 'group_id'), carry = c.carry.filter(x => x.carried_by === me),
+  const me = S.me.id, toMe = groupBy(c.pending.filter(x => x.to_staff === me && !isTake(x)), 'group_id'), myTake = groupBy(c.pending.filter(x => x.to_staff === me && isTake(x)), 'group_id'), carry = c.carry.filter(x => x.carried_by === me),
     mine = c.holders.filter(x => x.staff_id === me), fromMe = groupBy(c.pending.filter(x => x.from_staff === me), 'group_id');
-  if (!toMe.length && !carry.length && !mine.length && !fromMe.length) return '';
+  if (!toMe.length && !carry.length && !mine.length && !fromMe.length && !myTake.length) return '';
   const brs = [...new Set(mine.map(x => x.branch_id))];
   return `<div class="card" style="border-color:${toMe.length || carry.length ? '#e6b800' : '#d6dbe4'}"><h2>🛢️ My cylinders · నా సిలిండర్లు</h2>
     ${toMe.length ? `<h3 style="margin:8px 0 4px">Given to you – count and approve</h3><ul class="list">${toMe.map(approveBox).join('')}</ul>` : ''}
+    ${myTake.length ? `<h3 style="margin:8px 0 4px">You took – waiting for the godown to confirm</h3><ul class="list">${myTake.map(g => `<li><div>${cylLines(g)}<small>${BR[g[0].branch_id]} · ${hm(g[0].created_at)} · the godown staff check the stock and confirm. Then they are on your name.</small></div><button class="mini ghost" data-hcancel="${g[0].group_id}">Take back</button></li>`).join('')}</ul>` : ''}
     ${carry.length ? `<h3 style="margin:8px 0 4px">You are carrying · మీరు తీసుకెళ్తున్నవి</h3><ul class="list">${carry.map(x => `<li><div>${x.qty} ${esc(itemName(x.item_id))} (${x.state})<small>${BR[x.from_branch]} → ${BR[x.to_branch]} · from ${esc(staffName(x.sent_by))}</small></div><button class="mini" data-carryok="${x.id}">Yes, I took them</button></li>`).join('')}</ul>` : ''}
     ${brs.map(br => { const rows = mine.filter(x => x.branch_id === br); return `<h3 style="margin:10px 0 4px">With me now${brs.length > 1 ? ' · ' + BR[br] : ''} · నా దగ్గర</h3>
       <table><thead><tr><th>Cylinder</th><th class="n">With me</th><th class="n">Give back</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(itemName(x.item_id))} · ${x.state}</td><td class="n"><b class="${x.qty < 0 ? 'neg' : ''}">${x.qty}</b></td><td class="n">${x.qty > 0 ? `<input class="gbq" data-b="${br}" data-i="${x.item_id}" data-s="${x.state}" type="number" inputmode="numeric" value="${x.qty}" style="width:72px;min-height:38px;padding:6px;text-align:right" aria-label="Give back">` : ''}</td></tr>`).join('')}</tbody></table>
@@ -262,11 +264,11 @@ function myCylCard(c) {
 }
 function godownCylCard(c, b, onlyWaiting) {
   if (!c || !S.me) return '';
-  const me = S.me.id, toG = groupBy(c.pending.filter(x => x.branch_id === b && !x.to_staff), 'group_id'), fromG = groupBy(c.pending.filter(x => x.branch_id === b && !x.from_staff), 'group_id'),
+  const me = S.me.id, toG = groupBy(c.pending.filter(x => x.branch_id === b && (!x.to_staff || isTake(x))), 'group_id'), fromG = groupBy(c.pending.filter(x => x.branch_id === b && !x.from_staff && !isTake(x)), 'group_id'),
     hold = c.holders.filter(x => x.branch_id === b), loads = c.loads.filter(x => x.branch_id === b), carry = c.carry.filter(x => x.from_branch === b);
   const people = [...new Set(hold.map(x => x.staff_id))];
   const waiting = toG.length || loads.length ? `<div class="card" style="border-color:#e6b800"><h2>⏳ Waiting for the godown · గోడౌన్ ఆమోదం</h2>
-      ${toG.length ? `<ul class="list">${toG.map(g => g[0].created_by === me || g[0].from_staff === me ? `<li><div>${esc(who(g[0].from_staff))} → Godown: ${cylLines(g)}<small>Another staff member must count and approve.</small></div></li>` : approveBox(g)).join('')}</ul>` : ''}
+      ${toG.length ? `<ul class="list">${toG.map(g => g[0].created_by === me || g[0].from_staff === me ? `<li><div>${isTake(g[0]) ? 'You took: ' : esc(who(g[0].from_staff)) + ' → Godown: '}${cylLines(g)}<small>Another staff member must count and approve.</small></div></li>` : approveBox(g)).join('')}</ul>` : ''}
       ${loads.map(l => l.created_by === me ? `<p class="note">🚛 BPCL load ${esc(l.invoice_no)}: ${l.qty_full} × ${esc(itemName(l.item_id))} – another staff member must count it.</p>` : `<div style="border-top:1px solid #e5e8ee;padding-top:8px;margin-top:8px"><b>🚛 Count BPCL load ${esc(l.invoice_no)}</b><small style="display:block;color:var(--mute)">${esc(itemName(l.item_id))} · invoice ${l.qty_full} full · ${l.empties_sent} empties entered as sent · entered by ${esc(staffName(l.created_by))}</small>
         <div class="row"><div><label for="lf-${l.id}">Full received</label><input id="lf-${l.id}" type="number" inputmode="numeric" value="${l.qty_full}"></div><div><label for="le-${l.id}">Empties on lorry</label><input id="le-${l.id}" type="number" inputmode="numeric" value="${l.empties_sent}"></div></div>
         <label for="ln-${l.id}">Note (if different)</label><input id="ln-${l.id}" autocomplete="off"><button class="btn yel" data-lcount="${l.id}" data-q="${l.qty_full}" data-e="${l.empties_sent}" style="margin-top:8px">✓ Counted – approve</button></div>`).join('')}</div>` : '';
@@ -810,6 +812,15 @@ function giveCashBox(md, b, upiToo) {
         <label for="gnote">Note</label><input id="gnote" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="savegive" data-b="${b}">Give to the in-charge · ఇవ్వండి</button>` : '<button class="btn yel" data-act="giveopen">💰 Hand over now</button>'}`
       : '<p class="note">Nothing to hand over.</p>'}</div>`;
 }
+// a delivery boy enters what he took; he can leave – the godown staff check the stock and confirm later
+const takeBox = f => { const brs = (S.me.branches || []).filter(x => x === 'VJ' || x === 'PC'); if (!brs.length) return ''; if (!brs.includes(f.tb)) f.tb = brs[0]; f.ts = f.ts || 'full';
+  const cyl = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false);
+  return `<div class="card"><h2>📦 I took cylinders · నేను తీసుకున్నాను</h2>${!f.tk ? `<p class="note">Took cylinders from the godown and nobody was there to give them? Enter them here and go. The godown staff check the stock and confirm.</p><button class="btn ghost" data-act="tkopen">Enter what I took</button>`
+    : `${brs.length > 1 ? `<label>From which godown</label><div class="chips">${brs.map(x => `<button class="chip ${f.tb === x ? 'on' : ''}" data-set="tb" data-v="${x}">${BR[x]}</button>`).join('')}</div>` : ''}
+      <div class="chips" style="margin-top:8px"><button class="chip ${f.ts === 'full' ? 'on' : ''}" data-set="ts" data-v="full">Full</button><button class="chip ${f.ts === 'empty' ? 'on' : ''}" data-set="ts" data-v="empty">Empty</button></div>
+      <table style="margin-top:8px"><tbody>${cyl.map(i => `<tr><td>${esc(i.name)}</td><td class="n"><input class="tkq" data-i="${i.id}" id="tk-${i.id}" type="number" inputmode="numeric" min="0" placeholder="0" style="width:84px;min-height:40px;text-align:right"></td></tr>`).join('')}</tbody></table>
+      <label for="tknote">Note</label><input id="tknote" autocomplete="off" placeholder="e.g. took at 7 am, office was closed">
+      <div id="err" class="err"></div><button class="btn yel" data-act="savetake">Send to the godown · పంపండి</button>`}</div>`; };
 const spendBox = (md, f, brs, vehicles) => { const exps = md.money.filter(m => m.type === 'expense' && !m.reverses);
   return `<button class="btn ghost" data-act="bexpopen" style="margin-top:10px">➖ I spent money · నేను ఖర్చు చేశాను</button>
     ${f.bexp ? `<div style="margin-top:10px"><label>What for? · దేనికి?</label><div class="chips">${[['food', 'Food & tea'], ['travel', 'Travel / petrol']].concat(vehicles ? [['diesel', 'Vehicle diesel'], ['repair', 'Vehicle repair']] : []).concat([['other', 'Other']]).map(x => `<button class="chip ${f.bw === x[0] ? 'on' : ''}" data-set="bw" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -824,17 +835,21 @@ V.counter = async () => {
   const b = S.branch, f = S.form; f.bb = b;
   const [md, att, cust, chk] = await Promise.all([rpc('my_day', {}), myAtt(), rpc('cyl_custody', {p_branch: b}).catch(() => null), rpc('to_check', {p_branch: b}).catch(() => [])]);
   const live = md.sales.filter(s => !s.reverses && !s.cancelled), ids = live.map(s => s.id), upi = ids.length ? (await get('cash_entries', `ref_sale=in.(${ids.join(',')})&mode=eq.bank`).catch(() => [])).reduce((a, x) => a + Number(x.amount), 0) : 0;
-  const exp = -md.money.filter(m => m.type === 'expense' && !m.reverses && !m.cancelled).reduce((a, m) => a + Number(m.amount), 0), held = Number(md.cash_now);
+  const exps = md.money.filter(m => m.type === 'expense' && !m.reverses), exp = -exps.filter(m => !m.cancelled).reduce((a, m) => a + Number(m.amount), 0), held = Number(md.cash_now);
   const waiting = chk.filter(x => x.by === S.me.id).length, box = (n, en, te) => `<div class="kpi" style="text-align:center"><span>${en}<small style="display:block">${te}</small></span><b>${n}</b></div>`;
   return homeBar('Counter · కౌంటర్', BR[b] + ' · ' + dayLabel(today())) + `<div class="pad">${attBox(att)}
+    ${godownCylCard(cust, b, true)}
     <div class="card"><h2>Today · ఈరోజు</h2>
       <div class="kpis" style="grid-template-columns:repeat(3,1fr)">${box(live.reduce((a, s) => a + s.qty, 0), 'Sold', 'అమ్మినవి')}${box(rs(upi), 'PhonePe', 'ఫోన్‌పే')}${box(rs(exp), 'Expenses', 'ఖర్చులు')}</div>
       <div class="sumrow" style="border:0"><span>Sales · అమ్మకాలు</span><b>${rs(live.reduce((a, s) => a + Number(s.amount), 0))}</b></div>
       <div class="sumrow" style="border:0;background:#fff8d6;border-radius:10px"><span><b>Cash with me</b><small style="display:block">నా దగ్గర నగదు</small></span><b style="font-size:22px">${rs(held)}</b></div>
       ${waiting ? `<p class="note">${waiting} of your entries are waiting for the in-charge's OK.</p>` : '<p class="note">All your entries are checked ✓</p>'}
-      ${spendBox(md, f, [b], false)}</div>
-    ${sections([['Counter', 'కౌంటర్', 'blue', [['sale', '🛢️', 'Sale', 'అమ్మకం', 1], ['stock', '📦', 'Cylinders', 'సిలిండర్లు'], ['act:countnow', '🔢', 'Count stock', 'లెక్కింపు'], ['entries', '📋', "Today's entries", 'ఎంట్రీలు'], ['myotp', '🔢', 'My OTPs', 'ఓటీపీలు'], ['perf', '📈', 'My work', 'నా పని']]]])}
-    ${myCylCard(cust)}${giveCashBox(md, b, false)}</div>${myPinBtn()}`;
+      ${exps.length ? `<ul class="list" style="margin-top:8px">${exps.map(m => `<li class="${m.cancelled ? 'cxl' : ''}"><div>${esc([m.head, m.sub_head].filter(Boolean).join(' › ') || 'Expense')}${m.paid_to ? ' · ' + esc(m.paid_to) : ''}<small>${hm(m.created_at)}${m.cancelled ? ' · cancelled' : ''}</small></div><span class="amt">${rs(-m.amount)}</span></li>`).join('')}</ul>` : ''}</div>
+    ${sections([['Counter', 'కౌంటర్', 'blue', [['sale', '🛢️', 'Sale', 'అమ్మకం', 1], ['expense', '➖', 'Expense (bata, diesel…)', 'ఖర్చు'], ['money', '➕', 'Money in', 'వసూలు'], ['services', '🧾', 'Services (NC, DBC…)', 'సేవలు'], ['deposit', '🏦', 'Bank deposit', 'బ్యాంక్ జమ'], ['entries', '📋', "Today's entries", 'ఎంట్రీలు']]],
+      ['Stock', 'స్టాక్', 'green', [['stock', '📦', 'Stock in / out', 'స్టాక్'], ['act:countnow', '🔢', 'Count stock', 'లెక్కింపు'], ['stockreport', '📊', 'Stock report', 'స్టాక్ నివేదిక'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి']]],
+      ['Accounts', 'ఖాతాలు', 'purple', [['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], ['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక']]],
+      ['Me', 'నేను', 'orange', [['myotp', '🔢', 'My OTPs', 'ఓటీపీలు'], ['perf', '📈', 'My work', 'నా పని']]]])}
+    ${myCylCard(cust)}${giveCashBox(md, b, false)}${godownCylCard(cust, b).replace(godownCylCard(cust, b, true), '')}</div>${myPinBtn()}`;
 };
 
 /* ---- Godown keeper screen (e.g. Sathya at Vijayapuram): stock in and out; Govind or Keerthana check it ---- */
@@ -1212,7 +1227,7 @@ V.mydeliveries = async () => {
         <label for="bnote">Note</label><input id="bnote" autocomplete="off" placeholder="e.g. diesel at Nagalapuram bunk">
         <div id="err" class="err"></div><button class="btn yel" data-act="savebexp">Save · సేవ్</button></div>` : ''}
       ${exps.length ? `<ul class="list" style="margin-top:8px">${exps.map(m => `<li class="${m.cancelled ? 'cxl' : ''}"><div>${esc(m.sub_head || 'Expense')}<small>${hm(m.created_at)} · ${BR[m.branch_id]}${m.cancelled ? ' · cancelled' : ''}</small></div><span class="amt">${rs(-m.amount)}</span></li>`).join('')}</ul><p class="note">Your expenses are taken off the cash you hand over. The in-charge sees them.</p>` : ''}</div>
-    ${myCylCard(cust)}${held > 0 || (md.given || []).length ? giveCashBox(md, f.bb, true) : ''}<div class="row" style="margin-bottom:8px"><button class="btn ghost" data-go="perf">📈 My work · నా పని</button><button class="btn ghost" data-go="clinic">🩺 Safety clinic</button></div><button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
+    ${myCylCard(cust)}${takeBox(f)}${held > 0 || (md.given || []).length ? giveCashBox(md, f.bb, true) : ''}<div class="row" style="margin-bottom:8px"><button class="btn ghost" data-go="perf">📈 My work · నా పని</button><button class="btn ghost" data-go="clinic">🩺 Safety clinic</button></div><button class="btn ghost" data-go="myotp" style="margin-bottom:12px">🔢 My OTPs · నా ఓటీపీలు</button>
     ${held > 0 ? `<div class="card">${denomBox({expect: held, open: true, title: 'Count my cash before handing over · అప్పగించే ముందు లెక్కించండి'})}<p class="note">This is only for checking. The in-charge records the cash when you hand it over.</p></div>` : ''}
     <div class="card"><h2>My deliveries today</h2><ul class="list">${sales.filter(s => !s.reverses).map(s => `<li class="${s.cancelled ? 'cxl' : ''}"><div>${s.qty} × ${esc(itemName(s.item_id))}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}<small>${BR[s.branch_id]} · ${hm(s.created_at)}${s.qty - s.empties > 0 ? ' · ' + (s.qty - s.empties) + ' empty not received' : ''}</small></div><span class="amt">${rs(s.amount)}</span></li>`).join('') || '<li class="note">No deliveries yet today.</li>'}</ul></div></div>${myPinBtn()}`;
 };
@@ -1703,6 +1718,11 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => { const id = await rpc('add_safety_clinic', clean({p_branch: S.form.cb, p_place: val('cplace'), p_families: +val('cfam'), p_note: val('cnote') || undefined}));
         if (file) { try { const path = await uploadPhoto(await shrinkPhoto(file, 1400), 'slips'); await rpc('set_clinic_photo', {p_id: id, p_path: path}); } catch (e) { toast('Saved, but the photo did not upload: ' + e.message); } }
         toast('Safety clinic saved ✓'); S.form = {}; rerender(); }); }
+    case 'tkopen': S.form.tk = true; return rerender();
+    case 'savetake': { const lines = [...document.querySelectorAll('.tkq')].filter(e => +e.value > 0).map(e => ({item: e.dataset.i, state: S.form.ts || 'full', qty: +e.value}));
+      if (!lines.length) return fail('Enter how many cylinders you took.');
+      return busy(t, async () => { await rpc('give_cylinders', {p_branch: S.form.tb, p_from_staff: null, p_to_staff: S.me.id, p_lines: lines, p_note: val('tknote') || null});
+        toast('Sent ✓ · the godown will check and confirm'); S.form = {}; S.cust = null; rerender(); }); }
     case 'cmcopen': S.form.cmc = true; return rerender();
     case 'savecmc': { const c = val('cmcash'); if (c === '') return fail('Enter the cash you counted.'); if (+c !== +t.dataset.app && !val('cmwhy')) return fail('The cash is different from the app. Please write why.');
       let dn; try { dn = +c > 0 ? denomCheck(+c) : undefined; } catch (e) { return fail(e.message); }
