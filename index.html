@@ -293,7 +293,8 @@ function denomUpdate() {
 }
 // The notes, if counted, must match the amount.
 const denomCheck = amt => { const {o, t} = denomRead(); if (o && t !== amt) throw new Error(`The notes add up to ${rs(t)}, but the amount is ${rs(amt)}. Please count again.`); return o || undefined; };
-const pastNote = () => isToday() ? '' : `<div class="past">Saving for ${esc(dayLabel(D()))}<small>This entry goes on that date, not today. · ఈ ఎంట్రీ ఆ తేదీకి వెళ్తుంది.</small></div>`;
+const editNote = () => S.form.editOf ? `<div class="past" style="background:#fff3cd;border-color:#e6b800"><b>✎ Changing the entry of ${hm(S.form.editOf.at)}</b> (entered by ${esc(staffName(S.form.editOf.by))})<small>Correct what is wrong and tap Save. The old entry is replaced. · తప్పు సరిచేసి సేవ్ నొక్కండి.</small><button class="mini ghost" data-act="editstop" style="margin-top:6px">Stop changing</button></div>` : '';
+const pastNote = () => editNote() + (isToday() ? '' : `<div class="past">Saving for ${esc(dayLabel(D()))}<small>This entry goes on that date, not today. · ఈ ఎంట్రీ ఆ తేదీకి వెళ్తుంది.</small></div>`);
 
 async function loadMe() {
   const rows = await get('staff', 'select=*&user_id=eq.' + session.uid);
@@ -908,17 +909,25 @@ V.close = async () => {
 const whenTyped = r => { const cd = today.fmt.format(new Date(r.created_at)); return cd === r.day ? hm(r.created_at) : `<b>typed late on ${dmy(cd)} ${hm(r.created_at)}</b>`; };
 V.entries = async () => {
   const b = S.form.entb || S.branch, t = D(), canCancel = canEnterDay();
-  const [sales, cash] = await Promise.all([get('sales', `branch_id=eq.${b}&day=eq.${t}&order=created_at.desc`), get('cash_entries', `branch_id=eq.${b}&day=eq.${t}&order=created_at.desc`)]);
+  const [sales, cash, edits, dcs] = await Promise.all([get('sales', `branch_id=eq.${b}&day=eq.${t}&order=created_at.desc`), get('cash_entries', `branch_id=eq.${b}&day=eq.${t}&order=created_at.desc`), get('entry_edits', `branch_id=eq.${b}&day=eq.${t}`).catch(() => []), get('day_closings', `branch_id=eq.${b}&day=eq.${t}`).catch(() => [])]);
+  // a changed entry: only the final version shows, marked "changed"; the earlier one opens with a tap
+  const oldS = new Set(edits.filter(x => x.kind === 'sale').map(x => x.old_id)), oldG = new Set(edits.filter(x => x.kind === 'cash').map(x => x.old_id));
+  const oldC = new Set(cash.filter(c => oldG.has(c.group_id)).map(c => c.id)), newOf = new Map(edits.map(x => [x.new_id, x]));
+  const dayOpen = !dcs.length || dcs[0].status === 'open', mayEdit = by => canCancel && dayOpen && !isLimited() && (by === S.me.id || isOwner() || isIncharge());
+  const was = x => { const e = newOf.get(x.kind === 'sale' ? x.id : x.group_id); if (!e) return '';
+    const o = x.kind === 'sale' ? sales.find(r => r.id === e.old_id) : cash.find(r => r.group_id === e.old_id && r.branch_id === b);
+    return `<br><b style="color:#b07d00">✎ Changed</b> by ${esc(staffName(e.edited_by))} at ${hm(e.edited_at)}${o ? ` – before: ${x.kind === 'sale' ? o.qty + ' × ' + esc(itemName(o.item_id)) + ' ' + rs(o.amount) : rs(o.amount)}, entered ${hm(o.created_at)} by ${esc(staffName(o.created_by))}` : ''}`; };
   const cancelledS = new Set(sales.filter(s => s.reverses).map(s => s.reverses)), cancelledC = new Set(cash.filter(c => c.reverses).map(c => c.reverses));
   // A cancelled entry stays in the list, crossed out, with who cancelled it and why. Its cancelling line is not shown separately.
   const idsS = new Set(sales.map(x => x.id)), idsC = new Set(cash.map(x => x.id)), revS = new Map(sales.filter(x => x.reverses).map(x => [x.reverses, x])), revC = new Map(cash.filter(x => x.reverses).map(x => [x.reverses, x]));
   const cxl = r => r ? `<br><b class="neg">Cancelled</b> by ${esc(staffName(r.created_by))} at ${hm(r.created_at)} – ${esc(String(r.note || r.particulars || '').replace(/^(Sale )?[Cc]ancelled: /, ''))}` : '';
   const bankName = id => ((S.ref.banks || []).find(x => x.id === id) || {}).name || 'bank';
   const ORD = ['cash', 'bank', 'due', 'shortage'], splitText = id => { const p = cash.filter(c => c.ref_sale === id && !c.reverses && ORD.includes(c.mode)).sort((a, b) => ORD.indexOf(a.mode) - ORD.indexOf(b.mode)); return p.some(c => c.mode !== 'cash') ? '<br>' + p.map(c => ({cash: 'cash ', bank: 'PhonePe ', due: 'due (' + esc(c.paid_to || '') + ') ', shortage: 'short (' + esc(staffName(c.staff_id)) + ') ', with_delivery: 'with boy '}[c.mode] || c.mode + ' ') + rs(c.amount)).join(' + ') : ''; };
-  const rowsS = sales.filter(s => !(s.reverses && idsS.has(s.reverses))).map(s => `<li class="${revS.has(s.id) ? 'cxl' : ''}"><div>${s.reverses ? '↩ Cancelled: ' : ''}${Math.abs(s.qty)} × ${esc(itemName(s.item_id))} · ${esc((TYPES.find(x => x[0] === s.sale_type) || [, s.sale_type])[1])}<small>${whenTyped(s)} · ${esc(staffName(s.created_by))} · ${esc({cash: 'paid now', credit: 'credit', online_bpcl: 'paid online', upi: 'UPI'}[s.pay_mode] || s.pay_mode)}${s.otp ? ' · ' + esc(otpText(s)) : ''}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}${splitText(s.id)}${cxl(revS.get(s.id))}</small></div><span class="amt ${s.amount < 0 ? 'neg' : ''}">${rs(s.amount)}</span>${canCancel && !s.reverses && !cancelledS.has(s.id) ? `<button class="mini" data-cancel="sale" data-id="${s.id}">Cancel</button>` : ''}</li>`).join('');
-  const rowsC = cash.filter(c => !c.ref_sale && (c.mode !== 'with_delivery' || c.entry_type === 'expense' || (c.reverses && cash.some(o => o.id === c.reverses && o.entry_type === 'expense'))) && !(['due', 'shortage'].includes(c.mode) && c.entry_type !== 'write_off') && !(c.mode === 'bpcl' && c.entry_type === 'bpcl_payment') && c.mode !== 'prem' && !(c.reverses && idsC.has(c.reverses))).map(c => `<li class="${revC.has(c.id) ? 'cxl' : ''}"><div>${c.entry_type === 'prem_payment' ? '<b>For Sir</b> · ' : ''}${esc(c.entry_type === 'prem_funds' ? c.particulars : c.head ? [c.head, c.sub_head, c.paid_to].filter(Boolean).join(' › ') : c.particulars)}<small>${whenTyped(c)} · ${esc(staffName(c.created_by))} · ${esc({cash: 'cash', bank: c.bank_id ? bankName(c.bank_id) : 'UPI/bank', bpcl: 'with BPCL', due: 'customer due', shortage: 'staff shortage'}[c.mode] || c.mode)}${c.used_for && c.used_for !== b ? ' · used for ' + esc(BR[c.used_for] || c.used_for) : ''}${c.denoms ? '<br>' + esc(denomText(c.denoms)) : ''}${cxl(revC.get(c.id))}</small></div><span class="amt ${c.amount < 0 ? 'neg' : 'pos'}">${rs(c.amount)}</span>${canCancel && !(c.entry_type === 'upi_collection' && !c.staff_id) && !['reversal', 'closing_difference', 'cash_transfer', 'bpcl_load'].concat(isOwner() ? [] : ['opening', 'adjust', 'write_off']).includes(c.entry_type) && !cancelledC.has(c.id) ? `<button class="mini" data-cancel="cash" data-id="${c.id}">Cancel</button>` : ''}</li>`).join('');
+  const rowsS = sales.filter(s => !(s.reverses && idsS.has(s.reverses)) && !oldS.has(s.id) && !(s.reverses && oldS.has(s.reverses))).map(s => `<li class="${revS.has(s.id) ? 'cxl' : ''}"><div>${s.reverses ? '↩ Cancelled: ' : ''}${Math.abs(s.qty)} × ${esc(itemName(s.item_id))} · ${esc((TYPES.find(x => x[0] === s.sale_type) || [, s.sale_type])[1])}<small>${whenTyped(s)} · ${esc(staffName(s.created_by))} · ${esc({cash: 'paid now', credit: 'credit', online_bpcl: 'paid online', upi: 'UPI'}[s.pay_mode] || s.pay_mode)}${s.otp ? ' · ' + esc(otpText(s)) : ''}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}${splitText(s.id)}${was({kind: 'sale', id: s.id})}${cxl(revS.get(s.id))}</small></div><span class="amt ${s.amount < 0 ? 'neg' : ''}">${rs(s.amount)}</span>${canCancel && !s.reverses && !cancelledS.has(s.id) ? `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(s.created_by) ? `<button class="mini" data-edit="sale" data-id="${s.id}">✎ Change</button>` : ''}<button class="mini ghost" data-cancel="sale" data-id="${s.id}">Cancel</button></span>` : ''}</li>`).join('');
+  const rowsC = cash.filter(c => !c.ref_sale && (c.mode !== 'with_delivery' || c.entry_type === 'expense' || (c.reverses && cash.some(o => o.id === c.reverses && o.entry_type === 'expense'))) && !(['due', 'shortage'].includes(c.mode) && c.entry_type !== 'write_off') && !(c.mode === 'bpcl' && c.entry_type === 'bpcl_payment') && c.mode !== 'prem' && !(c.reverses && idsC.has(c.reverses)) && !oldC.has(c.id) && !(c.reverses && oldC.has(c.reverses))).map(c => `<li class="${revC.has(c.id) ? 'cxl' : ''}"><div>${c.entry_type === 'prem_payment' ? '<b>For Sir</b> · ' : ''}${esc(c.entry_type === 'prem_funds' ? c.particulars : c.head ? [c.head, c.sub_head, c.paid_to].filter(Boolean).join(' › ') : c.particulars)}<small>${whenTyped(c)} · ${esc(staffName(c.created_by))} · ${esc({cash: 'cash', bank: c.bank_id ? bankName(c.bank_id) : 'UPI/bank', bpcl: 'with BPCL', due: 'customer due', shortage: 'staff shortage'}[c.mode] || c.mode)}${c.used_for && c.used_for !== b ? ' · used for ' + esc(BR[c.used_for] || c.used_for) : ''}${c.denoms ? '<br>' + esc(denomText(c.denoms)) : ''}${was({kind: 'cash', group_id: c.group_id})}${cxl(revC.get(c.id))}</small></div><span class="amt ${c.amount < 0 ? 'neg' : 'pos'}">${rs(c.amount)}</span>${canCancel && !(c.entry_type === 'upi_collection' && !c.staff_id) && !['reversal', 'closing_difference', 'cash_transfer', 'bpcl_load'].concat(isOwner() ? [] : ['opening', 'adjust', 'write_off']).includes(c.entry_type) && !cancelledC.has(c.id) ? `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(c.created_by) && (['expense', 'other_income', 'collection', 'to_main_office'].includes(c.entry_type)) && ['cash', 'bank'].includes(c.mode) ? `<button class="mini" data-edit="cash" data-id="${c.id}">✎ Change</button>` : ''}<button class="mini ghost" data-cancel="cash" data-id="${c.id}">Cancel</button></span>` : ''}</li>`).join('');
   return bar(isToday() ? "Today's entries" : 'Entries · ఎంట్రీలు', BR[b] + ' · ' + dayLabel(t), 'home') + `<div class="pad"><div class="card"><h2>Sales · అమ్మకాలు</h2><ul class="list">${rowsS || '<li class="note">No sales yet.</li>'}</ul></div>
     <div class="card"><h2>Expenses & money · ఖర్చులు & వసూళ్లు</h2><ul class="list">${rowsC || '<li class="note">No entries yet.</li>'}</ul></div>
+    ${dayOpen && canCancel ? '<p class="note">Check these against your notebook. Until Day End, tap ✎ Change to correct a mistake. After Day End, only the main office can reopen the day.</p>' : ''}
     ${revS.size || revC.size ? '<p class="note">Nothing is ever deleted. A cancelled entry stays here crossed out, so everyone can see what happened, but it is not counted in cash, sales or In / Out.</p>' : ''}</div>`;
 };
 
@@ -972,6 +981,31 @@ async function uploadPhoto(blob, bucket = 'attendance', path) {
   if (!r.ok) throw new Error('The photo did not upload. Check the internet and try again.'); return path;
 }
 async function photoURL(path, bucket = 'attendance') { const t = await token(); const r = await fetch(`${SB}/storage/v1/object/authenticated/${bucket}/${path}`, {headers: {apikey: KEY, Authorization: 'Bearer ' + t}}); if (!r.ok) throw new Error('Photo not found'); return URL.createObjectURL(await r.blob()); }
+async function startEdit(kind, id) {
+  if (kind === 'sale') {
+    const [s] = await get('sales', 'id=eq.' + id), money = await get('cash_entries', 'ref_sale=eq.' + id);
+    const amt = m => money.filter(x => x.mode === m && !x.reverses).reduce((a, x) => a + Number(x.amount), 0), sh = money.find(x => ['due', 'shortage'].includes(x.mode));
+    const split = s.pay_mode === 'cash' && !s.delivered_by && money.some(x => x.group_id);
+    S.branch = s.branch_id;
+    S.form = {type: s.sale_type, item: s.item_id, qty: s.qty, empties: s.empties_received, sboy: s.delivered_by || '', gfrom: s.delivered_by ? undefined : (s.from_staff || ''),
+      pay: s.pay_mode === 'credit' ? 'credit' : 'cash', customer: s.customer_id || '', otp: s.otp || undefined, why: s.no_otp_reason || undefined, otpby: s.no_otp_by || '',
+      memo: s.memo_no || '', short: sh ? (sh.mode === 'due' ? 'customer' : 'staff') : undefined,
+      keep: {qty: String(s.qty), empties: String(s.empties_received), pupi: split && amt('bank') ? String(amt('bank')) : '', pcash: split ? String(amt('cash') || (amt('bank') ? '' : s.amount)) : '',
+        sname: sh && sh.mode === 'due' ? (sh.paid_to || '') : '', sstaff: sh && sh.mode === 'shortage' ? sh.staff_id : '', otpnote: s.otp_note || ''},
+      editOf: {kind: 'sale', id: s.id, at: s.created_at, by: s.created_by}};
+    return go('sale', true);
+  }
+  const [e] = await get('cash_entries', 'id=eq.' + id), dflt = [e.head, e.sub_head, e.paid_to].filter(Boolean).join(' - ');
+  const rem = e.particulars && e.particulars !== dflt && e.particulars !== e.head && e.particulars !== 'Dues collected' ? e.particulars : '';
+  const ed = {kind: 'cash', id: e.id, at: e.created_at, by: e.created_by}, a = String(Math.abs(Number(e.amount)));
+  S.branch = e.branch_id;
+  if (e.entry_type === 'expense' || (e.entry_type === 'to_main_office' && e.amount < 0)) {
+    S.form = {what: 'expense', from: e.branch_id, mode: e.mode, head: e.head, sub: e.sub_head || '', paid: e.paid_to || '', used: e.used_for || '', amt: a, keep: {amt: a, rem, paid: e.paid_to || ''}, editOf: ed};
+    return go('expense', true);
+  }
+  S.form = {kind: e.entry_type === 'collection' ? 'Customer dues collected' : e.head, cust: e.customer_id || '', mode: e.mode, keep: {amt: a, rem, who: e.paid_to || ''}, editOf: ed};
+  return go('money', true);
+}
 async function addSlip(grp, file) { if (!file) return;
   try { toast('Uploading the slip…'); const path = await uploadPhoto(await shrinkPhoto(file, 1400), 'slips'); await rpc('add_entry_photo', {p_group: grp, p_path: path}); toast('Slip photo added ✓'); rerender(); } catch (e) { toast(e.message); } }
 async function addCheckPhoto(kind, file) { if (!file) return;
@@ -1272,6 +1306,7 @@ document.addEventListener('click', async ev => {
   if (d.set === 'rng') { const t0 = D(); if (d.v === 'month') { S.form.rf = t0.slice(0, 8) + '01'; S.form.rt = t0; } else if (d.v === 'last') { S.form.rt = addDays(t0.slice(0, 8) + '01', -1); S.form.rf = S.form.rt.slice(0, 8) + '01'; }
     else if (d.v === 'today') { S.form.rf = S.form.rt = t0; } else if (d.v === 'yday') { S.form.rf = S.form.rt = addDays(t0, -1); } else if (d.v === 'all') { S.form.rf = 'all'; S.form.rt = t0; } else { S.form.rf = addDays(t0, -6); S.form.rt = t0; } return rerender(); }
   if (d.set === 'rh' || d.set === 'rs') { S.form[d.set] = d.v; if (d.set === 'rh') S.form.rs = ''; S.form.rp = ''; return rerender(); }
+  if (d.set && S.form.editOf && ['what', 'from', 'type'].includes(d.set) && !(d.set === 'type' && S.view === 'sale')) return toast('This cannot be changed here. Cancel the entry and enter it again.');
   if (d.set) { keepInputs(); S.form[d.set] = d.v; if (d.set === 'type' || d.set === 'item') { S.form.empties = null; } if (d.set === 'from') { S.form.used = d.v === 'HO' ? '' : d.v; S.form.head = ''; } return rerender(); }
   if (d.due) { keepInputs(); S.form.due = d.due; return rerender(); }
   if (d.cust) { S.form = {cid: d.cust}; return go('custledger', true); }
@@ -1285,6 +1320,7 @@ document.addEventListener('click', async ev => {
     if (!(+n >= 0 && +n < sent)) return toast('Type a number less than ' + sent + '.');
     const why = await ask('Why did fewer come? · ఎందుకు తక్కువ?', {note: (sent - n) + ' missing. It is recorded as missed in transit, on the person who sent it.', ph: 'Reason · కారణం', ok: 'Save'}); if (!why) return;
     return busy(null, async () => { await rpc('receive_transfer_short', {p_transfer: d.recvless, p_qty: +n, p_reason: why, p_day: D()}); toast(`Received ${n} ✓ · ${sent - n} missed in transit`); rerender(); }); }
+  if (d.edit) return busy(null, () => startEdit(d.edit, d.id));
   if (d.lic) { S.form = {lic: d.lic}; rerender(); return window.scrollTo(0, 0); }
   if (d.slip) return showPhoto(d.slip, d.bucket || 'slips', d.box);
   if (d.hok) { const cs = [...t.closest('li').querySelectorAll('.hcnt')].map(e => ({id: e.dataset.h, qty: e.value === '' ? NaN : +e.value, given: +e.dataset.q}));
@@ -1341,10 +1377,12 @@ document.addEventListener('click', async ev => {
         if (short > 0 && !f.short) return fail(`Shortage ${rs(short)}: choose who will pay it.`);
         if (short > 0 && f.short === 'customer' && !val('sname')) return fail('Write the name of the customer who will pay later.');
         split = {p_upi: up, p_cash: ca, p_short_kind: short > 0 ? f.short : undefined, p_short_name: short > 0 && f.short === 'customer' ? val('sname') : undefined, p_short_staff: short > 0 && f.short === 'staff' ? val('sstaff') : undefined}; }
-      return busy(t, async () => { if (split.p_cash > 0) split.p_cash_denoms = denomCheck(split.p_cash); await rpc('add_sale', clean({...split, p_branch: S.branch, p_sale_type: f.type, p_item: f.item, p_qty: Math.max(1, +val('qty') || 1), p_pay_mode: f.pay,
+      const ed = S.form.editOf;
+      return busy(t, async () => { if (split.p_cash > 0) split.p_cash_denoms = denomCheck(split.p_cash); await rpc(ed ? 'edit_sale' : 'add_sale', clean({...split, p_old: ed ? ed.id : undefined, p_branch: S.branch, p_sale_type: f.type, p_item: f.item, p_qty: Math.max(1, +val('qty') || 1), p_pay_mode: f.pay,
         p_empties: $('#empties') ? (+val('empties') || 0) : undefined, p_customer: $('#custbox') && !$('#custbox').hidden ? val('cust') || undefined : undefined, p_delivered_by: val('boy') || undefined, p_from_staff: !val('boy') && S.form.gfrom ? S.form.gfrom : undefined, p_memo_no: f.memo || undefined, p_day: D(),
         p_otp: needOtp ? f.otp : undefined, p_no_otp_reason: needOtp && f.otp === 'no_otp' ? f.why : undefined,
         p_no_otp_by: needOtp && f.otp === 'no_otp' && f.why === 'staff' ? val('otpby') : undefined, p_otp_note: needOtp && f.otp === 'no_otp' && f.why === 'other' ? val('otpnote') : undefined}));
+        if (ed) { toast('Changed ✓ · మార్చారు'); S.form = {}; return go('entries'); }
         toast(short > 0 ? `Saved ✓ · shortage ${rs(short)} is on the Not yet paid list` : 'Saved ✓ · సేవ్ అయింది'); go('sale'); }); }
     case 'restupi': { const x = $('#pupi'); if (x) { x.value = Math.max(0, Math.round((saleTotal() - (+val('pcash') || 0)) * 100) / 100); payCalc(); } return; }
     case 'restcash': { const x = $('#pcash'); if (x) { x.value = Math.max(0, Math.round((saleTotal() - (+val('pupi') || 0)) * 100) / 100); payCalc(); } return; }
@@ -1375,6 +1413,7 @@ document.addEventListener('click', async ev => {
     case 'custpay': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {kind: 'Customer dues collected', cust: cu.id}; return go('money', true); }
     case 'custempty': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {act: 'empty_back', cust: cu.id}; return go('stock', true); }
     case 'custcredit': { const cu = S.ref.customers.find(x => x.id === S.form.cid); return busy(null, async () => { await rpc('set_customer_credit', {p_customer: cu.id, p_ok: cu.credit_ok === false}); S.ref.customers = await get('customers', 'select=*&order=name'); toast(cu.credit_ok === false ? 'Credit allowed again for ' + cu.name : 'Credit stopped for ' + cu.name); rerender(); }); }
+    case 'editstop': S.form = {}; return go('entries');
     case 'savelic': { const p = {p_id: S.form.lic || null, p_name: val('ln'), p_number: val('lno') || null, p_branch: val('lb') || null, p_from: val('lf') || null, p_to: val('lt') || null, p_remind: +val('lr') || 30, p_note: val('lnote') || null};
       if (!p.p_name) return fail('Write the licence name.'); if (!p.p_to) return fail('Enter the valid-to date.');
       return busy(t, async () => { await rpc('save_licence', p); toast('Saved ✓'); S.form = {}; rerender(); }); }
@@ -1418,6 +1457,9 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => { if ((f.mode || 'cash') === 'bank' && $('#bk')) await rpc('add_cash_bank', clean({p_bank: val('bk'), ...args})); else await rpc('add_cash', clean({...args, p_mode: f.mode || 'cash', p_denoms: (f.mode || 'cash') === 'cash' ? denomCheck(amt) : undefined}));
         toast((f.adv === '1' ? 'Advance' : 'Salary') + ' saved ✓'); S.form = {from: f.from, mode: f.mode, what: 'salary', adv: f.adv}; go('expense', true); }); }
     case 'saveexp': { const f = S.form; const amt = +val('amt'); if (!f.head) return fail('Choose the Head.'); if (!(amt > 0)) return fail('Enter the amount.');
+      if (f.editOf) { if ((f.mode || 'cash') === 'bank' && $('#bk')) return fail('A payment from a bank account cannot be changed here. Cancel it and enter it again.');
+        const ed = f.editOf; return busy(t, async () => { await rpc('edit_cash', clean({p_old: ed.id, p_branch: f.from, p_kind: 'expense', p_amount: amt, p_mode: f.mode || 'cash', p_head: f.head, p_sub_head: f.sub || undefined,
+          p_paid_to: val('paid') || undefined, p_used_for: f.used || undefined, p_particulars: val('rem') || undefined, p_denoms: (f.mode || 'cash') === 'cash' ? denomCheck(amt) : undefined})); toast('Changed ✓ · మార్చారు'); S.form = {}; go('entries'); }); }
       return busy(t, async () => { if ((f.mode || 'cash') === 'bank' && $('#bk')) await rpc('add_cash_bank', clean({p_bank: val('bk'), p_branch: f.from, p_kind: 'expense', p_amount: amt, p_head: f.head, p_sub_head: f.sub || undefined, p_paid_to: val('paid') || undefined, p_used_for: f.used || undefined, p_particulars: val('rem') || undefined, p_day: D()})); else await rpc('add_cash', clean({p_branch: f.from, p_kind: 'expense', p_amount: amt, p_mode: f.mode || 'cash', p_head: f.head, p_sub_head: f.sub || undefined,
         p_paid_to: val('paid') || undefined, p_used_for: f.used || undefined, p_particulars: val('rem') || undefined, p_day: D(), p_denoms: (f.mode || 'cash') === 'cash' ? denomCheck(amt) : undefined})); toast('Expense saved ✓'); S.form = {from: f.from, mode: f.mode, what: f.what}; go('expense', true); }); }
     case 'savemoney': { const f = S.form, amt = +val('amt') || 0;
@@ -1429,7 +1471,9 @@ document.addEventListener('click', async ev => {
       if (!(amt > 0)) return fail('Enter the amount.');
       const args = f.kind === '__boy' ? {p_kind: 'delivery_handover', p_staff: val('boy') || undefined} : f.kind === '__bank' ? {p_kind: 'deposit_to_bank'} :
         {p_kind: 'money_in', p_head: f.kind, p_mode: f.mode || 'cash', p_customer: val('cust') || undefined, p_paid_to: val('who') || undefined};
-      return busy(t, async () => { await rpc('add_cash', clean({p_branch: S.branch, p_amount: amt, p_particulars: val('rem') || undefined, p_day: D(), p_denoms: document.querySelector('details.den') ? denomCheck(amt) : undefined, ...args})); toast('Saved ✓'); go('money'); }); }
+      const ed = f.editOf;
+      return busy(t, async () => { await rpc(ed ? 'edit_cash' : 'add_cash', clean({p_old: ed ? ed.id : undefined, p_branch: S.branch, p_amount: amt, p_particulars: val('rem') || undefined, p_day: ed ? undefined : D(), p_denoms: document.querySelector('details.den') ? denomCheck(amt) : undefined, ...args}));
+        if (ed) { toast('Changed ✓ · మార్చారు'); S.form = {}; return go('entries'); } toast('Saved ✓'); go('money'); }); }
     case 'savestock': { const f = S.form, q = +val('q1'), note = val('rem') || undefined;
       return busy(t, async () => {
         if (f.act === 'load') { if (!val('inv')) throw new Error('Enter the BPCL invoice number.'); if (!(q > 0)) throw new Error('Enter full cylinders received.');
@@ -1492,7 +1536,7 @@ document.addEventListener('change', ev => { if (ev.target.id === 'cam') return f
   if (ev.target.dataset && ev.target.dataset.staffopt) { const id = ev.target.dataset.staffopt, v = ev.target.value; ev.target.value = ''; return staffOption(id, v); }
   if (ev.target.id === 'wday') { const v = ev.target.value; S.day = v && v <= today() ? v : today(); touch(); return go(S.view); }
   const s = ev.target.closest('[data-sel]'); if (!s) return; touch();
-  const k = s.dataset.sel; if (k === 'kind' && s.value === '__due') return go('dues'); if (k === 'kind' && s.value === '__bank') { S.form = {}; return go('deposit'); } S.form[k] = s.value; if (k === 'rh') { S.form.rs = ''; S.form.rp = ''; } if (k === 'rs') S.form.rp = ''; if (k === 'head') { S.form.sub = ''; S.form.paid = ''; } if (k === 'sub') S.form.paid = ''; if (k !== 'paid' && k !== 'otpby' && k !== 'boy') { keepInputs(); rerender(); } });
+  const k = s.dataset.sel; if (k === 'kind' && S.form.editOf) { s.value = S.form.kind; return toast('This cannot be changed here. Cancel the entry and enter it again.'); } if (k === 'kind' && s.value === '__due') return go('dues'); if (k === 'kind' && s.value === '__bank') { S.form = {}; return go('deposit'); } S.form[k] = s.value; if (k === 'rh') { S.form.rs = ''; S.form.rp = ''; } if (k === 'rs') S.form.rp = ''; if (k === 'head') { S.form.sub = ''; S.form.paid = ''; } if (k === 'sub') S.form.paid = ''; if (k !== 'paid' && k !== 'otpby' && k !== 'boy') { keepInputs(); rerender(); } });
 document.addEventListener('input', ev => { if (ev.target.classList && ev.target.classList.contains('dn')) denomUpdate(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'pin') { const b = document.querySelector('[data-act="login"]'); if (b) b.click(); } if (ev.key === 'Enter' && ev.target.id === 'mob') { const b = document.querySelector('[data-act="tomobilepin"]'); if (b) b.click(); } });
 window.addEventListener('online', () => S.view && !['pick', 'mobile', 'pin'].includes(S.view) && rerender());
