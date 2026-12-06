@@ -1332,7 +1332,7 @@ V.stock = async () => {
   // BPCL load and plant returns: only at Vijayapuram, by the in-charge (Govind) or the owner – nobody else, so nobody assumes the other did it
   const plant = b === 'VJ' && (isIncharge() || isOwner()), other = S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b);
   const others = S.ref.staff.filter(s => s.active && s.id !== S.me.id && !s.roles.includes('owner') && !s.roles.includes('delivery') && (s.branches || []).includes(b));
-  const acts = [['count', 'Count stock · లెక్కింపు'], ['handover', 'Home Delivery · హోమ్ డెలివరీ'], plant && ['load', 'BPCL load received'], plant && ['empties_to_plant', 'Empties sent to plant'],
+  const acts = [['count', 'Count stock · లెక్కింపు'], hdOk(b) && ['handover', 'Home Delivery · హోమ్ డెలివరీ'], plant && ['load', 'BPCL load received'], plant && ['empties_to_plant', 'Empties sent to plant'],
     ['send', `Send to ${other ? other.name : 'other godown'} · పంపండి`], ['empty_back', 'Credit empty returned by customer'], ['found_defective', 'Full found defective'], plant && ['defective_to_plant', 'Defective sent to plant'],
     ['missing', 'Cylinder missing · తప్పిపోయింది'], ['recvback', 'Received back (not on a trip)'], others.length && ['tostaff', 'Give to staff (counter) · సిబ్బందికి']].filter(Boolean);
   const [live, teams, di] = f.act === 'handover' || f.act === 'recvback' ? await Promise.all([rpc('trips_list', {p_branch: b}).catch(() => []), get('delivery_teams', 'status=in.(asked,confirmed)&select=leader,member,status,day').catch(() => []), rpc('duty_info', {}).catch(() => null)]) : [[], [], null];
@@ -1476,6 +1476,9 @@ const TEXP = {lunch: '🍛 Food', bata: '💵 Bata', diesel: '⛽ Diesel', other
 const tomorrow = () => { const [y, m, d] = today().split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
 const isNewH = T => !!(T && T.handover && T.handover.return_branch);   // v36: closed at a godown, the cash comes in the evening
 const canDuty = () => !S.viewAs && (isIncharge() || isOwner());
+// Home Delivery stock (give, count in, send back): Govindraj / Agastian (in-charges), Mouna (counter) and the owner – Prem's rule
+const hdPeople = b => S.ref.staff.filter(s => s.active && (s.branches || []).includes(b) && !s.checks_only && ((s.roles || []).includes('branch_incharge') || s.simple_home === 'counter'));
+const hdOk = b => isOwner() || (!S.me.checks_only && (S.me.branches || []).includes(b) && ((S.me.roles || []).includes('branch_incharge') || S.me.simple_home === 'counter'));
 // Who is the delivery in-charge today – for Govindraj, Agastian, the owner (they fix it) and the counter
 const dutyCard = di => { if (!di) return ''; const d = di.duty;
   if (d) return `<div class="card"><div class="row"><h2 style="margin:0">🚚 Delivery in-charge today<small class="te">ఈరోజు డెలివరీ ఇన్‌చార్జ్</small></h2>${canDuty() ? '<button class="mini ghost" data-go="duty" style="flex:none">Change</button>' : ''}</div>
@@ -1627,7 +1630,7 @@ V.triphand = async () => {
   const b = T.branch_id, sm = tripSum(ti), H = T.handover || {}, A = T.accept || {}, brs = (S.me.branches || []).filter(x => x === 'VJ' || x === 'PC');
   const gives = (ti.pending || []).filter(x => x.to_staff === T.incharge && !isTake(x) && x.branch_id === b), st = tStock(ti, b), rows = st.filter(x => Number(x.qty) > 0), neg = st.filter(x => Number(x.qty) < 0);
   const head = `<div class="card"><div class="tstat" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0"><div><span>Sold</span><b>${sm.cyl}</b></div><div><span>Sales</span><b>${rs(sm.amt)}</b></div><div><span>Expenses</span><b>${rs(sm.exp)}</b></div></div><p class="note" style="margin:6px 0 0">Trip from ${BR[b]} · started ${hm(T.created_at)}</p></div>`;
-  const rb = H.return_branch || T.return_branch, keep = x => esc(S.ref.staff.filter(s => s.active && !(s.roles || []).includes('delivery') && !(s.roles || []).includes('owner') && (s.branches || []).includes(x) && !s.checks_only && (s.roles || []).some(r => ['godown', 'branch_incharge'].includes(r))).map(s => s.name).join(' / ') || 'the godown staff');
+  const rb = H.return_branch || T.return_branch, keep = x => esc(hdPeople(x).map(s => s.name).join(' / ') || 'the godown staff');
   const lineTbl = `<table class="stk"><thead><tr><th>Cylinder</th><th class="n">Had</th><th class="n">Back</th><th class="n">Missing</th></tr></thead><tbody>${(H.lines || []).map(l => `<tr><td>${esc(itemName(l.item))} · ${l.state}</td><td class="n">${l.expected}</td><td class="n">${l.back}</td><td class="n ${l.missing ? 'neg' : ''}">${l.missing}</td></tr>`).join('')}</tbody></table>${(H.lines || []).some(l => l.missing) ? `<p class="note">Missing: ${esc((H.lines.find(l => l.reason) || {}).reason || '')}</p>` : ''}`;
   let body;
   if (T.status !== 'open') {
@@ -1776,7 +1779,7 @@ V.tripview = async () => {
   const exps = ti.expenses || [], stLine = l => esc(itemName(l.item)) + ' · ' + l.state, nw = isNewH(T), rb = T.return_branch || H.return_branch;
   const team = ti.team.filter(m => m.status === 'confirmed').map(m => m.name);
   // v36: the trip closed at a godown – its staff (Govindraj, Agastian, Mouna…) count it in; the cash comes in the evening
-  const counter = nw && !S.viewAs && T.incharge !== S.me.id && (isOwner() || ((S.me.branches || []).includes(rb) && (S.me.roles || []).some(r => ['godown', 'branch_incharge'].includes(r)) && !S.me.checks_only));
+  const counter = nw && !S.viewAs && T.incharge !== S.me.id && hdOk(rb);
   const mineX = !S.viewAs && T.incharge !== S.me.id && (isOwner() || isIncharge());
   return bar('Trip of ' + T.incharge_name, BR[b] + ' · ' + dmy(T.day), isIncharge() || isOwner() ? 'trips' : 'home') + `<div class="pad">
     <div class="card"><div class="row" style="align-items:flex-start"><h2 style="margin:0">${esc(T.incharge_name)} (in-charge)${team.length ? '<small class="te">with ' + team.map(esc).join(', ') + '</small>' : ''}</h2><span class="pill ${T.status === 'accepted' ? 'ok' : 'warn'}" style="flex:none">${T.status === 'handed' ? 'Handed over' : T.status === 'accepted' ? 'Accepted' : 'Out now'}</span></div>
@@ -1790,7 +1793,7 @@ V.tripview = async () => {
       ${(H.lines || []).map(l => `<div class="hl"><div class="row"><b>${stLine(l)}</b><span style="text-align:right;flex:none">had ${l.expected}</span></div>
         <div class="h3c"><div><span>Given back</span><b>${l.back}</b></div>${l.state === 'defective' || !counter ? `<div><span>Counted</span><b>${l.back}</b></div>` : `<label>Counted<input class="acn" data-i="${l.item}" data-s="${l.state}" data-q="${l.back}" type="number" inputmode="numeric" min="0" value="${l.back}"></label>`}<div><span>Missing</span><b class="${l.missing ? 'neg' : ''}">${l.missing}</b></div></div>${l.missing ? `<p class="note neg" style="margin:4px 0 0">Missing: ${esc(l.reason || '')}</p>` : ''}</div>`).join('') || '<p class="note">No cylinders.</p>'}
       ${H.note ? `<p class="note">Note: ${esc(H.note)}</p>` : ''}${rb !== b ? `<p class="note">From ${BR[b]}: what you count moves to the ${BR[rb]} stock.</p>` : ''}
-      ${counter ? `<label for="areason">Note (needed if fewer)</label><input id="areason" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="tripstock" data-trip="${T.id}">✓ Counted – take in · తీసుకోండి</button><button class="btn ghost" data-act="tripback" data-trip="${T.id}">Send back to ${esc(T.incharge_name)}</button>` : `<p class="note">The ${BR[rb]} godown staff count it in.</p>`}
+      ${counter ? `<label for="areason">Note (needed if fewer)</label><input id="areason" autocomplete="off"><div id="err" class="err"></div><button class="btn yel" data-act="tripstock" data-trip="${T.id}">✓ Counted – take in · తీసుకోండి</button><button class="btn ghost" data-act="tripback" data-trip="${T.id}">Send back to ${esc(T.incharge_name)}</button>` : `<p class="note">${esc(hdPeople(rb).map(s => s.name).join(' / ') || 'The godown staff')} count it in.</p>`}
       <p class="note">Cash: ${esc(T.incharge_name)} hands over all the day's cash in the evening to Govindraj or Agastian.</p></div>` : ''}
     ${T.status === 'handed' && !nw ? `<div class="card" style="border-color:#e6b800"><h2>🛢️ Cylinders handed over – count · లెక్కించండి</h2>
       ${(H.lines || []).map(l => `<div class="hl"><div class="row"><b>${stLine(l)}</b><span style="text-align:right;flex:none">had ${l.expected}</span></div>
@@ -2091,6 +2094,7 @@ async function go(view, keepForm) {
     const out = V[view](); const html = out && out.then ? (app.innerHTML = bar('Loading…', '', null) + '<div class="pad note">Please wait…</div>', await out) : out;
     if (S.view === view) { app.innerHTML = html; window.scrollTo(0, 0); afterRender(view); }
   } catch (e) {
+    if (S.view !== view) return;
     if (/log in/i.test(e.message)) { session = null; store.del('pvbg_session'); return start(); }
     app.innerHTML = bar('Problem', '', isOwner() ? 'owner' : 'home') + `<div class="pad"><div class="card"><p class="err">${esc(e.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`;
   }
