@@ -584,7 +584,7 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa'].includes(id) || (id === 'close' && !d.later);
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const okG = x => x && ok(x.go.startsWith('act:') ? 'stock' : x.go) ? x : null, liveTrips = trips.filter(t => ['open', 'handed'].includes(t.status));
   const homeSecs = stepSec('My day', 'నా రోజు – step by step', 'blue', [
@@ -603,7 +603,7 @@ V.home = async () => {
       !isOwner() && att && {go: att.out ? 'act:noop' : 'att:out', icon: '🚪', label: 'Check out', te: 'బయటకు', sub: att.out ? 'Out ' + hm(att.out.at) : 'బయటకు', done: !!att.out}])
     + sections([
     ['Check & reports', 'తనిఖీ & నివేదికలు', 'purple', pick([['entries', '📋', now ? "Today's entries" : 'Entries', 'ఎంట్రీలు'], ['stock', '📦', 'Stock in / out', 'స్టాక్'], isIncharge() && ['stockreport', '📊', 'Stock report', 'స్టాక్ నివేదిక'], (isIncharge() && (S.me.branches || []).includes('VJ')) && ['act:toonline', '🌐', 'Online stock (BPCL)', 'ఆన్‌లైన్ స్టాక్'], isIncharge() && ['expreport', '📊', 'Expense report', 'నివేదిక'], isIncharge() && ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], isIncharge() && ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు']])],
-    ['Accounts', 'ఖాతాలు', 'green', pick([isIncharge() && ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], isIncharge() && ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], canSeePrem() && !isOwner() && ['prem', '👤', "Prem's account", 'సార్ ఖాతా'], S.me.soa_keeper && !isOwner() && ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా']])],
+    ['Accounts', 'ఖాతాలు', 'green', pick([isIncharge() && ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], isIncharge() && ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], canSeePrem() && !isOwner() && ['pvbg', '🏢', 'PVBG account', 'పీవీబీజీ ఖాతా'], canSeePrem() && !isOwner() && ['prem', '👤', "Prem's account", 'సార్ ఖాతా'], S.me.soa_keeper && !isOwner() && ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా']])],
     ['Staff', 'సిబ్బంది', 'orange', pick([['perf', '📈', isIncharge() ? 'Staff work' : 'My work', 'పనితీరు'], isIncharge() && ['attendance', '🕘', 'Attendance', 'హాజరు']])]]);
   const cashCards = cashInCard(cin)
     + (cout.length || cdone.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${cout.map(x => `<li><div><b>${rs(x.amount)}</b> to ${cashToName(x.to_branch)}<small>${dmy(x.day)} ${hm(x.sent_at)}${cashVia(x)} · waiting for ${x.to_branch === 'HO' ? 'Prem' : 'them'} to receive</small></div>${canEnterDay() ? `<button class="mini" data-ccancel="${x.id}">Take back</button>` : ''}</li>`).join('')}${cdone.map(x => `<li><div><b>${rs(x.amount)}</b> to ${cashToName(x.to_branch)}<small>${Number(x.received_amount) < Number(x.amount) ? `<b class="neg">Received only ${rs(x.received_amount)} – ${rs(x.amount - x.received_amount)} less</b> by ${esc(staffName(x.received_by))}: ${esc(x.receive_note || '')}<br>The difference is on the Not yet paid list.` : `Received ✓ by ${esc(staffName(x.received_by))} ${hm(x.received_at)}`}</small></div></li>`).join('')}</ul></div>` : '');
@@ -911,6 +911,43 @@ V.prem = async () => {
       <p class="note">+ = PVBG money to you · − = paid to BPCL or for PVBG.</p></div></div>`;
 };
 
+/* ---- v46 · PVBG account day by day: cash in hand (godown + with staff) and PhonePe of Vijayapuram and Pichatur ---- */
+const PK = [['opening', 'Opening cash entered'], ['sales', 'Sales – cash'], ['money_in', 'Money in (dues, other)'], ['from_godown', 'Cash from the other godown'], ['from_sir', 'Money from Sir'],
+  ['expense', 'Expenses'], ['for_sir', 'Paid for Sir'], ['to_godown', 'Cash sent (other godown / Prem)'], ['deposit', 'Deposited in ICICI'], ['phonepe_out', 'PhonePe taken out of cash'],
+  ['handover', 'Boys / counter hand-over (short / extra)'], ['adjust', 'Adjustments / differences'], ['office', 'Cash to office (old)']];
+const PB = {sales: 'PhonePe in sales', counter: 'PhonePe at the counter (Day End)', boys: "PhonePe from boys' customers", deposit: 'Cash deposited in ICICI', paid_by_bank: 'Paid by UPI / bank'};
+V.pvbg = async () => {
+  const f = S.form, t = D(); if (!f.rf || f.rf === 'all') f.rf = t.slice(0, 8) + '01'; if (!f.rt) f.rt = t;
+  const r = await rpc('pvbg_account', clean({p_from: f.rf, p_to: f.rt, p_branch: f.rb || undefined}));
+  const brs = f.rb ? [f.rb] : ['VJ', 'PC'], lbl = k => (PK.find(x => x[0] === k) || [k, k.replace(/_/g, ' ')])[1], ord = k => { const i = PK.findIndex(x => x[0] === k); return i < 0 ? 99 : i; };
+  const sg = v => `<span class="${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}">${v < 0 ? '−' : v > 0 ? '+' : ''}${rs(Math.abs(v))}</span>`, sum = (l, fn) => l.filter(fn).reduce((a, x) => a + Number(x.amount), 0);
+  const open0 = b => Number(((r.opening || []).find(x => x.branch_id === b) || {}).cash || 0), opAll = brs.reduce((a, b) => a + open0(b), 0);
+  const kinds = [...new Set(r.cash.map(x => x.kind))].sort((a, b) => ord(a) - ord(b)), close = opAll + sum(r.cash, () => true);
+  const bkinds = [...new Set(r.bank.map(x => x.kind))], bankIn = sum(r.bank, x => Number(x.amount) > 0);
+  const days = [...new Set(r.cash.map(x => x.day).concat(r.bank.map(x => x.day), r.lines.map(x => x.day)))].sort();
+  const run = {}; brs.forEach(b => run[b] = open0(b));
+  const dayCards = days.map(d => { const parts = brs.map(b => { const c = r.cash.filter(x => x.day === d && x.branch_id === b), bk = r.bank.filter(x => x.day === d && x.branch_id === b), ln = r.lines.filter(x => x.day === d && x.branch_id === b);
+      if (!c.length && !bk.length && !ln.length) return ''; const o = run[b]; run[b] = o + sum(c, () => true);
+      return `${f.rb ? '' : `<p style="margin:10px 0 4px"><b>${BR[b]}</b></p>`}<table class="pv"><colgroup><col style="width:66%"><col></colgroup><tbody><tr><td>Cash at the start</td><td class="n">${rs(o)}</td></tr>
+        ${c.sort((x, y) => ord(x.kind) - ord(y.kind)).map(x => `<tr><td>${lbl(x.kind)}${x.n > 1 ? ` <small>(${x.n})</small>` : ''}</td><td class="n">${sg(Number(x.amount))}</td></tr>`).join('')}
+        <tr class="tot"><td><b>Cash at the end</b></td><td class="n"><b>${rs(run[b])}</b></td></tr>
+        ${bk.length ? `<tr><td>PhonePe / bank into ICICI</td><td class="n">${rs(sum(bk, x => Number(x.amount) > 0))}</td></tr>` : ''}</tbody></table>
+        ${ln.length ? `<details style="margin-top:6px"><summary class="note">Entries (${ln.length})</summary><ul class="list">${ln.map(x => `<li><div>${esc(x.type === 'reversal' ? (x.particulars || 'Cancelled') + (x.orig ? ' (' + lbl(x.orig) + ')' : '') : x.head ? [x.head, x.sub_head, x.paid_to].filter(Boolean).join(' › ') : x.particulars || x.type)}<small>${hm(x.at)} · ${esc(staffName(x.by))}${x.mode === 'with_delivery' && x.staff ? ' · cash with ' + esc(staffName(x.staff)) : ''}${x.head && x.particulars && !x.particulars.startsWith(x.head) ? '<br>' + esc(x.particulars) : ''}</small></div><span class="amt">${sg(Number(x.amount))}</span></li>`).join('')}</ul></details>` : ''}`; }).join('');
+    return parts ? `<div class="card"><h2 style="margin:0">${dayLabel(d)}</h2>${parts}</div>` : ''; }).reverse().join('');
+  return bar('PVBG account · పీవీబీజీ ఖాతా', dmy(r.from) + (r.from !== r.to ? ' to ' + dmy(r.to) : ''), isOwner() ? 'owner' : 'home') + `<div class="pad">
+    <div class="card"><div class="chips">${[['today', 'Today'], ['yday', 'Yesterday'], ['month', 'This month'], ['last', 'Last month']].map(x => `<button class="chip" data-set="rng" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div class="row" style="gap:8px"><div style="flex:1"><label for="rf">From</label><input id="rf" type="date" data-sel="rf" value="${f.rf}" max="${today()}"></div><div style="flex:1"><label for="rt">To</label><input id="rt" type="date" data-sel="rt" value="${f.rt}" max="${today()}"></div></div>
+      <div class="chips">${[['', 'Both godowns'], ['VJ', 'Vijayapuram'], ['PC', 'Pichatur']].map(x => `<button class="chip ${(f.rb || '') === x[0] ? 'on' : ''}" data-set="rb" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+    <div class="card"><h2>Cash in hand · చేతిలో నగదు</h2><table class="pv"><colgroup><col style="width:66%"><col></colgroup><tbody>
+      <tr><td>At the start (${dmy(r.from)})</td><td class="n">${rs(opAll)}</td></tr>
+      ${kinds.map(k => `<tr><td>${lbl(k)}</td><td class="n">${sg(sum(r.cash, x => x.kind === k))}</td></tr>`).join('')}
+      <tr class="tot"><td><b>At the end (${dmy(r.to)})</b></td><td class="n"><b>${rs(close)}</b></td></tr></tbody></table>
+      <p class="note">Cash in hand = godown cash + cash still with the boys, Mouna and Suresh. A cancelled entry and its cancel line add up to nothing.</p></div>
+    <div class="card"><h2>PhonePe / bank · ఫోన్‌పే</h2>${bkinds.length ? `<table class="pv"><colgroup><col style="width:66%"><col></colgroup><tbody>${bkinds.map(k => `<tr><td>${PB[k] || k}</td><td class="n">${sg(sum(r.bank, x => x.kind === k))}</td></tr>`).join('')}
+      <tr class="tot"><td><b>Into ICICI</b></td><td class="n"><b>${rs(bankIn)}</b></td></tr></tbody></table>` : '<p class="note">No PhonePe in this period.</p>'}
+      <p class="note">PhonePe and cash deposits go into ICICI the same day, so they are counted in Prem's account.</p></div>
+    <h3 style="margin:14px 4px 6px">Day by day · రోజువారీ</h3>${dayCards || '<p class="note">No entries in this period.</p>'}</div>`;
+};
 /* ---- v39 · BPCL SOA (Agastian, Prem): the only record of BPCL's account and of payments to BPCL ---- */
 const SOA_KINDS = {opening: 'Opening balance', invoice: 'Invoice (load)', payment: 'Payment from ICICI', online: 'Online payments by customers', credit_note: 'Credit note', debit_note: 'Debit note', other: 'Other'};
 V.soa = async () => {
@@ -2376,12 +2413,12 @@ function accCards(soa, pic, r, now, way) {
   const ppOf = b => { const p = (r.phonepe || []).find(x => x.branch_id === b) || {}; return Number(p.entered || 0) + Number(p.counter || 0) + Number(p.boys || 0); };
   const brs = ['VJ', 'PC'], tc = brs.reduce((a, b) => a + cashOf(b), 0), tp = brs.reduce((a, b) => a + ppOf(b), 0);
   const r0 = v => rs(Math.round(v)), wy = (way || []).reduce((a, x) => a + Number(x.amount), 0), ol = pic ? Number(pic.office_left || 0) : 0;
-  const c2 = `<div class="acc"><h3>2 · PVBG account</h3><table class="pv"><colgroup><col style="width:31%"><col style="width:24%"><col style="width:21%"><col style="width:24%"></colgroup><thead><tr><th style="text-align:left">Area</th><th class="n">Cash in hand</th><th class="n">PhonePe ${now ? 'today' : 'that day'}</th><th class="n">Total</th></tr></thead><tbody>
+  const c2 = `<button class="acc" data-go="pvbg"><h3>2 · PVBG account ›</h3><table class="pv"><colgroup><col style="width:31%"><col style="width:24%"><col style="width:21%"><col style="width:24%"></colgroup><thead><tr><th style="text-align:left">Area</th><th class="n">Cash in hand</th><th class="n">PhonePe ${now ? 'today' : 'that day'}</th><th class="n">Total</th></tr></thead><tbody>
     ${brs.map(b => `<tr><td>${BR[b]}</td><td class="n">${r0(cashOf(b))}</td><td class="n">${r0(ppOf(b))}</td><td class="n"><b>${r0(cashOf(b) + ppOf(b))}</b></td></tr>`).join('')}
     ${wy ? `<tr><td>On the way</td><td class="n">${r0(wy)}</td><td class="n">–</td><td class="n"><b>${r0(wy)}</b></td></tr>` : ''}
     ${ol ? `<tr><td>Office (old)</td><td class="n">${r0(ol)}</td><td class="n">–</td><td class="n"><b>${r0(ol)}</b></td></tr>` : ''}
     <tr class="tot"><td><b>Total</b></td><td class="n"><b>${r0(tc + wy + ol)}</b></td><td class="n"><b>${r0(tp)}</b></td><td class="n"><b>${r0(tc + wy + ol + tp)}</b></td></tr></tbody></table>
-    <small style="margin-top:6px">Cash in hand includes cash still with Mouna, Suresh and the boys. PhonePe goes to ICICI the same day (counted in Prem's account).${wy ? ' On the way: cash sent, not yet received – on the carrier\'s name.' : ''}${ol ? ' Office (old): cash given to "office" before 7 Dec that is still to be sorted out.' : ''}</small></div>`;
+    <small style="margin-top:6px">Cash in hand includes cash still with Mouna, Suresh and the boys. PhonePe goes to ICICI the same day (counted in Prem's account).${wy ? ' On the way: cash sent, not yet received – on the carrier\'s name.' : ''}${ol ? ' Office (old): cash given to "office" before 7 Dec that is still to be sorted out.' : ''}</small></button>`;
   const pb = pic ? Number(pic.balance) : 0, [pl, pc] = premBal(pb);
   const c3 = `<button class="acc" data-go="prem"><h3>3 · Prem's account (ICICI) ›</h3>${pic ? `<span class="big ${pc}">${pl} ${rs(Math.abs(pb))}</span>
     <table style="margin-top:6px"><tbody>${Number(pic.opening_bal || 0) ? `<tr><td>Opening${pic.opening_day ? ' (' + dmy(pic.opening_day) + ')' : ''}</td><td class="n">${Number(pic.opening_bal) < 0 ? '−' : ''}${rs(Math.abs(pic.opening_bal))}</td></tr>` : ''}<tr><td>Into ICICI from godowns (PhonePe, deposits)</td><td class="n">${rs(pic.godown_bank)}</td></tr>
