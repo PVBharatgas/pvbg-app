@@ -896,9 +896,10 @@ V.prem = async () => {
     <span class="amt ${Number(x.amount) > 0 ? 'neg' : 'pos'}">${Number(x.amount) > 0 ? '+' : '−'}${rs(Math.abs(x.amount))}</span></li>`;
   return bar("Prem's account (ICICI) · సార్ ఖాతా", dayLabel(t), 'home') + `<div class="pad">${dayBox()}
     <div class="card"><div class="row"><h2 style="margin:0">${lbl}</h2><b class="${cls}" style="text-align:right;font-size:22px">${rs(Math.abs(bal))}</b></div>
-      <table style="margin-top:8px"><tbody><tr><td>Into ICICI from godowns (PhonePe, deposits)</td><td class="n">${rs(r.godown_bank)}</td></tr>
-      <tr><td>Cash to you · paid for you · your money in</td><td class="n">${Number(r.with_prem) < 0 ? '−' : ''}${rs(Math.abs(r.with_prem))}</td></tr>
+      <table style="margin-top:8px"><tbody>${Number(r.opening_bal || 0) ? `<tr><td>Opening${r.opening_day ? ' (' + dmy(r.opening_day) + ')' : ''}</td><td class="n">${Number(r.opening_bal) < 0 ? '−' : ''}${rs(Math.abs(r.opening_bal))}</td></tr>` : ''}<tr><td>Into ICICI from godowns (PhonePe, deposits)</td><td class="n">${rs(r.godown_bank)}</td></tr>
+      <tr><td>Cash to you · paid for you · your money in</td><td class="n">${Number(r.with_prem) - Number(r.opening_bal || 0) < 0 ? '−' : ''}${rs(Math.abs(Number(r.with_prem) - Number(r.opening_bal || 0)))}</td></tr>
       <tr><td>Paid to BPCL (SOA, Agastian)</td><td class="n">−${rs(r.bpcl_paid)}</td></tr></tbody></table>
+      ${isOwner() && !S.viewAs ? `<p class="note" style="margin-top:6px">Opening balance: ${(() => { const o = r.lines.find(x => x.type === 'opening' && !x.reverses && !rev.has(x.id)); return o ? premBal(Number(o.amount))[0] + ' ' + rs(Math.abs(o.amount)) + ' on ' + dmy(o.day) : 'see Settings › Opening'; })()} · <button class="mini ghost" data-go="opening">Change ›</button></p>` : ''}
       <p class="note">What PVBG sends to your ICICI, minus what you paid BPCL as per the SOA. Left over = Prem owes PVBG; paid more = PVBG owes Prem. Pay PVBG bills from ICICI in Payments so they count for PVBG. Tirupati is not here.</p>
       ${canSeePrem() && !S.viewAs ? `<div class="row"><button class="btn yel" data-act="prempay">➖ Paid for Sir</button><button class="btn" data-act="premfunds">➕ Money from Sir</button></div>` : ''}</div>
     ${sirPaid.length ? `<div class="card"><div class="row"><h2 style="margin:0">Paid by Sir for PVBG</h2><b class="pos" style="text-align:right">${rs(-sirPaid.reduce((a, x) => a + Number(x.amount), 0))}</b></div>
@@ -2383,8 +2384,8 @@ function accCards(soa, pic, r, now, way) {
     <small style="margin-top:6px">Cash in hand includes cash still with Mouna, Suresh and the boys. PhonePe goes to ICICI the same day (counted in Prem's account).${wy ? ' On the way: cash sent, not yet received – on the carrier\'s name.' : ''}${ol ? ' Office (old): cash given to "office" before 7 Dec that is still to be sorted out.' : ''}</small></div>`;
   const pb = pic ? Number(pic.balance) : 0, [pl, pc] = premBal(pb);
   const c3 = `<button class="acc" data-go="prem"><h3>3 · Prem's account (ICICI) ›</h3>${pic ? `<span class="big ${pc}">${pl} ${rs(Math.abs(pb))}</span>
-    <table style="margin-top:6px"><tbody><tr><td>Into ICICI from godowns (PhonePe, deposits)</td><td class="n">${rs(pic.godown_bank)}</td></tr>
-    <tr><td>Cash to you · paid for you · your money in</td><td class="n">${Number(pic.with_prem) < 0 ? '−' : ''}${rs(Math.abs(pic.with_prem))}</td></tr>
+    <table style="margin-top:6px"><tbody>${Number(pic.opening_bal || 0) ? `<tr><td>Opening${pic.opening_day ? ' (' + dmy(pic.opening_day) + ')' : ''}</td><td class="n">${Number(pic.opening_bal) < 0 ? '−' : ''}${rs(Math.abs(pic.opening_bal))}</td></tr>` : ''}<tr><td>Into ICICI from godowns (PhonePe, deposits)</td><td class="n">${rs(pic.godown_bank)}</td></tr>
+    <tr><td>Cash to you · paid for you · your money in</td><td class="n">${Number(pic.with_prem) - Number(pic.opening_bal || 0) < 0 ? '−' : ''}${rs(Math.abs(Number(pic.with_prem) - Number(pic.opening_bal || 0)))}</td></tr>
     <tr><td>Paid to BPCL (SOA)</td><td class="n">−${rs(pic.bpcl_paid)}</td></tr></tbody></table>` : '<small>Not available</small>'}</button>`;
   return c1 + c2 + c3;
 }
@@ -2453,14 +2454,21 @@ V.prices = () => {
       <label for="pr">Rate (₹)</label><input id="pr" type="number" inputmode="decimal"><label for="pf">From date</label><input id="pf" type="date" value="${today()}">
       <div id="err" class="err"></div><button class="btn" data-act="saveprice">Save price</button></div></div>`;
 };
-V.opening = () => `${bar('Opening balances', 'For the start date only', 'owner')}<div class="pad">
+V.opening = async () => { const ob = await rpc('opening_balances').catch(() => null);
+  // v45: what the openings are now; saving one again replaces it
+  const now = ob ? `<div class="card"><h2>Opening balances now</h2><ul class="list">
+    ${['VJ', 'PC'].map(b => { const c = (ob.cash || []).filter(x => x.branch_id === b); return `<li><div>${BR[b]} – cash in hand<small>${c.length ? c.map(x => 'as on ' + dmy(x.day)).join(', ') : 'not entered'}</small></div><b>${c.length ? rs(c.reduce((a, x) => a + Number(x.amount), 0)) : '–'}</b></li>`; }).join('')}
+    <li><div>Prem's account (ICICI)<small>${ob.prem ? 'as on ' + dmy(ob.prem.day) + ' · ' + premBal(Number(ob.prem.amount))[0] : 'not entered'}</small></div><b>${ob.prem ? rs(Math.abs(ob.prem.amount)) : '–'}</b></li>
+    <li><div>BPCL SOA<small>${ob.soa ? 'as on ' + dmy(ob.soa.day) + ' · ' + (Number(ob.soa.amount) >= 0 ? 'with BPCL (our money)' : 'we owe BPCL') : 'not entered'}</small></div><span style="text-align:right"><b>${ob.soa ? rs(Math.abs(ob.soa.amount)) : '–'}</b><br><button class="mini ghost" data-go="soa">Change in SOA ›</button></span></li></ul>
+    <p class="note">To change one, save it again below – the new one replaces the old (the old one stays in the records, crossed out). Changing a godown's opening cash changes its cash on every day after it. The SOA opening is changed in BPCL SOA: cancel the opening line, then enter it again.</p></div>` : '';
+  return `${bar('Opening balances', 'Check and change', 'owner')}<div class="pad">${now}
   <div class="card"><h2>Opening stock</h2><label for="ob">Godown</label><select id="ob"><option value="VJ">Vijayapuram</option><option value="PC">Pichatur</option></select>
     <label for="oi">Item</label><select id="oi">${S.ref.items.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>
     <div class="row"><div><label for="of">Full</label><input id="of" type="number" inputmode="numeric"></div><div><label for="oe">Empty</label><input id="oe" type="number" inputmode="numeric"></div><div><label for="od">Defective</label><input id="od" type="number" inputmode="numeric"></div></div>
     <label for="odate">As on date</label><input id="odate" type="date" value="${D()}" max="${today()}"><button class="btn" data-act="openstock">Save opening stock</button></div>
-  <div class="card"><h2>Opening cash / bank</h2><label for="cb">Where</label><select id="cb"><option value="VJ|cash">Vijayapuram cash in hand</option><option value="PC|cash">Pichatur cash in hand</option><option value="HO|cash">Main office cash</option>${(S.ref.banks || []).filter(x => x.active).map(x => `<option value="BANK|${x.id}">Bank – ${esc(x.name)}</option>`).join('')}<option value="PREM|">Sir's account (Prem owes BPCL: plus · BPCL owes Prem: minus)</option></select>
+  <div class="card"><h2>Opening cash / bank</h2><label for="cb">Where</label><select id="cb"><option value="VJ|cash">Vijayapuram cash in hand</option><option value="PC|cash">Pichatur cash in hand</option><option value="HO|cash">Main office cash</option>${(S.ref.banks || []).filter(x => x.active).map(x => `<option value="BANK|${x.id}">Bank – ${esc(x.name)}</option>`).join('')}<option value="PREM|">Prem's account (ICICI) – Prem owes PVBG: plus · PVBG owes Prem: minus</option></select>
     <label for="ca">Amount (₹)</label><p class="note" style="margin:0">For a bank overdraft in use, type the amount owed as minus, e.g. -250000. Add more bank accounts under Bank on your main screen.</p><input id="ca" type="number" inputmode="decimal"><label for="cdate">As on date</label><input id="cdate" type="date" value="${D()}" max="${today()}"><button class="btn" data-act="opencash">Save opening cash</button></div>
-  <div id="err" class="err pad"></div></div>`;
+  <div id="err" class="err pad"></div></div>`; };
 
 /* ---------- router ---------- */
 async function go(view, keepForm) {
@@ -3052,8 +3060,8 @@ document.addEventListener('click', async ev => {
     case 'opencash': { const [b, mode] = val('cb').split('|'), a = +val('ca');
       if (b === 'PREM') { if (!a) return fail('Enter the balance.'); return busy(t, async () => { await rpc('prem_opening', {p_amount: a, p_day: val('cdate')}); toast("Opening of Sir's account saved ✓"); go('opening'); }); }
       if (b === 'BANK') { if (!a) return fail('Enter the balance.'); return busy(t, async () => { await rpc('bank_opening', {p_bank: mode, p_amount: a, p_day: val('cdate')}); toast('Opening bank balance saved ✓'); go('opening'); }); }
-      if (!(a > 0)) return fail('Enter the amount.');
-      return busy(t, async () => { await rpc('add_cash', {p_branch: b, p_kind: 'opening', p_amount: a, p_mode: mode, p_day: val('cdate')}); toast('Opening cash saved ✓'); go('opening'); }); }
+      if (!(a >= 0) || val('ca') === '') return fail('Enter the amount.');
+      return busy(t, async () => { await rpc('set_cash_opening', {p_branch: b, p_amount: a, p_day: val('cdate')}); toast('Opening cash saved ✓ (replaces the old one)'); go('opening'); }); }
   }
 });
 async function staffOption(id, what) {
