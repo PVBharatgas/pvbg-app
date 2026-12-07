@@ -25,7 +25,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sa
 .card h2{font-size:16px;margin:0 0 8px}
 .te{display:block;font-size:13px;color:var(--mute);font-weight:400}html.ta .te{font-size:11.5px;letter-spacing:-.2px}html.ta .stk th,html.ta .stk td{padding-left:3px;padding-right:3px}html.ta .stk th .te{font-size:10.5px;white-space:normal;overflow-wrap:anywhere}html.ta .card h2{font-size:17px}html.ta .sb small{font-size:11px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acc{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.acc h3{margin:0 0 4px;font-size:15px;color:#5b6472;font-weight:700}.acc .big{font-size:22px;font-weight:800;display:block}.acc small{display:block;color:var(--mute);font-size:13px}.acc .wl{color:#b07d00;font-weight:700;margin-top:4px}.acc table{width:100%;font-size:14px}.acc table.pv{table-layout:fixed;font-size:13px}.acc table.pv td,.acc table.pv th{padding:6px 2px}.acc table.pv th{font-size:12px;color:#5b6472;font-weight:600}.acc td.n,.acc th.n{text-align:right}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.acc{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.acc h3{margin:0 0 4px;font-size:15px;color:#5b6472;font-weight:700}.acc .big{font-size:22px;font-weight:800;display:block}.acc small{display:block;color:var(--mute);font-size:13px}.acc .wl{color:#b07d00;font-weight:700;margin-top:4px}.acc table{width:100%;font-size:14px}table.attm{table-layout:fixed;font-size:13px}table.attm th{font-size:11px;white-space:normal;line-height:1.2}table.attm th:first-child,table.attm td:first-child{width:30%}table.attm td,table.attm th{padding:6px 2px}.acc table.pv{table-layout:fixed;font-size:13px}.acc table.pv td,.acc table.pv th{padding:6px 2px}.acc table.pv th{font-size:12px;color:#5b6472;font-weight:600}.acc td.n,.acc th.n{text-align:right}
 .kpi b{display:block;font-size:22px;white-space:nowrap}.kpi span{font-size:13px;color:var(--mute)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;font:inherit;font-weight:600;color:var(--ink);min-height:84px}
@@ -1851,7 +1851,7 @@ V.duty = async () => {
   const f = S.form, dd = f.dday || today(), di = await rpc('duty_info', {p_day: dd}), d = di.duty;
   if (f.dfor !== dd) { f.dfor = dd; f.dinc = d ? d.incharge : di.suggest; f.dboys = d ? d.boys.map(x => x.id) : di.boys.filter(x => x.present && x.id !== f.dinc).map(x => x.id); }
   f.dboys = (f.dboys || []).filter(id => id !== f.dinc);
-  const tag = x => [x.id === di.turn ? "week's turn" : '', dd === today() ? (x.present ? '✓ in' : 'not in yet') : ''].filter(Boolean).join(' · ');
+  const tag = x => [x.id === di.turn ? "week's turn" : '', x.away ? ABS[x.away] : dd === today() ? (x.present ? '✓ in' : 'not in yet') : ''].filter(Boolean).join(' · ');
   return bar('Delivery in-charge · ఇన్‌చార్జ్', 'Fixed by Govindraj / Agastian', isOwner() ? 'owner' : 'home') + `<div class="pad"><div class="card">
     <div class="chips">${[[today(), 'Today'], [tomorrow(), 'Tomorrow']].map(x => `<button class="chip ${dd === x[0] ? 'on' : ''}" data-set="dday" data-v="${x[0]}">${x[1]} · ${dmy(x[0])}</button>`).join('')}</div>
     <p class="note">${d ? `Now: <b>${esc(d.name)}</b>${d.boys.length ? ' with ' + d.boys.map(x => esc(x.name)).join(', ') : ''} (fixed by ${esc(d.set_name || '')} ${hm(d.set_at)})` : `Not fixed yet. This week's turn: <b>${esc(di.turn_name || '–')}</b>.`}</p>
@@ -2042,14 +2042,16 @@ const attBox = a => !a ? '' : `<div class="card att">${a.duty ? `<p class="note"
   ${!a.in ? '<button class="btn yel" data-att="in">📷 Check in · హాజరు</button>' : `<div class="row"><span>${attIn(a.in)}${a.out ? '<br>' + attOut(a.out) : ''}</span>${a.out ? '' : '<button class="mini" data-att="out">📷 Check out</button>'}</div>`}</div>`;
 
 V.attendance = async () => {
-  const t = D(), [rows, duty] = await Promise.all([get('attendance', `day=eq.${t}&order=at`), get('duty_permissions', `day=gte.${t}&cancelled_at=is.null&order=day`)]);
+  const t = D(), [rows, duty, absAll] = await Promise.all([get('attendance', `day=eq.${t}&order=at`), get('duty_permissions', `day=gte.${t}&cancelled_at=is.null&order=day`),
+    get('staff_absence', `day=gte.${t}&cancelled_at=is.null&order=day,marked_at`).catch(() => [])]);
+  const abs = absAll.filter(a => a.day === t), canMark = (isOwner() || isIncharge()) && !S.viewAs;
   S.attRows = rows; if (isOwner() && store.get('pvbg_purged') !== today()) fn('staff-admin', {action: 'purge_photos'}).then(() => store.set('pvbg_purged', today())).catch(() => {});
   const people = S.ref.names.filter(n => n.active && !n.is_owner).sort((a, b) => (a.work_branch || '').localeCompare(b.work_branch || '') * -1 || a.name.localeCompare(b.name));
   const by = (id, k) => rows.find(r => r.staff_id === id && r.kind === k);
-  const cnt = {in: 0, late: 0, wait: 0, none: 0}; people.forEach(p => { const i = by(p.id, 'in'); if (!i) cnt.none++; else { if (['ok', 'duty', 'approved'].includes(i.status)) cnt.in++; if (i.status === 'pending') cnt.wait++; if (i.late && i.status !== 'rejected') cnt.late++; } });
+  const cnt = {in: 0, late: 0, wait: 0, none: 0, away: 0}; people.forEach(p => { const i = by(p.id, 'in'), a = abs.find(x => x.staff_id === p.id); if (!i) { if (a && ABS_FULL.includes(a.kind)) cnt.away++; else cnt.none++; } else { if (['ok', 'duty', 'approved'].includes(i.status)) cnt.in++; if (i.status === 'pending') cnt.wait++; if (i.late && i.status !== 'rejected') cnt.late++; } });
   const row = p => { const i = by(p.id, 'in'), o = by(p.id, 'out'), d = duty.find(x => x.staff_id === p.id && x.day === t);
     return `<li><div><b>${esc(p.name)}</b> <span class="note">${BR[p.work_branch] || ''}</span><small>${attIn(i)}${o ? ' · ' + attOut(o) : ''}
-      ${d && !i ? `<br>On duty outside: ${esc(d.note)}` : ''}${i && i.reason ? `<br>${i.status === 'duty' ? 'Work' : 'Reason'}: ${esc(i.reason)}${i.status !== 'ok' && i.distance_m ? ' · ' + km(i.distance_m) + ' away' : ''}` : ''}
+      ${d && !i ? `<br>On duty outside: ${esc(d.note)}` : ''}${(a => a ? `<br><b class="${ABS_FULL.includes(a.kind) ? 'neg' : ''}">${ABS[a.kind]}</b>${a.reason ? ' – ' + esc(a.reason) : ''} · by ${esc(staffName(a.marked_by))}${i && ABS_FULL.includes(a.kind) ? ' (checked in after)' : ''}${canMark && (isOwner() || a.staff_id !== S.me.id) ? ` <button class="mini" data-abscx="${a.id}">Cancel</button>` : ''}` : '')(abs.find(x => x.staff_id === p.id))}${i && i.reason ? `<br>${i.status === 'duty' ? 'Work' : 'Reason'}: ${esc(i.reason)}${i.status !== 'ok' && i.distance_m ? ' · ' + km(i.distance_m) + ' away' : ''}` : ''}
       ${i && i.marked_by && i.marked_by !== p.id ? `<br>Checked in by ${esc(staffName(i.marked_by))}` : ''}
       ${o && o.warnings ? `<br><b class="neg">${[o.warnings.otp_left ? o.warnings.otp_left + ' OTP not done' : '', o.warnings.cash_with ? rs(o.warnings.cash_with) + ' cash not handed over' : '', o.warnings.cyl_with ? o.warnings.cyl_with + ' cylinders still with them' : ''].filter(Boolean).join(' · ')}</b>${o.reason ? ' – ' + esc(o.reason) : ''}` : ''}</small>
       ${isOwner() && (i || o) ? `<div class="ph" id="ph-${p.id}"></div>` : ''}</div>
@@ -2057,8 +2059,16 @@ V.attendance = async () => {
   const offices = S.ref.branches.filter(b => b.id === 'VJ' || b.id === 'PC');
   const others = people.filter(p => isOwner() || p.id !== S.me.id);
   return bar('Attendance · హాజరు', dayLabel(t), isOwner() ? 'owner' : 'home') + `<div class="pad">${dayBox()}
-    <div class="kpis"><div class="kpi"><span>Present</span><b>${cnt.in}</b></div><div class="kpi"><span>Late</span><b class="${cnt.late ? 'neg' : ''}">${cnt.late}</b></div><div class="kpi"><span>Waiting for OK</span><b>${cnt.wait}</b></div><div class="kpi"><span>Not checked in</span><b>${cnt.none}</b></div></div>
+    <div class="kpis"><div class="kpi"><span>Present</span><b>${cnt.in}</b></div><div class="kpi"><span>Late</span><b class="${cnt.late ? 'neg' : ''}">${cnt.late}</b></div><div class="kpi"><span>Waiting for OK</span><b>${cnt.wait}</b></div><div class="kpi"><span>Not checked in</span><b>${cnt.none}</b></div><div class="kpi"><span>Leave / absent</span><b>${cnt.away}</b></div></div>
     <div class="card"><ul class="list">${people.map(row).join('')}</ul></div>
+    ${canMark ? `<div class="card"><h2>Leave · absent · half day · permission</h2>
+      <label for="abp">Person</label><select id="abp">${people.filter(p => isOwner() || p.id !== S.me.id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+      <label for="abd">Day</label><input id="abd" type="date" value="${t}" min="${addDays(today(), -7)}" max="${addDays(today(), 30)}">
+      <div class="chips" style="margin-top:10px">${Object.keys(ABS).map(k => `<button class="chip ${(S.form.abk || 'leave') === k ? 'on' : ''}" data-set="abk" data-v="${k}">${ABS[k]}</button>`).join('')}</div>
+      <label for="abr">${(S.form.abk || 'leave') === 'leave' ? 'Reason for the leave' : (S.form.abk === 'permission' ? 'Reason and time (e.g. 10–11 am, bank)' : 'Note (optional)')}</label><input id="abr" maxlength="200" autocomplete="off" placeholder="${(S.form.abk || 'leave') === 'leave' ? 'e.g. sick, family function' : S.form.abk === 'half_day' ? 'e.g. afternoon, hospital' : ''}">
+      <div id="err" class="err"></div><button class="btn" data-act="markabs">Save</button>
+      ${absAll.filter(a => a.day > t).length ? `<p style="margin:12px 0 4px"><b>Coming up</b></p><ul class="list">${absAll.filter(a => a.day > t).map(a => `<li><div>${esc(staffName(a.staff_id))} · ${ABS[a.kind]}<small>${dmy(a.day)}${a.reason ? ' · ' + esc(a.reason) : ''} · by ${esc(staffName(a.marked_by))}</small></div>${isOwner() || a.staff_id !== S.me.id ? `<button class="mini" data-abscx="${a.id}">Cancel</button>` : ''}</li>`).join('')}</ul>` : ''}
+      <p class="note">Leave and absent are for the whole day (not possible after the person checked in). Half day and permission go with a check-in.</p></div>` : ''}
     <div class="card"><h2>On duty outside · బయట డ్యూటీ</h2><p class="note">Give permission when someone starts work at another place. They can then check in from there.</p>
       <ul class="list">${duty.map(d => `<li><div>${esc(staffName(d.staff_id))}<small>${dmy(d.day)} · ${esc(d.note)} · by ${esc(staffName(d.granted_by))}</small></div><button class="mini" data-dutycancel="${d.id}">Cancel</button></li>`).join('') || '<li class="note">No permissions.</li>'}</ul>
       <label for="dp">Person</label><select id="dp">${others.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
@@ -2074,18 +2084,23 @@ V.attendance = async () => {
       <p class="note">Stand inside the office and tap "Set location here". Staff must be within that distance to check in.</p></div>` : ''}
     <button class="btn ghost" data-go="attmonth">📅 Month summary</button></div>`;
 };
+const ABS = {leave: '🏖 Leave', absent_informed: 'Absent – informed', absent_uninformed: 'Absent – not informed', half_day: '½ Half day', permission: '⏱ Permission'};
+const ABS_FULL = ['leave', 'absent_informed', 'absent_uninformed'];
 const ATT_START = '2026-12-05';   // attendance is counted from this day (test until then)
 V.attmonth = async () => {
   const t = D(), first0 = t.slice(0, 8) + '01', first = first0 < ATT_START ? (ATT_START <= t.slice(0, 8) + '31' ? ATT_START : first0) : first0, last = addDays(addDays(first, 32).slice(0, 8) + '01', -1), upto = last < today() ? last : today();
-  const rows = await get('attendance', `day=gte.${first}&day=lte.${last}&order=day`);
+  const [rows, marks] = await Promise.all([get('attendance', `day=gte.${first}&day=lte.${last}&order=day`), get('staff_absence', `day=gte.${first}&day=lte.${last}&cancelled_at=is.null`).catch(() => [])]);
   const days = Math.max(0, Math.round((new Date(upto) - new Date(first)) / 864e5) + 1);
   const people = S.ref.names.filter(n => n.active && !n.is_owner);
   const sum = p => { const r = rows.filter(x => x.staff_id === p.id), ins = r.filter(x => x.kind === 'in'), outs = r.filter(x => x.kind === 'out');
     return {present: ins.filter(x => ['ok', 'duty', 'approved'].includes(x.status)).length, late: ins.filter(x => x.late && x.status !== 'rejected').length, duty: ins.filter(x => x.status === 'duty').length,
-      wait: ins.filter(x => x.status === 'pending').length, no: ins.filter(x => x.status === 'rejected').length, noout: ins.filter(x => !outs.some(o => o.day === x.day) && x.day < today()).length, absent: days - ins.length}; };
-  return bar('Month · ' + t.slice(0, 7), `${dmy(first)} to ${dmy(upto)} · ${days} days`, 'attendance') + `<div class="pad"><div class="card"><table><thead><tr><th>Name</th><th class="n">Present</th><th class="n">Late</th><th class="n">On duty</th><th class="n">Not in</th><th class="n">No out</th></tr></thead><tbody>
-    ${people.map(p => { const x = sum(p); return `<tr><td>${esc(p.name)}${x.wait ? `<small class="te">${x.wait} waiting</small>` : ''}${x.no ? `<small class="te">${x.no} not accepted</small>` : ''}</td><td class="n">${x.present}</td><td class="n ${x.late ? 'neg' : ''}">${x.late}</td><td class="n">${x.duty}</td><td class="n">${x.absent}</td><td class="n ${x.noout ? 'neg' : ''}">${x.noout}</td></tr>`; }).join('')}</tbody></table>
-    <p class="note">"Not in" counts every day of the month so far with no check-in, Sundays and holidays included. Attendance is counted from ${dmy(ATT_START)}.</p></div></div>`;
+      wait: ins.filter(x => x.status === 'pending').length, no: ins.filter(x => x.status === 'rejected').length, noout: ins.filter(x => !outs.some(o => o.day === x.day) && x.day < today()).length,
+      ...(() => { const m = marks.filter(a => a.staff_id === p.id && a.day <= upto), inDay = new Set(ins.filter(x => x.status !== 'rejected').map(x => x.day)), away = m.filter(a => ABS_FULL.includes(a.kind) && !inDay.has(a.day));
+        const c = k => m.filter(a => a.kind === k && (ABS_FULL.includes(k) ? !inDay.has(a.day) : true)).length;
+        return {leave: c('leave'), abs_i: c('absent_informed'), abs_u: c('absent_uninformed'), half: c('half_day'), perm: c('permission'), absent: days - inDay.size - away.length}; })()}; };
+  return bar('Month · ' + t.slice(0, 7), `${dmy(first)} to ${dmy(upto)} · ${days} days`, 'attendance') + `<div class="pad"><div class="card"><table class="attm"><thead><tr><th>Name</th><th class="n">Present</th><th class="n">Late</th><th class="n">Leave</th><th class="n">Absent (told)</th><th class="n">Absent (not told)</th><th class="n">No mark</th></tr></thead><tbody>
+    ${people.map(p => { const x = sum(p); return `<tr><td>${esc(p.name)}${x.wait ? `<small class="te">${x.wait} waiting</small>` : ''}${x.no ? `<small class="te">${x.no} not accepted</small>` : ''}${x.half ? `<small class="te">½ day: ${x.half}</small>` : ''}${x.perm ? `<small class="te">permission: ${x.perm}</small>` : ''}${x.duty ? `<small class="te">on duty outside: ${x.duty}</small>` : ''}${x.noout ? `<small class="te neg">no check-out: ${x.noout}</small>` : ''}</td><td class="n">${x.present}</td><td class="n ${x.late ? 'neg' : ''}">${x.late}</td><td class="n">${x.leave}</td><td class="n">${x.abs_i}</td><td class="n ${x.abs_u ? 'neg' : ''}">${x.abs_u}</td><td class="n">${x.absent}</td></tr>`; }).join('')}</tbody></table>
+    <p class="note">"No mark" counts every day of the month so far with no check-in and no leave or absent mark, Sundays and holidays included. Half days and permissions are under the name. Attendance is counted from ${dmy(ATT_START)}.</p></div></div>`;
 };
 
 /* ---- OTP rounds (main office, Govindraj, Agastian) ---- */
@@ -2335,10 +2350,12 @@ async function start() {
 
 /* ---------- actions ---------- */
 const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
-const fail = m => { const e = $('#err') || $('#loginerr'); if (e) e.textContent = m; else toast(m); };
+// the error shows next to the button that was tapped (a screen can have more than one form)
+const fail = m => { const c = S.lastTap && S.lastTap.isConnected && S.lastTap.closest('.card'), e = (c && c.querySelector('.err')) || $('#err') || $('#loginerr'); if (e) e.textContent = m; else toast(m); };
 async function busy(btn, work) { if (btn) { btn.disabled = true; } try { await work(); } catch (e) { fail(e.message); } finally { if (btn) btn.disabled = false; } }
 
 document.addEventListener('click', async ev => {
+  S.lastTap = ev.target.closest('button, [data-act], [data-go]') || S.lastTap;
   const t = ev.target.closest('button'); if (!t) return; touch();
   const d = t.dataset;
   if (d.go) { if (d.go === 'home') return isOwner() && !S.branch ? go('owner') : home(); if (d.go === 'owner') { S.branch = null; return go('owner'); } return go(d.go); }
@@ -2351,6 +2368,8 @@ document.addEventListener('click', async ev => {
     try { const imgs = []; for (const r of (S.attRows || []).filter(x => x.staff_id === d.photos && x.photo_path && !x.photo_deleted)) imgs.push(`<img src="${await photoURL(r.photo_path)}" alt="${r.kind}" title="${r.kind === 'in' ? 'Check in' : 'Check out'} ${hm(r.at)}">`); box.innerHTML = imgs.join('') || '<span class="note">No photos (deleted after 60 days).</span>'; } catch (e) { box.textContent = e.message; } return; }
   if (d.soacx) { const why = await ask('Cancel this SOA line?', {note: 'Write why. It stays in the list as cancelled.', ph: 'Reason', ok: 'Cancel line'}); if (why === null) return; if (!why.trim()) return fail('Write why it is cancelled.');
     return busy(t, async () => { await rpc('cancel_soa_line', {p_id: d.soacx, p_reason: why}); toast('Cancelled'); rerender(); }); }
+  if (d.abscx) { if ((await ask('Cancel this leave / absence mark?', {note: 'It is removed from the attendance.', ok: 'Cancel it', optional: true})) === null) return;
+    return busy(t, async () => { await rpc('cancel_absence', {p_id: d.abscx}); toast('Cancelled'); rerender(); }); }
   if (d.dutycancel) return busy(t, async () => { await rpc('cancel_duty', {p_id: d.dutycancel}); toast('Cancelled'); rerender(); });
   if (d.cancelround) { if ((await ask('Cancel this round?', {note: 'The OTPs in it are taken off. This is recorded.', ok: 'Cancel round', ph: 'Reason (optional)', optional: true})) === null) return;
     return busy(t, async () => { await rpc('cancel_otp_round', {p_round: d.cancelround}); toast('Round cancelled'); rerender(); }); }
@@ -2797,6 +2816,10 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => { await rpc('add_bank_account', {p_name: val('bn')}); await loadRef(); toast('Bank account added ✓'); go('banks'); }); }
     case 'saveround': { const items = [...document.querySelectorAll('.oq')].filter(i => +i.value > 0).map(i => ({staff: i.dataset.s, qty: +i.value})); if (!items.length) return fail('Type at least one number.');
       return busy(t, async () => { await rpc('assign_otps', {p_items: items}); toast('Round saved ✓'); go('assignotp'); }); }
+    case 'markabs': { const kind = S.form.abk || 'leave', why = val('abr');
+      if (!val('abp')) return fail('Choose the person.'); if (!val('abd')) return fail('Choose the day.');
+      if (['leave', 'permission'].includes(kind) && !why) return fail(kind === 'leave' ? 'Write the reason for the leave.' : 'Write the reason and the time.');
+      return busy(t, async () => { await rpc('mark_absence', clean({p_staff: val('abp'), p_day: val('abd'), p_kind: kind, p_reason: why || undefined})); toast(staffName(val('abp')) + ': ' + ABS[kind].replace(/^\S+ /, '') + ' ✓'); S.form = {abk: kind}; rerender(); }); }
     case 'grantduty': { if (!val('dn')) return fail('Write the work or place.');
       return busy(t, async () => { await rpc('grant_duty', {p_staff: val('dp'), p_note: val('dn'), p_day: val('dd')}); toast('Permission given ✓'); go('attendance', true); }); }
     case 'addstaff': { if (!val('an')) return fail('Write the name.'); const br = val('ab').split('+');
