@@ -343,6 +343,12 @@ function sentCard(list, b) {
       ${canFix && !t.unloaded_at ? `<span style="display:flex;flex-direction:column;gap:6px"><button class="mini" data-set="edtr" data-v="${t.id}">✎ Correct</button><button class="mini ghost" data-trcx="${t.id}">Cancel</button></span>` : ''}</li>`).join('')}</ul>${form}
     <p class="note">Wrong number, or full instead of empty? Correct it here before Day End. After Day End only Prem can change it, with the reason.</p></div>`;
 }
+// v44 · Prem: transfers received in the last 7 days – Cancel when they were wrong (the godowns get their cylinders back; the staff send again)
+function rcvdCard(list) {
+  if (!list.length) return '';
+  return `<div class="card"><h2>Received transfers – last 7 days</h2><ul class="list">${list.map(t => `<li><div><b>${t.received_qty || t.qty} ${t.state} · ${esc(itemName(t.item_id))}</b> ${BR[t.from_branch]} → ${BR[t.to_branch]}<small>sent ${dmy(t.day)} ${hm(t.sent_at)} by ${esc(staffName(t.sent_by))}${carriedBy(t)}<br>received ${hm(t.received_at)} by ${esc(staffName(t.received_by))}</small></div><button class="mini ghost" data-trundo="${t.id}">Cancel (Prem)</button></li>`).join('')}</ul>
+    <p class="note">Wrong cylinders or number received by mistake? Cancel it here with the reason – both godowns get their stock back as it was – and ask the staff to send it again correctly.</p></div>`;
+}
 // godown homes: cylinders coming in (with whom, unloaded or not) and cylinders brought back to this godown
 function comingCard(d, b) {
   const tr = (d.transit || []), back = (d.back || []);
@@ -1636,6 +1642,8 @@ const carriedBy = t => { const c = (t.carriers || []).length ? t.carriers : t.ca
 V.stock = async () => {
   const f = S.form, b = S.branch, [transit, cust, back, sentOut] = await Promise.all([get('v_in_transit', 'to_branch=eq.' + b + '&order=sent_at'), rpc('cyl_custody', {p_branch: b}).catch(() => null),
     get('v_in_transit', `from_branch=eq.${b}&unloaded_branch=eq.${b}&order=sent_at`).catch(() => []), get('v_in_transit', `from_branch=eq.${b}&order=sent_at`).catch(() => [])]);
+  // v44: Prem can cancel a transfer that was received by mistake (the staff then send it again correctly)
+  const since = addDays(today(), -7), rcvd = isOwner() && !S.viewAs ? [].concat(...await Promise.all(['from_branch', 'to_branch'].map(k => get('transfers', `${k}=eq.${b}&status=eq.received&received_day=gte.${since}&order=received_at.desc`).catch(() => [])))) : [];
   // BPCL load and plant returns: only at Vijayapuram, by the in-charge (Govind) or the owner – nobody else, so nobody assumes the other did it
   const plant = b === 'VJ' && (isIncharge() || isOwner()), other = S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b);
   const others = S.ref.staff.filter(s => s.active && s.id !== S.me.id && !s.roles.includes('owner') && !s.roles.includes('delivery') && (s.branches || []).includes(b));
@@ -1652,7 +1660,7 @@ V.stock = async () => {
   if (!dests.some(x => x.id === f.to)) f.to = (dests[0] || {}).id;
   const itemSel = list => `<label for="it">Item · సిలిండర్</label><select id="it">${list.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>`;
   return bar('Stock · స్టాక్', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}
-    ${comingCard({transit, back}, b)}${sentCard(sentOut.filter(t => t.unloaded_branch !== b), b)}
+    ${comingCard({transit, back}, b)}${sentCard(sentOut.filter(t => t.unloaded_branch !== b), b)}${rcvdCard(rcvd)}
     ${godownCylCard(cust, b)}
     <div class="card"><div class="chips">${acts.map(a => `<button class="chip ${f.act === a[0] ? 'on' : ''}" data-set="act" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>
     ${f.act === 'load' ? `<label for="inv">BPCL invoice no.</label><input id="inv" autocomplete="off"><label for="invd">Invoice date</label><input id="invd" type="date" value="${D()}" max="${today()}">${itemSel(cylAll)}
@@ -2631,6 +2639,8 @@ document.addEventListener('click', async ev => {
     let why = null; if (q < sent) { why = await ask(`Why only ${q} of ${sent}?`, {note: 'The rest go on the people who carried them.', ph: 'What happened'}); if (why === null) return; }
     return busy(null, async () => { await rpc('unload_transfer', clean({p_transfer: d.unload, p_back: back, p_qty: q, p_note: why || undefined}));
       toast(`Unloaded at ${where} ✓ – ${where} staff count and accept`); rerender(); }); }
+  if (d.trundo) { const why = await ask('Cancel this received transfer?', {note: 'Both godowns get their cylinders back as before. The staff then send it again correctly. Write why.', ph: 'Reason', ok: 'Cancel transfer'}); if (why === null) return;
+    return busy(t, async () => { await rpc('undo_received_transfer', {p_transfer: d.trundo, p_reason: why}); toast('Cancelled – both godowns as before'); rerender(); }); }
   if (d.trcx) { const why = await ask('Cancel this transfer?', {note: 'The cylinders come back into this godown\'s stock. Write why.', ph: 'Reason', ok: 'Cancel transfer'}); if (why === null) return;
     return busy(t, async () => { await rpc('cancel_transfer', {p_transfer: d.trcx, p_reason: why}); toast('Cancelled – back in the stock'); rerender(); }); }
   if (d.unundo) { if (!(await confirmBox('Undo "Unloaded"?', 'Only if you tapped it by mistake. The cylinders are still in the auto, on your name.', 'Undo'))) return;
