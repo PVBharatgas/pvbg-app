@@ -1,5 +1,5 @@
 // PVBG app shell cache. Data (Supabase) is never cached.
-const CACHE = 'pvbg-v48b';
+const CACHE = 'pvbg-v49';
 const SHELL = ['./', 'index.html', 'manifest.json', 'pv-192.png', 'pv-512.png', 'logo-pv.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
