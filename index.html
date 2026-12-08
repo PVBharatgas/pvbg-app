@@ -2193,7 +2193,8 @@ V.tripview = async () => {
 /* ---- Attendance ---- */
 const km = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : m + ' m';
 const ST_IN = {ok: ['In', 'st-ok'], duty: ['On duty', 'st-ok'], pending: ['Waiting for OK', 'st-warn'], approved: ['In (approved)', 'st-ok'], rejected: ['Not accepted', 'st-bad']};
-const attIn = a => !a ? '<span class="st-none">Not checked in</span>' : `<span class="${a.late ? 'st-bad' : (ST_IN[a.status] || [])[1]}">${(ST_IN[a.status] || [a.status])[0]} ${hm(a.at)}${a.late ? ' · late' : ''}</span>`;
+const attIn = a => !a ? '<span class="st-none">Not checked in</span>' : a.status === 'rejected' && /^Left after check-in/.test(a.decision_note || '') ? `<span class="st-bad">Checked in ${hm(a.at)} – left</span>`
+  : `<span class="${a.late ? 'st-bad' : (ST_IN[a.status] || [])[1]}">${(ST_IN[a.status] || [a.status])[0]} ${hm(a.at)}${a.late ? ' · late' : ''}</span>`;
 const attOut = a => !a ? '' : `<span class="${a.warnings ? 'st-bad' : a.inside ? 'st-ok' : 'st-warn'}">Out ${hm(a.at)}${a.inside ? '' : ' · outside office'}</span>`;
 function shrinkPhoto(file, max = 640) {   // → small JPEG, longest side 640 px (slips and registers: larger, to stay readable)
   return new Promise((ok, bad) => { const img = new Image();
@@ -2279,10 +2280,10 @@ V.attendance = async () => {
   S.attRows = rows; if (isOwner() && store.get('pvbg_purged') !== today()) fn('staff-admin', {action: 'purge_photos'}).then(() => store.set('pvbg_purged', today())).catch(() => {});
   const people = S.ref.names.filter(n => n.active && !n.is_owner).sort((a, b) => (a.work_branch || '').localeCompare(b.work_branch || '') * -1 || a.name.localeCompare(b.name));
   const by = (id, k) => rows.find(r => r.staff_id === id && r.kind === k);
-  const cnt = {in: 0, late: 0, wait: 0, none: 0, away: 0}; people.forEach(p => { const i = by(p.id, 'in'), a = abs.find(x => x.staff_id === p.id); if (!i) { if (a && ABS_FULL.includes(a.kind)) cnt.away++; else cnt.none++; } else { if (['ok', 'duty', 'approved'].includes(i.status)) cnt.in++; if (i.status === 'pending') cnt.wait++; if (i.late && i.status !== 'rejected') cnt.late++; } });
+  const cnt = {in: 0, late: 0, wait: 0, none: 0, away: 0}; people.forEach(p => { const i = by(p.id, 'in'), a = abs.find(x => x.staff_id === p.id); if (!i || (i.status === 'rejected' && a && ABS_FULL.includes(a.kind))) { if (a && ABS_FULL.includes(a.kind)) cnt.away++; else cnt.none++; } else { if (['ok', 'duty', 'approved'].includes(i.status)) cnt.in++; if (i.status === 'pending') cnt.wait++; if (i.late && i.status !== 'rejected') cnt.late++; } });
   const row = p => { const i = by(p.id, 'in'), o = by(p.id, 'out'), d = duty.find(x => x.staff_id === p.id && x.day === t);
     return `<li><div><b>${esc(p.name)}</b> <span class="note">${BR[p.work_branch] || ''}</span><small>${attIn(i)}${o ? ' · ' + attOut(o) : ''}
-      ${d && !i ? `<br>On duty outside: ${esc(d.note)}` : ''}${(a => a ? `<br><b class="${ABS_FULL.includes(a.kind) ? 'neg' : ''}">${ABS[a.kind]}</b>${a.reason ? ' – ' + esc(a.reason) : ''} · by ${esc(staffName(a.marked_by))}${i && ABS_FULL.includes(a.kind) ? ' (checked in after)' : ''}${canMark && (isOwner() || a.staff_id !== S.me.id) ? ` <button class="mini" data-abscx="${a.id}">Cancel</button>` : ''}` : '')(abs.find(x => x.staff_id === p.id))}${i && i.reason ? `<br>${i.status === 'duty' ? 'Work' : 'Reason'}: ${esc(i.reason)}${i.status !== 'ok' && i.distance_m ? ' · ' + km(i.distance_m) + ' away' : ''}` : ''}
+      ${d && !i ? `<br>On duty outside: ${esc(d.note)}` : ''}${(a => a ? `<br><b class="${ABS_FULL.includes(a.kind) ? 'neg' : ''}">${ABS[a.kind]}</b>${a.reason ? ' – ' + esc(a.reason) : ''} · by ${esc(staffName(a.marked_by))}${i && i.status !== 'rejected' && ABS_FULL.includes(a.kind) ? ' (checked in after)' : ''}${canMark && (isOwner() || a.staff_id !== S.me.id) ? ` <button class="mini" data-abscx="${a.id}">Cancel</button>` : ''}` : '')(abs.find(x => x.staff_id === p.id))}${i && i.reason ? `<br>${i.status === 'duty' ? 'Work' : 'Reason'}: ${esc(i.reason)}${i.status !== 'ok' && i.distance_m ? ' · ' + km(i.distance_m) + ' away' : ''}` : ''}
       ${i && i.marked_by && i.marked_by !== p.id ? `<br>Checked in by ${esc(staffName(i.marked_by))}` : ''}
       ${o && o.warnings ? `<br><b class="neg">${[o.warnings.otp_left ? o.warnings.otp_left + ' OTP not done' : '', o.warnings.cash_with ? rs(o.warnings.cash_with) + ' cash not handed over' : '', o.warnings.cyl_with ? o.warnings.cyl_with + ' cylinders still with them' : ''].filter(Boolean).join(' · ')}</b>${o.reason ? ' – ' + esc(o.reason) : ''}` : ''}</small>
       ${isOwner() && (i || o) ? `<div class="ph" id="ph-${p.id}"></div>` : ''}</div>
@@ -2317,6 +2318,7 @@ V.attendance = async () => {
 };
 const ABS = {leave: '🏖 Leave', absent_informed: 'Absent – informed', absent_uninformed: 'Absent – not informed', half_day: '½ Half day', permission: '⏱ Permission'};
 const ABS_FULL = ['leave', 'absent_informed', 'absent_uninformed'];
+const absLbl = k => (ABS[k] || k).replace(/^(🏖|½|⏱) /, '');
 const ATT_START = '2026-12-05';   // attendance is counted from this day (test until then)
 V.attmonth = async () => {
   const t = D(), first0 = t.slice(0, 8) + '01', first = first0 < ATT_START ? (ATT_START <= t.slice(0, 8) + '31' ? ATT_START : first0) : first0, last = addDays(addDays(first, 32).slice(0, 8) + '01', -1), upto = last < today() ? last : today();
@@ -3098,7 +3100,14 @@ document.addEventListener('click', async ev => {
     case 'markabs': { const kind = S.form.abk || 'leave', why = val('abr');
       if (!val('abp')) return fail('Choose the person.'); if (!val('abd')) return fail('Choose the day.');
       if (['leave', 'permission'].includes(kind) && !why) return fail(kind === 'leave' ? 'Write the reason for the leave.' : 'Write the reason and the time.');
-      return busy(t, async () => { await rpc('mark_absence', clean({p_staff: val('abp'), p_day: val('abd'), p_kind: kind, p_reason: why || undefined})); toast(staffName(val('abp')) + ': ' + ABS[kind].replace(/^\S+ /, '') + ' ✓'); S.form = {abk: kind}; rerender(); }); }
+      return busy(t, async () => { const args = clean({p_staff: val('abp'), p_day: val('abd'), p_kind: kind, p_reason: why || undefined});
+        try { await rpc('mark_absence', args); }
+        catch (e) { // v48 · checked in, then left: cancel the check-in and mark the day
+          if (!ABS_FULL.includes(kind) || !/checked in on/.test(e.message || '')) throw e;
+          const nm = staffName(val('abp'));
+          if (!(await confirmBox(`${nm} checked in that day. Did he leave after checking in?`, `His check-in will be cancelled (kept as "left after check-in") and the day counted as ${absLbl(kind)}. Cancelling this later makes the check-in count again.`, 'Yes – he left'))) return;
+          await rpc('mark_absence_left', args); }
+        toast(staffName(val('abp')) + ': ' + absLbl(kind) + ' ✓'); S.form = {abk: kind}; rerender(); }); }
     case 'grantduty': { if (!val('dn')) return fail('Write the work or place.');
       return busy(t, async () => { await rpc('grant_duty', {p_staff: val('dp'), p_note: val('dn'), p_day: val('dd')}); toast('Permission given ✓'); go('attendance', true); }); }
     case 'addstaff': { if (!val('an')) return fail('Write the name.'); const br = val('ab').split('+');
