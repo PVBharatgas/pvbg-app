@@ -856,14 +856,17 @@ const SM_PLUS = ['cylinder', 'price', 'advance', 'shortage', 'absent'], SM_MINUS
 const smLines = (lines, owner) => `<ul class="list">${lines.map(x => `<li class="${x.cancelled ? 'cxl' : ''}"><div>${esc(x.note || SM_KIND[x.kind])}<small>${dmy(x.day)}${x.branch ? ' · ' + esc(x.branch) : ''}${x.cancelled ? ' · removed' + (owner && x.cancel_reason ? ': ' + esc(x.cancel_reason) : '') : ''}</small></div>
   <span class="amt ${SM_MINUS.includes(x.kind) ? 'pos' : ''}">${SM_MINUS.includes(x.kind) ? '−' : x.kind === 'gift' ? '' : '+'}${rs(x.amount)}</span>${owner && !x.cancelled && !['cylinder', 'price'].includes(x.kind) ? `<button class="mini ghost" data-smx="${x.id}" aria-label="Remove">✕</button>` : ''}</li>`).join('') || '<li class="note">Nothing yet.</li>'}</ul>`;
 const smHead = m => `<div class="kpis"><div class="kpi"><span>To adjust in salary · జీతంలో సర్దుబాటు</span><b>${rs(m.owes)}</b></div>${Number(m.gifts) ? `<div class="kpi"><span>Help given · సహాయం</span><b>${rs(m.gifts)}</b></div>` : ''}</div>`;
+// Prem 5:33 pm: every staff member has it in the PVBG app – on top when there is something, otherwise a small button at the bottom
 async function myMoneyCard() {
-  if (isOwner()) return '';
-  const m = await rpc('my_staff_money', {}).catch(() => null); if (!m) return '';
-  return `<div class="card"><div class="row"><h2 style="margin:0">💰 Salary & advances · జీతం & అడ్వాన్స్</h2><b style="text-align:right">${rs(m.owes)}</b></div><p class="note">Only you and Prem see this.</p><button class="btn ghost" data-go="mymoney">See details</button></div>`;
+  if (isOwner()) return {top: '', bottom: ''};
+  const m = await rpc('my_staff_money', {}).catch(() => null);
+  if (!m) return {top: '', bottom: `<div class="pad" style="padding-top:0"><button class="btn ghost" data-go="mymoney">💰 Salary & advances · జీతం & అడ్వాన్స్</button></div>`};
+  return {top: `<div class="card"><div class="row"><h2 style="margin:0">💰 Salary & advances · జీతం & అడ్వాన్స్</h2><b style="text-align:right">${rs(m.owes)}</b></div><p class="note">Only you and Prem see this.</p><button class="btn ghost" data-go="mymoney">See details</button></div>`, bottom: ''};
 }
 V.mymoney = async () => {
   const m = await rpc('my_staff_money', {}).catch(() => null);
-  return bar('Salary & advances', 'జీతం & అడ్వాన్స్', homeView()) + `<div class="pad">${m ? smHead(m) + `<div class="card"><p class="note" style="margin-top:0">Only you and Prem see this page.</p>${smLines(m.lines, false)}</div>` : '<p class="note">Nothing yet.</p>'}</div>`;
+  return bar('Salary & advances', 'జీతం & అడ్వాన్స్', homeView()) + `<div class="pad">${m ? smHead(m) + `<div class="card"><p class="note" style="margin-top:0">Only you and Prem see this page.</p>${smLines(m.lines, false)}</div>`
+    : '<div class="card"><p class="note" style="margin:0">Nothing yet. · ఇంకా ఏమీ లేదు.<br>Advances, help and anything taken on salary will show here. Only you and Prem see this page.</p></div>'}</div>`;
 };
 V.salary = async () => {
   const f = S.form;
@@ -3619,8 +3622,11 @@ function cashCarryCard(list, sent) {
 }
 ['home', 'counter', 'keeper', 'checker', 'commercial', 'mydeliveries', 'myotp'].forEach(k => { const orig = V[k]; if (!orig) return;
   V[k] = async (...a) => { const [h, cc, sent, ln, pm, mm] = await Promise.all([orig(...a), rpc('my_cash_carry').catch(() => []), S.me && S.me.holds_cash && k !== 'home' && !S.viewAs ? get('cash_transfers', `status=eq.sent&sent_by=eq.${S.me.id}&order=sent_at`).catch(() => []) : [],
-      S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard(), S.viewAs ? '' : myMoneyCard()]);
-    const add = pm + loanHomeCard(ln) + cashCarryCard(S.viewAs ? [] : cc || [], sent || []) + mm; return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; });
+      S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard(), S.viewAs ? {top: '', bottom: ''} : myMoneyCard()]);
+    const add = pm + loanHomeCard(ln) + cashCarryCard(S.viewAs ? [] : cc || [], sent || []) + mm.top;
+    let out = add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h;
+    if (mm.bottom && typeof out === 'string') out = out.includes('<div class="bpad">') ? out.replace('<div class="bpad">', mm.bottom + '<div class="bpad">') : out + mm.bottom;
+    return out; }; });
 { const o = V.owner; if (o) V.owner = async (...a) => { const [h, ln, pm] = await Promise.all([o(...a), S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard()]);
     const add = pm + loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
 // Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
