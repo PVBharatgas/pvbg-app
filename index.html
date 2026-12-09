@@ -2626,15 +2626,24 @@ async function go(view, keepForm) {
   if (!keepForm) S.form = {};
   S.view = view; touch();
   const app = $('#app');
+  await maintCheck();
   try {
     const out = V[view](); const html = out && out.then ? (app.innerHTML = bar('Loading…', '', null) + '<div class="pad note">Please wait…</div>', await out) : out;
-    if (S.view === view) { app.innerHTML = html; window.scrollTo(0, 0); afterRender(view); }
+    if (S.view === view) { app.innerHTML = html; window.scrollTo(0, 0); afterRender(view); maintShow(); }
   } catch (e) {
     if (S.view !== view) return;
     if (/log in/i.test(e.message)) { session = null; store.del('pvbg_session'); return start(); }
     app.innerHTML = bar('Problem', '', isOwner() ? 'owner' : 'home') + `<div class="pad"><div class="card"><p class="err">${esc(e.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`;
   }
 }
+/* v51m · "under maintenance": a notice on every screen; the database refuses entries meanwhile (Prem 9 Dec 5:11 pm) */
+async function maintCheck() { if (!session || (S.maintAt && Date.now() - S.maintAt < 30000)) return;
+  S.maintAt = Date.now(); try { const r = await get('app_status', 'select=maintenance&id=eq.1'); S.maint = !!(r[0] && r[0].maintenance); } catch (e) {} }
+function maintShow() { const app = $('#app'); if (!app || app.querySelector('.maint')) return;
+  if (S.maint) app.insertAdjacentHTML('afterbegin', isOwner() ? '<div class="maint" style="background:#fff3cd;color:#7a5600;padding:8px 14px;font-weight:700;text-align:center">🛠 Maintenance is ON – staff cannot make entries now</div>'
+    : '<div class="maint" style="background:#c62828;color:#fff;padding:12px 14px;text-align:center;line-height:1.4"><b style="font-size:17px">🛠 Under maintenance · యాప్ అప్‌డేట్ అవుతోంది</b><br>Please do not enter anything now. Write it in your notebook and enter it after the update.<br>ఇప్పుడు ఏమీ ఎంటర్ చేయకండి – నోట్‌బుక్‌లో రాసుకుని, అప్‌డేట్ తర్వాత ఎంటర్ చేయండి.</div>');
+  else app.querySelectorAll('.maint').forEach(x => x.remove()); }
+setInterval(() => { S.maintAt = 0; maintCheck().then(() => { const app = $('#app'); if (app) { app.querySelectorAll('.maint').forEach(x => x.remove()); maintShow(); } }); }, 60000);
 function keepInputs() { S.form.keep = S.form.keep || {}; document.querySelectorAll('#app input[id], #app select[id]:not([data-sel])').forEach(e => { S.form.keep[e.id] = e.value; }); }
 function rerender() { const y = window.scrollY; go(S.view, true).then(() => window.scrollTo(0, y)); }
 function afterRender(view) {
