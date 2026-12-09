@@ -593,7 +593,7 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg'].includes(id) || (id === 'close' && !d.later);
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg', 'loans', 'loanparty'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const okG = x => x && ok(x.go.startsWith('act:') ? 'stock' : x.go) ? x : null, liveTrips = trips.filter(t => ['open', 'handed'].includes(t.status));
   const homeSecs = stepSec('My day', 'నా రోజు – step by step', 'blue', [
@@ -1143,7 +1143,91 @@ V.expreport = async () => {
 
 /* ---- Stock report: register per product, loads, on the way, day by day ---- */
 const MK = {opening: 'Opening stock entered', bpcl_load: 'Load from plant', transfer_in: 'Received from godown', sale: 'Sold', transfer_out: 'Sent to godown',
-  empties_from_customer: 'Empties from customers', empties_to_plant: 'Empties to plant', found_defective: 'Found defective', defective_to_plant: 'Defective to plant', adjust: 'Adjustment'};
+  empties_from_customer: 'Empties from customers', empties_to_plant: 'Empties to plant', found_defective: 'Found defective', defective_to_plant: 'Defective to plant', adjust: 'Adjustment',
+  borrow_in: 'Borrowed in (not ours)', borrow_back: 'Borrowed – given back', lend_out: 'Lent out', lend_back: 'Lent – came back'};
+
+const loanStockCard = (info, b) => { if (!info) return '<div class="card"><button class="btn ghost" data-go="loans">🔁 Borrowed / lent cylinders ›</button></div>';
+  const here = (info.open || []).filter(o => o.branch_id === b), w = (info.waiting || []).filter(x => x.branch_id === b).length;
+  const bor = here.filter(o => o.kind === 'borrow_in').reduce((a, o) => a + o.left, 0), len = here.filter(o => o.kind === 'lend_out').reduce((a, o) => a + o.left, 0);
+  return `<div class="card">${bor || len || w ? `<p style="margin:0 0 8px">${bor ? `Stock includes <b>${bor} borrowed (not ours)</b>. ` : ''}${len ? `<b>${len} of ours</b> are lent out. ` : ''}${w ? `<b>${w}</b> waiting to be counted.` : ''}</p>` : ''}
+    <button class="btn ghost" data-go="loans">🔁 Borrowed / lent cylinders · అప్పు సిలిండర్లు ›</button></div>`; };
+/* ---- v50 · Borrowed / lent cylinders (inspections): who gave / who took, a second person counts, a statement per person ---- */
+const LK = {borrow_in: ['📥 Borrowed in', 'బయటి నుంచి తెచ్చినవి', 'Who brought them', 'Who gave them (person / shop)'],
+  borrow_back: ['📤 Given back', 'తిరిగి ఇచ్చినవి', 'Who took them back', 'Given back to'],
+  lend_out: ['📤 Lent out', 'అప్పుగా ఇచ్చినవి', 'Staff responsible', 'Given to (person / shop)'],
+  lend_back: ['📥 Came back', 'తిరిగి వచ్చినవి', 'Who brought them back', 'Came back from']};
+const lqty = l => `${l.qty} ${l.state} · ${esc(itemName(l.item_id))}`;
+const loanLine = l => ({borrow_in: `from ${esc(l.party)} · brought by ${esc(l.staff)}`, borrow_back: `to ${esc(l.party)} · taken by ${esc(l.staff)}`,
+  lend_out: `to ${esc(l.party)} · ${esc(l.staff)} responsible`, lend_back: `from ${esc(l.party)} · brought by ${esc(l.staff)}`})[l.kind];
+function loanHomeCard(j) {
+  if (!j || S.viewAs) return '';
+  const conf = j.confirm || [], mine = j.mine || [], mw = (j.my_waiting || []).filter(w => !conf.some(c => c.id === w.id));
+  const c1 = conf.length ? `<div class="card" style="border-color:#e6b800"><h2>🔁 Count and confirm · లెక్కించి నిర్ధారించండి</h2><ul class="list">${conf.map(l => `<li style="display:block">
+      <b>${LK[l.kind][0]} · ${lqty(l)}</b><small style="display:block">${BR[l.branch_id]} · ${loanLine(l)} · entered by ${esc(l.by)} ${hm(l.created_at)}${l.day !== today() ? ' ' + dmy(l.day) : ''}${l.remarks ? '<br>' + esc(l.remarks) : ''}</small>
+      <div class="row" style="gap:8px;align-items:center;margin-top:6px"><input id="lq_${l.id}" type="number" inputmode="numeric" value="${l.qty}" style="width:90px" aria-label="Counted"><input id="ln_${l.id}" placeholder="Note (if the count is different)" style="flex:1"></div>
+      <button class="mini" data-lconf="${l.id}" style="margin-top:6px">Counted ✓ · లెక్కించాను</button></li>`).join('')}</ul>
+      <p class="note">Count the cylinders yourself. Only after you confirm, they go into the stock with your number.</p></div>` : '';
+  const c2 = mine.length || mw.length ? `<div class="card"><h2>🔁 Cylinders on your name · మీ పేరు మీద</h2><ul class="list">${mine.map(o => `<li><div><b>${o.left} ${o.state} · ${esc(itemName(o.item_id))}</b>
+      <small>${o.kind === 'lend_out' ? `Lent to ${esc(o.party)} – you are responsible until they come back` : `Borrowed from ${esc(o.party)} – you brought them; to be given back`} · since ${dmy(o.day)}</small></div></li>`).join('')}
+      ${mw.map(w => `<li><div><b>${LK[w.kind][0]} · ${lqty(w)}</b><small>${loanLine(w)} · waiting for someone else to count</small></div><button class="mini ghost" data-lcx="${w.id}">Cancel</button></li>`).join('')}</ul></div>` : '';
+  return c1 + c2;
+}
+V.loans = async () => {
+  const f = S.form, own = isOwner(), gds = S.ref.branches.filter(x => ['godown', 'branch'].includes(x.kind) && x.active !== false);
+  if (own && !f.lb) f.lb = S.branch && S.branch !== 'HO' ? S.branch : (gds[0] || {}).id;
+  const b = own ? f.lb : S.branch; f.lk = f.lk || 'borrow_in'; f.lst = f.lst || 'empty'; f.lit = f.lit || 'DOM14';
+  const info = await rpc('cyl_loans_info', {p_branch: b}), here = (info.open || []).filter(o => o.branch_id === b);
+  const back = ['borrow_back', 'lend_back'].includes(f.lk), okind = f.lk === 'borrow_back' ? 'borrow_in' : 'lend_out';
+  const pick = back ? [...new Map(here.filter(o => o.kind === okind).map(o => [o.party_id, {id: o.party_id, name: o.party, phone: o.phone}])).values()] : info.people || [];
+  if (f.lpp && f.lpp !== 'new' && !pick.some(p => p.id === f.lpp)) f.lpp = '';
+  const cyl = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false), staff = S.ref.staff.filter(x => x.active && !x.roles.includes('owner'));
+  const sum = k => here.filter(o => o.kind === k).reduce((a, o) => a + o.left, 0), bor = sum('borrow_in'), len = sum('lend_out');
+  const openList = k => here.filter(o => o.kind === k).map(o => `<li><div><b>${esc(o.party)}</b> · ${o.left} ${o.state} · ${esc(itemName(o.item_id))}<small>${o.kind === 'borrow_in' ? 'brought by' : 'responsible:'} ${esc(o.staff)} · ${dmy(o.day)}${o.left < o.qty ? ` · ${o.qty - o.left} of ${o.qty} already back` : ''}${o.remarks ? ' · ' + esc(o.remarks) : ''}</small></div>
+      <button class="mini ghost" data-lparty="${o.party_id}">Statement ›</button></li>`).join('');
+  const canEnter = !isLimited() && (!own || b);
+  const waiting = (info.waiting || []).filter(w => w.branch_id === b);
+  const recent = (info.recent || []).filter(r => r.branch_id === b).slice(0, 25);
+  return bar('Borrowed / lent cylinders · అప్పు సిలిండర్లు', BR[b] || '', own ? 'owner' : 'stock') + `<div class="pad">
+    ${own ? `<div class="chips">${gds.map(g => `<button class="chip ${b === g.id ? 'on' : ''}" data-set="lb" data-v="${g.id}">${esc(g.name)}</button>`).join('')}</div>` : ''}
+    <div class="card"><h2>Now at ${BR[b]}</h2>
+      <div class="row"><span>Borrowed – <b>not ours</b> (in our stock) · ఇతరులవి</span><b>${bor}</b></div>${bor ? `<ul class="list">${openList('borrow_in')}</ul>` : ''}
+      <div class="row" style="margin-top:8px"><span>Lent out – <b>ours with others</b> · మనవి బయట</span><b>${len}</b></div>${len ? `<ul class="list">${openList('lend_out')}</ul>` : ''}</div>
+    ${waiting.length ? `<div class="card"><h2>Waiting to be counted · లెక్కింపు కోసం</h2><ul class="list">${waiting.map(w => `<li style="display:block"><b>${LK[w.kind][0]} · ${lqty(w)}</b>
+      <small style="display:block">${loanLine(w)} · entered by ${esc(w.by)} ${hm(w.created_at)}${w.remarks ? ' · ' + esc(w.remarks) : ''}</small>
+      ${w.can_confirm ? `<div class="row" style="gap:8px;align-items:center;margin-top:6px"><input id="lq_${w.id}" type="number" inputmode="numeric" value="${w.qty}" style="width:90px" aria-label="Counted"><input id="ln_${w.id}" placeholder="Note (if the count is different)" style="flex:1"></div>
+        <button class="mini" data-lconf="${w.id}" style="margin-top:6px">Counted ✓ · లెక్కించాను</button>` : '<small class="note">Someone else (not the one who entered or brought them) counts and confirms.</small>'}
+      ${w.created_by === S.me.id || isIncharge() || own ? ` <button class="mini ghost" data-lcx="${w.id}">Cancel</button>` : ''}</li>`).join('')}</ul></div>` : ''}
+    ${canEnter ? `<div class="card"><h2>New entry · కొత్తది</h2>
+      <div class="chips">${Object.entries(LK).map(([k, v]) => `<button class="chip ${f.lk === k ? 'on' : ''}" data-set="lk" data-v="${k}">${v[0]}</button>`).join('')}</div>
+      <p class="note" style="margin-top:4px">${LK[f.lk][1]}</p>
+      <label for="lpp">${LK[f.lk][3]} *</label><select id="lpp" data-sel="lpp"><option value="">— choose —</option>${pick.map(p => `<option value="${p.id}" ${f.lpp === p.id ? 'selected' : ''}>${esc(p.name)}${p.phone ? ' · ' + esc(p.phone) : ''}</option>`).join('')}${back ? '' : `<option value="new" ${f.lpp === 'new' ? 'selected' : ''}>+ New person / shop</option>`}</select>
+      ${back && !pick.length ? `<p class="note">Nobody has ${f.lk === 'borrow_back' ? 'given us cylinders that are still here' : 'our cylinders now'}.</p>` : ''}
+      ${f.lpp === 'new' ? '<label for="lpn">Name (person / shop) *</label><input id="lpn" autocomplete="off"><label for="lph">Phone</label><input id="lph" type="tel" inputmode="numeric" maxlength="10">' : ''}
+      <label for="lps">${LK[f.lk][2]} *</label><select id="lps"><option value="">— choose —</option>${staff.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+      ${cyl.length > 1 ? `<label>Cylinder</label><div class="chips">${cyl.map(i => `<button class="chip ${f.lit === i.id ? 'on' : ''}" data-set="lit" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>` : ''}
+      <div class="chips" style="margin-top:8px">${[['empty', 'Empty · ఖాళీ'], ['full', 'Full · నిండు']].map(x => `<button class="chip ${f.lst === x[0] ? 'on' : ''}" data-set="lst" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <label for="lq">How many · ఎన్ని *</label><input id="lq" type="number" inputmode="numeric" min="1">
+      <label for="lr">Remarks · వివరాలు</label><input id="lr" placeholder="e.g. for the inspection, from Ravi's shop, will return tomorrow">
+      <div id="err" class="err"></div><button class="btn yel" data-act="saveloan">Save · సేవ్</button>
+      <p class="note">After saving, someone else counts the cylinders and confirms. Only then they go into the stock.</p></div>` : ''}
+    <div class="card"><h2>Recent · ఇటీవలివి</h2><ul class="list">${recent.map(r => `<li class="${r.status === 'cancelled' ? 'cxl' : ''}"><div><b>${LK[r.kind][0]} · ${lqty(r)}</b>
+      <small>${dmy(r.day)} · ${loanLine(r)} · entered by ${esc(r.by)}${r.status === 'ok' ? ` · counted ✓ by ${esc(r.checked || '')}${r.entered_qty !== r.qty ? ` (entered ${r.entered_qty}: ${esc(r.check_note || '')})` : ''}` : r.status === 'waiting' ? ' · waiting to be counted' : ' · cancelled: ' + esc(r.cancel_reason || '')}${r.remarks ? ' · ' + esc(r.remarks) : ''}</small></div>
+      ${r.status === 'ok' && (isIncharge() || own) ? `<button class="mini ghost" data-lcx="${r.id}">Cancel</button>` : ''}</li>`).join('') || '<li class="note">Nothing yet.</li>'}</ul></div></div>`;
+};
+V.loanparty = async () => {
+  const st = await rpc('cyl_party_statement', {p_party: S.form.lp}), p = st.party || {}, lines = st.lines || [];
+  const last = {}; lines.forEach(l => { last[l.item_id + '|' + l.state] = l; });
+  const bal = Object.values(last).filter(l => l.borrowed_left || l.lent_left);
+  const say = {borrow_in: ['You gave us', 'మీరు ఇచ్చినవి'], borrow_back: ['We gave back', 'మేము తిరిగి ఇచ్చినవి'], lend_out: ['We gave you', 'మేము ఇచ్చినవి'], lend_back: ['You returned', 'మీరు తిరిగి ఇచ్చినవి']};
+  const txt = [`P.V. Bharatgas – cylinders · ${p.name}`, ...lines.map(l => `${dmy(l.day)} ${BR[l.branch_id]}: ${say[l.kind][0]} ${l.qty} ${l.state} ${itemName(l.item_id)}${l.staff ? ' (' + l.staff + ')' : ''}`),
+    bal.length ? bal.map(l => (l.borrowed_left ? `Now: we have ${l.borrowed_left} ${l.state} ${itemName(l.item_id)} of yours` : '') + (l.lent_left ? `Now: you have ${l.lent_left} ${l.state} ${itemName(l.item_id)} of ours` : '')).join('\n') : 'Now: nothing pending – all settled ✓'].join('\n');
+  const wa = `https://wa.me/${p.phone ? '91' + p.phone : ''}?text=${encodeURIComponent(txt)}`;
+  return bar('Statement · లెక్క', esc(p.name || ''), 'loans') + `<div class="pad"><div class="card"><h2>${esc(p.name || '')}${p.phone ? ' · ' + esc(p.phone) : ''}</h2>
+    <ul class="list">${lines.map(l => `<li><div>${say[l.kind][0]} · ${say[l.kind][1]}<small>${dmy(l.day)} · ${BR[l.branch_id]} · ${esc(l.staff || '')}${l.remarks ? ' · ' + esc(l.remarks) : ''}</small></div>
+      <span class="amt">${['borrow_in', 'lend_back'].includes(l.kind) ? '+' : '−'}${l.qty} ${l.state}</span></li>`).join('') || '<li class="note">Nothing confirmed yet.</li>'}</ul>
+    <div class="row" style="margin-top:8px"><b>Now · ఇప్పుడు</b><b>${bal.length ? bal.map(l => l.borrowed_left ? `We have ${l.borrowed_left} of theirs` : `They have ${l.lent_left} of ours`).join(' · ') : 'All settled ✓'}</b></div>
+    <a class="btn yel" href="${wa}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px">Send on WhatsApp · వాట్సాప్</a></div></div>`;
+};
 V.onlinestock = () => {
   const items = S.ref.items.filter(i => i.kind === 'cylinder');
   return bar('Online stock (BPCL) · ఆన్‌లైన్ స్టాక్', 'Type it from the BPCL portal', S.osBack || 'home') + `<div class="pad"><div class="card">
@@ -1689,8 +1773,8 @@ function carryPick(f, di) {
 const carriedBy = t => { const c = (t.carriers || []).length ? t.carriers : t.carried_by ? [t.carried_by] : [], ok = t.carriers || t.carriers_ok ? t.carriers_ok || [] : t.carrier_ok_at ? [t.carried_by] : [];
   return c.length ? ' · carried by ' + c.map(id => esc(staffName(id)) + (ok.includes(id) ? ' ✓' : ' (not confirmed)')).join(', ') : ''; };
 V.stock = async () => {
-  const f = S.form, b = S.branch, [transit, cust, back, sentOut] = await Promise.all([get('v_in_transit', 'to_branch=eq.' + b + '&order=sent_at'), rpc('cyl_custody', {p_branch: b}).catch(() => null),
-    get('v_in_transit', `from_branch=eq.${b}&unloaded_branch=eq.${b}&order=sent_at`).catch(() => []), get('v_in_transit', `from_branch=eq.${b}&order=sent_at`).catch(() => [])]);
+  const f = S.form, b = S.branch, [transit, cust, back, sentOut, loans] = await Promise.all([get('v_in_transit', 'to_branch=eq.' + b + '&order=sent_at'), rpc('cyl_custody', {p_branch: b}).catch(() => null),
+    get('v_in_transit', `from_branch=eq.${b}&unloaded_branch=eq.${b}&order=sent_at`).catch(() => []), get('v_in_transit', `from_branch=eq.${b}&order=sent_at`).catch(() => []), rpc('cyl_loans_info', {p_branch: b}).catch(() => null)]);
   // v44: Prem can cancel a transfer that was received by mistake (the staff then send it again correctly)
   const since = addDays(today(), -7), rcvd = isOwner() && !S.viewAs ? [].concat(...await Promise.all(['from_branch', 'to_branch'].map(k => get('transfers', `${k}=eq.${b}&status=eq.received&received_day=gte.${since}&order=received_at.desc`).catch(() => [])))) : [];
   // BPCL load and plant returns: only at Vijayapuram, by the in-charge (Govind) or the owner – nobody else, so nobody assumes the other did it
@@ -1711,6 +1795,7 @@ V.stock = async () => {
   return bar('Stock · స్టాక్', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}
     ${comingCard({transit, back}, b)}${sentCard(sentOut.filter(t => t.unloaded_branch !== b), b)}${rcvdCard(rcvd)}
     ${godownCylCard(cust, b)}
+    ${loanStockCard(loans, b)}
     <div class="card"><div class="chips">${acts.map(a => `<button class="chip ${f.act === a[0] ? 'on' : ''}" data-set="act" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>
     ${f.act === 'load' ? `<label for="inv">BPCL invoice no.</label><input id="inv" autocomplete="off"><label for="invd">Invoice date</label><input id="invd" type="date" value="${D()}" max="${today()}">${itemSel(cylAll)}
       <label for="q1">Full cylinders received · వచ్చిన నిండు</label><input id="q1" type="number" inputmode="numeric"><label for="q2">Empties sent back · పంపిన ఖాళీలు</label><input id="q2" type="number" inputmode="numeric" value="0">${isOwner() ? '<label for="invtot">Invoice amount (₹)</label><input id="invtot" type="number" inputmode="decimal" placeholder="leave blank: cylinders × BPCL price">' : ''}` : ''}
@@ -2637,6 +2722,12 @@ document.addEventListener('click', async ev => {
   if (d.due) { keepInputs(); S.form.due = d.due; return rerender(); }
   if (d.cust) { S.form = {cid: d.cust}; return go('custledger', true); }
   if (d.ccarry) return busy(t, async () => { await rpc('accept_cash_carry', {p_transfer: d.ccarry}); toast('Confirmed ✓ – the cash is on your name until it is received'); rerender(); });
+  if (d.lconf) { const n = val('lq_' + d.lconf), note = val('ln_' + d.lconf);
+    if (n === '' || isNaN(+n) || +n < 0) return toast('Type how many you counted.');
+    return busy(t, async () => { await rpc('confirm_cyl_loan', clean({p_id: d.lconf, p_counted: Math.round(+n), p_note: note || undefined})); toast(+n === 0 ? 'Cancelled – counted 0' : 'Counted ✓ – added to the stock'); rerender(); }); }
+  if (d.lcx) { const why = await ask('Cancel this entry?', {note: 'Write why. If it was already counted, the stock is reversed.', ph: 'e.g. typed wrong number', ok: 'Cancel it'}); if (!why) return;
+    return busy(null, async () => { await rpc('cancel_cyl_loan', {p_id: d.lcx, p_reason: why}); toast('Cancelled'); rerender(); }); }
+  if (d.lparty) { S.form.lp = d.lparty; return go('loanparty', true); }
   if (d.cgto) { if (!(await confirmBox(`Did you give ${rs(d.amt)} to ${d.nm}?`, d.rcv ? `${d.nm} counts it and taps Received. Until then it stays on your name.` : `${d.nm} must tap "Yes, I got it" on the phone. Until then it stays on your name.`, 'Yes, I gave it'))) return;
     return busy(null, async () => { await rpc('give_cash_carry', {p_transfer: d.tid, p_to: d.cgto}); S.form.cgive = ''; toast('Saved ✓ – waiting for ' + d.nm); rerender(); }); }
   if (d.cgok) return busy(t, async () => { await rpc('answer_cash_hand', {p_transfer: d.cgok, p_ok: true}); toast('Confirmed ✓ – ' + rs(d.amt) + ' is on your name now'); rerender(); });
@@ -2828,6 +2919,16 @@ document.addEventListener('click', async ev => {
     case 'custpay': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {kind: 'Customer dues collected', cust: cu.id}; return go('money', true); }
     case 'custempty': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {act: 'empty_back', cust: cu.id}; return go('stock', true); }
     case 'custcredit': { const cu = S.ref.customers.find(x => x.id === S.form.cid); return busy(null, async () => { await rpc('set_customer_credit', {p_customer: cu.id, p_ok: cu.credit_ok === false}); S.ref.customers = await get('customers', 'select=*&order=name'); toast(cu.credit_ok === false ? 'Credit allowed again for ' + cu.name : 'Credit stopped for ' + cu.name); rerender(); }); }
+    case 'saveloan': { const f = S.form, k = f.lk, b = isOwner() ? f.lb : S.branch, q = Math.round(+val('lq'));
+      if (!f.lpp) return fail('Choose the person (or + New person).');
+      if (f.lpp === 'new' && !val('lpn')) return fail('Write the name of the person / shop.');
+      if (!val('lps')) return fail('Choose the staff member.');
+      if (!(q > 0)) return fail('Type how many cylinders.');
+      const who = f.lpp === 'new' ? val('lpn') : ($('#lpp').selectedOptions[0] || {}).textContent;
+      if (!(await confirmBox(`${LK[k][0]}: ${q} ${f.lst} · ${itemName(f.lit)}?`, `${LK[k][3].replace(/ \(.*\)/, '')}: ${who}. ${LK[k][2]}: ${staffName(val('lps'))}. Someone else counts and confirms.`, 'Yes, save'))) return;
+      return busy(t, async () => { await rpc('add_cyl_loan', clean({p_branch: b, p_kind: k, p_party: f.lpp === 'new' ? undefined : f.lpp, p_party_name: f.lpp === 'new' ? val('lpn') : undefined,
+        p_party_phone: f.lpp === 'new' ? val('lph') || undefined : undefined, p_staff: val('lps'), p_item: f.lit, p_state: f.lst, p_qty: q, p_remarks: val('lr') || undefined, p_day: D()}));
+        toast('Saved ✓ – now someone else counts and confirms'); S.form = {lk: k, lb: f.lb, lst: f.lst, lit: f.lit}; rerender(); }); }
     case 'savesvc': { const k = S.form.sk, conn = SVC_CONN.includes(k), tv = SVC_TV.includes(k);
       if (tv && !val('ssv')) return fail('Enter the TV number.');
       if (k === 'tv_out' && !(+val('samt') > 0)) return fail('Enter the deposit paid back.');
@@ -3225,8 +3326,11 @@ function cashCarryCard(list, sent) {
     + (sent.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${sent.map(ls).join('')}</ul></div>` : '');
 }
 ['home', 'counter', 'keeper', 'checker', 'commercial', 'mydeliveries', 'myotp'].forEach(k => { const orig = V[k]; if (!orig) return;
-  V[k] = async (...a) => { const [h, cc, sent] = await Promise.all([orig(...a), rpc('my_cash_carry').catch(() => []), S.me && S.me.holds_cash && k !== 'home' && !S.viewAs ? get('cash_transfers', `status=eq.sent&sent_by=eq.${S.me.id}&order=sent_at`).catch(() => []) : []]);
-    const add = cashCarryCard(S.viewAs ? [] : cc || [], sent || []); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; });
+  V[k] = async (...a) => { const [h, cc, sent, ln] = await Promise.all([orig(...a), rpc('my_cash_carry').catch(() => []), S.me && S.me.holds_cash && k !== 'home' && !S.viewAs ? get('cash_transfers', `status=eq.sent&sent_by=eq.${S.me.id}&order=sent_at`).catch(() => []) : [],
+      S.viewAs ? null : rpc('my_cyl_loans').catch(() => null)]);
+    const add = loanHomeCard(ln) + cashCarryCard(S.viewAs ? [] : cc || [], sent || []); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; });
+{ const o = V.owner; if (o) V.owner = async (...a) => { const [h, ln] = await Promise.all([o(...a), S.viewAs ? null : rpc('my_cyl_loans').catch(() => null)]);
+    const add = loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
 // Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
 // When one arrives, reload at once on a main screen; otherwise at the next main screen, so nothing typed is lost.
 const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'counter', 'keeper', 'commercial', 'checker', 'pick', 'mobile', 'pin'];
