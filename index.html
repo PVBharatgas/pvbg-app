@@ -767,11 +767,35 @@ function lessBox(it, rate) {
         <p class="note">They will be asked to confirm. If they say No, the difference is taken from your salary.</p>`}</div>`;
 }
 
+/* v54 · Prem 9 Dec 7:17 pm: a customer brings back a defective full (e.g. from the last load) – a good full is given in its place. No money. */
+const typeChips = types => `<div class="chips">${types.map(t => `<button class="chip ${t[0] === S.form.type ? 'on' : ''}" data-set="type" data-v="${t[0]}">${t[1]}<span class="te" style="color:inherit;opacity:.8">${t[2]}</span></button>`).join('')}<button class="chip ${S.form.type === 'defswap' ? 'on' : ''}" data-set="type" data-v="defswap">♻️ Defective replacement<span class="te" style="color:inherit;opacity:.8">లోపం మార్పు</span></button></div>`;
+const DSW_WHY = [['Gas leak', 'లీక్'], ['Valve problem', 'వాల్వ్'], ['Less weight', 'బరువు తక్కువ'], ['Other', 'ఇతర']];
+async function defSwapForm(types) {
+  const b = S.branch, f = S.form, cyl = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false);
+  if (!cyl.some(i => i.id === f.ditem)) f.ditem = (cyl.find(i => i.id === 'DOM14') || cyl[0] || {}).id;
+  const it = S.ref.items.find(i => i.id === f.ditem) || {}, cl = S.ref.customers.filter(c => c.active && (it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial' && c.branch_id === b));
+  const done = await get('stock_moves', `branch_id=eq.${b}&day=eq.${D()}&move_type=in.(defective_swap,reversal)&order=created_at.desc`).catch(() => []);
+  const L = done.filter(m => m.move_type === 'defective_swap' && m.state === 'full');
+  return bar('Sale · అమ్మకం', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}<div class="card">
+    <label style="margin-top:0">Sale type · అమ్మకం రకం</label>${typeChips(types)}
+    <p class="note" style="background:#eef6ee;padding:8px;border-radius:8px">A customer brought back a <b>defective full cylinder</b> and gets a good full in its place. <b>No money.</b></p>
+    <label>Cylinder · సిలిండర్</label><div class="chips">${cyl.map(i => `<button class="chip ${i.id === f.ditem ? 'on' : ''}" data-set="ditem" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>
+    <label for="qty">How many · ఎన్ని</label><div class="step"><button data-act="qty-">−</button><input id="qty" type="number" inputmode="numeric" value="1"><button data-act="qty+">+</button></div>
+    <label for="dcu">Customer · కస్టమర్</label><select id="dcu" data-sel="dcu"><option value="">— Other: type the name below —</option>${cl.map(c => `<option value="${c.id}" ${f.dcu === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    ${f.dcu ? '' : '<label for="dnm">Name and consumer no. · పేరు, కన్స్యూమర్ నంబర్ *</label><input id="dnm" autocomplete="off" placeholder="e.g. Lakshmi, 123456">'}
+    <label>What is wrong? · సమస్య ఏమిటి *</label><div class="chips">${DSW_WHY.map(w => `<button class="chip ${f.dwhy === w[0] ? 'on' : ''}" data-set="dwhy" data-v="${w[0]}">${w[0]}<span class="te" style="color:inherit;opacity:.8">${w[1]}</span></button>`).join('')}</div>
+    <label for="dnote">Note ${f.dwhy === 'Other' ? '*' : '(optional)'}</label><input id="dnote" autocomplete="off" placeholder="e.g. bought on 5 Dec, mobile 98…">
+    <div id="err" class="err"></div><button class="btn yel" data-act="savedsw">Save · సేవ్</button>
+    <p class="note">Stock: good full −1, defective +1. ${b === 'PC' ? 'Send the defective one to Vijayapuram (Stock › Send › Defective).' : 'It goes back to the plant with the next load (Stock › Defective to plant).'}</p></div>
+    <div class="card"><h2>Replaced today · ఈ రోజు</h2><ul class="list">${L.map(m => { const cx = done.some(r => r.reverses === m.id);
+      return `<li class="${cx ? 'cxl' : ''}"><div>${-m.qty} × ${esc(itemName(m.item_id))}<small>${hm(m.created_at)} · ${esc(staffName(m.created_by))} · ${esc(String(m.note || '').replace(/^Defective replaced – /, ''))}${cx ? ' · cancelled' : ''}</small></div>${!cx && canEnterDay() && !S.viewAs ? `<button class="mini ghost" data-dswx="${m.id}" aria-label="Cancel">✕</button>` : ''}</li>`; }).join('') || '<li class="note">None yet.</li>'}</ul></div></div>`;
+}
 V.sale = async () => {
   const b = S.branch, f = S.form;
   if (f.editOf || f.type === 'bda' || LEGACY) return V.saleOld();
   const hasBda = S.ref.customers.some(c => c.active && c.kind === 'bda' && c.branch_id === b);
   const types = TYPES.filter(t => ['counter', 'online'].includes(t[0]) || (t[0] === 'bda' && hasBda)).filter(t => S.ref.items.some(i => rateFor(i.id, b, t[0]) !== null));
+  if (f.type === 'defswap') return defSwapForm(types);
   if (!f.type || !types.some(t => t[0] === f.type)) f.type = (types[0] || [])[0];
   const items = for47(S.ref.items.filter(i => rateFor(i.id, b, f.type) !== null), b);
   if (!items.some(i => i.id === f.item)) f.item = (items[0] || {}).id;
@@ -781,7 +805,7 @@ V.sale = async () => {
   const fullHere = it.kind === 'cylinder' ? await get('v_stock_now', `branch_id=eq.${b}&item_id=eq.${f.item}&state=eq.full&select=qty`).then(r => r.reduce((a, x) => a + Number(x.qty), 0)).catch(() => null) : null;
   const shopRate = it.category === 'commercial' && canDiscount() && !isOwner();
   return bar('Sale · అమ్మకం', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}<div class="card" id="salef" data-rate="${rate}" data-otp="${otp ? 1 : 0}" data-refill="${refill ? 1 : 0}" data-online="${online ? 1 : 0}">
-    <label style="margin-top:0">Sale type · అమ్మకం రకం</label><div class="chips">${types.map(t => `<button class="chip ${t[0] === f.type ? 'on' : ''}" data-set="type" data-v="${t[0]}">${t[1]}<span class="te" style="color:inherit;opacity:.8">${t[2]}</span></button>`).join('')}</div>
+    <label style="margin-top:0">Sale type · అమ్మకం రకం</label>${typeChips(types)}
     <label>Item · సిలిండర్ / వస్తువు</label><div class="chips">${items.map(i => `<button class="chip ${i.id === f.item ? 'on' : ''}" data-set="item" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>
     ${fullHere !== null && fullHere <= 0 ? `<p class="note" style="background:#fff8d6;padding:8px;border-radius:8px">The app shows <b>no full ${esc(it.name || '')}</b> here. If a load or cylinders from the other godown came in, enter that first: My day › ${b === 'VJ' ? 'Load from plant' : 'Coming in'}.</p>` : ''}
     ${shopRate ? `<label for="srate">Rate per cylinder · రేటు</label><input id="srate" type="number" inputmode="decimal" value="${rate}"><p class="note">MRP ${rs(rate)}. Type the shop's rate (not more than the MRP).</p>` : online ? `<p class="note">Price ${rs(rate)} each – paid online to BPCL.</p>` : lessBox(it, rate)}
@@ -1399,7 +1423,7 @@ V.expreport = async () => {
 /* ---- Stock report: register per product, loads, on the way, day by day ---- */
 const MK = {opening: 'Opening stock entered', bpcl_load: 'Load from plant', transfer_in: 'Received from godown', sale: 'Sold', transfer_out: 'Sent to godown',
   empties_from_customer: 'Empties from customers', empties_to_plant: 'Empties to plant', found_defective: 'Found defective', defective_to_plant: 'Defective to plant', adjust: 'Adjustment',
-  borrow_in: 'Borrowed in (not ours)', borrow_back: 'Borrowed – given back', lend_out: 'Lent out', lend_back: 'Lent – came back'};
+  borrow_in: 'Borrowed in (not ours)', borrow_back: 'Borrowed – given back', lend_out: 'Lent out', lend_back: 'Lent – came back', defective_swap: 'Defective replaced (customer)'};
 
 const loanStockCard = (info, b) => { if (!info) return '<div class="card"><button class="btn ghost" data-go="loans">🔁 Borrowed / lent cylinders ›</button></div>';
   const here = (info.open || []).filter(o => o.branch_id === b), w = (info.waiting || []).filter(x => x.branch_id === b).length;
@@ -2171,10 +2195,13 @@ V.entries = async () => {
     return 'OTP ' + l.filter(o => o.otp === 'otp').reduce((a, o) => a + o.qty, 0) + ' · without OTP ' + l.filter(o => o.otp === 'no_otp').map(o => o.qty + ' (' + otpWhy(o.reason, o.by_staff, o.note) + ')').join(', '); };
   const setRow = s => s.set_id || (s.reverses && (sales.find(x => x.id === s.reverses) || {}).set_id), permits = sales.some(s => s.set_id) ? await rpc('price_permits_day', {p_branch: b, p_day: t}).catch(() => []) : [];
   const rowsSet = setLines(sales, cash, permits, canCancel, sotp);
+  const dsw = await get('stock_moves', `branch_id=eq.${b}&day=eq.${t}&move_type=in.(defective_swap,reversal)&order=created_at.desc`).catch(() => []);
+  const rowsDsw = dsw.filter(m => m.move_type === 'defective_swap' && m.state === 'full').map(m => { const cx = dsw.some(r => r.reverses === m.id);
+    return `<li class="${cx ? 'cxl' : ''}"><div>♻️ ${-m.qty} × ${esc(itemName(m.item_id))} · Defective replacement<small>${hm(m.created_at)} · ${esc(staffName(m.created_by))} · ${esc(String(m.note || '').replace(/^Defective replaced – /, ''))}${cx ? ' · <b class="neg">cancelled</b>' : ''}</small></div><span class="amt">₹0</span>${canCancel && !cx && !S.viewAs ? `<button class="mini ghost" data-dswx="${m.id}">Cancel</button>` : ''}</li>`; }).join('');
   const rowsS = rowsSet + sales.filter(s => !setRow(s) && !(s.reverses && idsS.has(s.reverses)) && !oldS.has(s.id) && !(s.reverses && oldS.has(s.reverses))).map(s => `<li class="${revS.has(s.id) ? 'cxl' : ''}"><div>${s.reverses ? '↩ Cancelled: ' : ''}${Math.abs(s.qty)} × ${esc(itemName(s.item_id))} · ${esc((TYPES.find(x => x[0] === s.sale_type) || [, s.sale_type])[1])}<small>${whenTyped(s)} · ${esc(staffName(s.created_by))} · ${esc({cash: 'paid now', credit: 'credit', online_bpcl: 'paid online', upi: 'UPI'}[s.pay_mode] || s.pay_mode)}${s.otp ? ' · ' + esc(otpOf(s)) : ''}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}${splitText(s.id)}${was({kind: 'sale', id: s.id})}${cxl(revS.get(s.id))}</small></div><span class="amt ${s.amount < 0 ? 'neg' : ''}">${rs(s.amount)}</span>${canCancel && !s.reverses && !cancelledS.has(s.id) ? (NC_SALE.includes(s.sale_type) && /^Consumer /.test(s.note || '') ? '<button class="mini ghost" data-go="services">Services ›</button>' : `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(s.created_by) ? `<button class="mini" data-edit="sale" data-id="${s.id}">✎ Change</button>` : ''}<button class="mini ghost" data-cancel="sale" data-id="${s.id}">Cancel</button></span>`) : ''}</li>`).join('');
   const OWN_CASH = ['expense', 'other_income', 'prem_payment'];   // v48b · Mouna / Suresh: their money in and For Sir lines show too
   const rowsC = cash.filter(c => !c.ref_sale && (c.mode !== 'with_delivery' || OWN_CASH.includes(c.entry_type) || (c.reverses && cash.some(o => o.id === c.reverses && OWN_CASH.includes(o.entry_type)))) && !(['due', 'shortage'].includes(c.mode) && c.entry_type !== 'write_off') && !(c.mode === 'bpcl' && c.entry_type === 'bpcl_payment') && c.mode !== 'prem' && !(c.reverses && idsC.has(c.reverses)) && !oldC.has(c.id) && !(c.reverses && oldC.has(c.reverses))).map(c => `<li class="${revC.has(c.id) ? 'cxl' : ''}"><div>${c.entry_type === 'prem_payment' ? '<b>For Sir</b> · ' : ''}${esc(c.entry_type === 'prem_funds' ? c.particulars : c.head ? [c.head, c.sub_head, c.paid_to].filter(Boolean).join(' › ') + (c.particulars && !c.particulars.startsWith(c.head) && c.particulars !== c.sub_head ? ' – ' + c.particulars : '') : c.particulars)}<small>${whenTyped(c)} · ${esc(staffName(c.created_by))} · ${esc({cash: 'cash', bank: c.bank_id ? bankName(c.bank_id) : 'UPI/bank', bpcl: 'with BPCL', due: 'customer due', shortage: 'staff shortage', with_delivery: (c.staff_id ? staffName(c.staff_id) : 'staff') + "'s cash"}[c.mode] || c.mode)}${c.used_for && c.used_for !== b ? ' · used for ' + esc(BR[c.used_for] || c.used_for) : ''}${c.denoms ? '<br>' + esc(denomText(c.denoms)) : ''}${trOf.get(c.group_id) && c.mode === 'cash' && cashChain(trOf.get(c.group_id)) ? '<br>Carried: ' + cashChain(trOf.get(c.group_id)) : ''}${was({kind: 'cash', group_id: c.group_id})}${cxl(revC.get(c.id))}</small></div><span class="amt ${c.amount < 0 ? 'neg' : 'pos'}">${rs(c.amount)}</span>${canCancel && !(c.entry_type === 'upi_collection' && !c.staff_id) && !['reversal', 'closing_difference', 'cash_transfer', 'bpcl_load'].concat(isOwner() ? [] : ['opening', 'adjust', 'write_off']).includes(c.entry_type) && !cancelledC.has(c.id) ? `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(c.created_by) && (['expense', 'other_income', 'collection', 'to_main_office'].includes(c.entry_type)) && ['cash', 'bank', 'with_delivery'].includes(c.mode) ? `<button class="mini" data-edit="cash" data-id="${c.id}">✎ Change</button>` : ''}${fxOk(c) ? `<button class="mini" data-set="fx" data-v="${c.id}">Move ›</button>` : ''}<button class="mini ghost" data-cancel="cash" data-id="${c.id}">Cancel</button></span>` : fxOk(c) ? `<button class="mini" data-set="fx" data-v="${c.id}">Move ›</button>` : ''}</li>${S.form.fx === c.id && fxOk(c) ? fxForm(c, dayOpen) : ''}`).join('');
-  return bar(isToday() ? "Today's entries" : 'Entries · ఎంట్రీలు', BR[b] + ' · ' + dayLabel(t), 'home') + `<div class="pad"><div class="card"><h2>Sales · అమ్మకాలు</h2><ul class="list">${rowsS || '<li class="note">No sales yet.</li>'}</ul></div>
+  return bar(isToday() ? "Today's entries" : 'Entries · ఎంట్రీలు', BR[b] + ' · ' + dayLabel(t), 'home') + `<div class="pad"><div class="card"><h2>Sales · అమ్మకాలు</h2><ul class="list">${rowsS + rowsDsw || '<li class="note">No sales yet.</li>'}</ul></div>
     <div class="card"><h2>Expenses & money · ఖర్చులు & వసూళ్లు</h2><ul class="list">${rowsC || '<li class="note">No entries yet.</li>'}</ul></div>
     ${dayOpen && canCancel ? '<p class="note">Check these against your notebook. Until Day End, tap ✎ Change to correct a mistake. After Day End, only the main office can reopen the day.</p>' : ''}
     ${revS.size || revC.size ? '<p class="note">Nothing is ever deleted. A cancelled entry stays here crossed out, so everyone can see what happened, but it is not counted in cash, sales or In / Out.</p>' : ''}</div>`;
@@ -2324,7 +2351,7 @@ V.mydeliveries = async () => {
       {go: 'triptake', icon: '📦', label: 'Cylinders', te: 'తీసుకున్నవి', sub: gives.length && inc ? 'Approve ✓' : takes.length ? 'Waiting OK' : fulls ? fulls + ' full' : 'Godown gives', done: gotCyl, alert: gives.length && inc},
       {go: 'tripsale', icon: '🛢️', label: 'Sales', te: 'అమ్మకాలు', sub: sm.live.length ? sm.cyl + ' · ' + rs(sm.amt) : 'అమ్మకాలు', done: sm.live.length > 0, main: 1},
       {go: 'myotp', icon: '🔐', label: 'OTPs', te: 'ఓటీపీలు', sub: otpG ? otpD + ' / ' + otpG : 'ఓటీపీలు', opt: 1},
-      inc && {go: 'tripdef', icon: '♻️', label: 'Defective back', te: 'లోపం సిలిండర్', opt: 1},
+      inc && {go: 'tripdef', icon: '♻️', label: 'Defective replacement', te: 'లోపం మార్పు', opt: 1},
       {go: 'clinic', icon: '🩺', label: 'Safety clinic', te: 'భద్రతా శిబిరం', opt: 1},
       {go: 'complaint', icon: '📝', label: 'Complaint', te: 'ఫిర్యాదు', opt: 1},
       {go: 'tripexp', icon: '➖', label: 'Expenses', te: 'ఖర్చులు', sub: sm.exp ? rs(sm.exp) + (sm.asked ? ' · wait OK' : '') : 'ఖర్చులు', done: (ti.expenses || []).some(e => !e.cancelled), alert: sm.asked > 0, opt: 1},
@@ -2975,7 +3002,7 @@ function afterRender(view) {
   if (view === 'sale' && $('#crate') && !$('#salef')) { const cr = $('#crate'), mrp = rateFor(S.form.item, S.branch, S.form.type) || 0, sh = () => { const r = +cr.value || 0, d = mrp - r;
       $('#cdisc').innerHTML = r > mrp ? `<b class="neg">More than the MRP (${rs(mrp)}) – not allowed</b>` : d > 0 ? `MRP ${rs(mrp)} · discount ${rs(d)} per cylinder` : `MRP ${rs(mrp)}`; };
     cr.oninput = () => { S.form.crate = cr.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) $('#credamt').textContent = rs(saleTotal()); payCalc(); sh(); }; sh(); }
-  if (view === 'sale' && !$('#salef')) { const q = $('#qty'), osync = otpWire(() => Math.max(1, +q.value || 1)); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) { $('#credamt').textContent = rs(saleTotal()); $('#credq').textContent = Math.max(1, +q.value || 1); } payCalc(); if (osync) osync('n'); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
+  if (view === 'sale' && !$('#salef') && S.form.type !== 'defswap') { const q = $('#qty'), osync = otpWire(() => Math.max(1, +q.value || 1)); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) { $('#credamt').textContent = rs(saleTotal()); $('#credq').textContent = Math.max(1, +q.value || 1); } payCalc(); if (osync) osync('n'); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
     ['pupi', 'pcash'].forEach(id => { const x = $('#' + id); if (x) x.oninput = payCalc; }); payCalc();
     const ce = $('#empties'); if (ce) ce.addEventListener('input', custCheck); q.addEventListener('input', custCheck); custCheck(); }
   if (view === 'tripsale' && $('#tqty')) { const q = $('#tqty'), e = $('#temp'), u = $('#tupi'), tt = $('#ttot');
@@ -3166,6 +3193,8 @@ document.addEventListener('click', async ev => {
   if (d.recv) return busy(t, async () => { await rpc('receive_transfer', {p_transfer: d.recv, p_day: D()}); toast('Received ✓'); rerender(); });
   if (d.setx || d.tsetx) { const why = await ask('Cancel this sale?', {note: 'All its lines, its money and any credit are cancelled. Nothing is deleted.', ph: 'Reason · కారణం', ok: 'Cancel sale'}); if (!why) return;
     return busy(null, async () => { await rpc('cancel_sale_set', {p_set: d.setx || d.tsetx, p_reason: why}); toast('Cancelled'); rerender(); }); }
+  if (d.dswx) { const why = await ask('Cancel this replacement?', {note: 'The stock goes back (full +1, defective −1).', ph: 'Reason · కారణం', ok: 'Cancel it'}); if (!why) return;
+    return busy(null, async () => { await rpc('cancel_stock', {p_move: +d.dswx, p_reason: why}); toast('Cancelled'); rerender(); }); }
   if (d.pmok) return busy(t, async () => { await rpc('answer_price_permit', {p_id: d.pmok, p_ok: true}); toast('Confirmed ✓'); rerender(); });
   if (d.pmno) { const n = await ask('You did not allow it?', {note: 'The difference will be taken from their salary. You can write a note (optional).', ph: 'Note', ok: 'No, I did not allow', optional: true}); if (n === null) return;
     return busy(t, async () => { await rpc('answer_price_permit', clean({p_id: d.pmno, p_ok: false, p_note: n || undefined})); toast('Noted – it goes on their salary page'); rerender(); }); }
@@ -3228,6 +3257,10 @@ document.addEventListener('click', async ev => {
         toast(short > 0 ? `Saved ✓ · shortage ${rs(short)} is on the Not yet paid list` : 'Saved ✓ · సేవ్ అయింది'); go('sale'); }); }
     case 'otpadd': { keepInputs(); S.form.otl = [...(S.form.otl || [{}]), {}]; return rerender(); }
     case 'addrow': { keepInputs(); rowsOf(d.k).push({}); return rerender(); }
+    case 'savedsw': { const f = S.form, q = +val('qty'); if (!(q >= 1)) return fail('Enter how many.');
+      if (!f.dcu && !val('dnm')) return fail("Write the customer's name or consumer number."); if (!f.dwhy) return fail('Choose what is wrong.'); if (f.dwhy === 'Other' && !val('dnote')) return fail('Write what is wrong (note).');
+      return busy(t, async () => { await rpc('defective_swap', clean({p_branch: S.branch, p_item: f.ditem, p_qty: q, p_customer: f.dcu || undefined, p_name: f.dcu ? undefined : val('dnm'), p_reason: f.dwhy, p_note: val('dnote') || undefined, p_day: D()}));
+        toast(`Saved ✓ · ${q} × ${itemName(f.ditem)} replaced`); S.form = {type: 'defswap', ditem: f.ditem}; go('sale', true); }); }
     case 'delrow': { keepInputs(); const arr = rowsRead(d.k); arr.splice(+d.i, 1); rowsWrite(d.k, arr); return rerender(); }
     case 'sall': { const c = saleRead(); if (!c) return; const r2 = x => Math.max(0, Math.round(x * 100) / 100);
       if (d.v === 'cash') { $('#pcash').value = r2(c.collect - c.upi); } else { $('#pupi').value = r2(c.collect - (+val('pcash') || 0)); } saleCalc(); if (document.querySelector('details.den')) denomUpdate(); return; }
