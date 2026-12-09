@@ -106,6 +106,10 @@ body:has(.bnav) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .stp .tx{flex:1;min-width:0}.stp .tx b{display:block;font-size:16px;line-height:1.25}.stp .tx small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere;line-height:1.3}
 .stp .go{color:var(--mute);font-size:24px;flex:none}
 .orow{display:grid;grid-template-columns:1fr 96px auto;gap:8px;align-items:center;margin-top:6px}.orow label{margin:0;font-weight:600}.orow label small{display:block;font-weight:500;color:var(--mute);font-size:12px}.orow input{min-height:44px;text-align:right;font-size:18px;font-weight:700}.orow span{color:var(--mute);font-size:13px}
+.sbox{border:1px solid var(--line);border-radius:14px;padding:4px 12px 10px;margin-top:14px;background:#fbfcfe}.sbox h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:10px 0 6px}.sbox h3 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue,#0b3d91);color:#fff;font-size:14px}
+.rrow{display:grid;grid-template-columns:74px 1fr 40px;gap:6px;align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px dashed #d0d5de}.rrow .rq{min-height:44px;text-align:right;font-weight:700}.rrow .rsel{min-height:44px;min-width:0}.rrow .rfull{grid-column:1/-1}.rrow select.rsel{grid-column:2}.rrow .rx{min-height:40px;padding:0}
+.rrow:has(select.rsel:first-child){grid-template-columns:1fr 74px 40px}.rrow:has(select.rsel:first-child) select.rsel{grid-column:1}
+.addrow{margin-top:6px}.schk{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f4f7fc;line-height:1.5}.linkb{background:none;border:0;color:var(--blue,#0b3d91);font:inherit;font-weight:700;text-decoration:underline;padding:0;cursor:pointer}
 .oline{border-top:1px dashed #d0d5de;padding-top:8px;margin-top:8px}.oline .ono{display:block;font-size:13px;color:var(--mute)}
 .vatop{position:sticky;top:0;z-index:40}.vatop .vabar,.vatop .bar,.vatop .bh{position:static}
 .vabar{position:sticky;top:0;z-index:40;margin:0;border-radius:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#7a1f1f!important;color:#fff!important;border:0!important}.vabar small{color:#ffd9d9}
@@ -163,7 +167,7 @@ const OTP_WHY = [['prem', 'Prem said · ప్రేమ్ చెప్పార
 const HIDE47 = ['COM47', 'COM47V'];   // 47.5 kg: only Tirupati sells it; Govind enters its loads – nobody else sees it
 const for47 = (list, b) => b === 'TP' ? list : list.filter(i => !HIDE47.includes(i.id));
 const otpNeeded = (itemId, type) => { const i = (S.ref.items || []).find(x => x.id === itemId) || {}; return i.kind === 'cylinder' && i.category === 'domestic' && OTP_TYPES.includes(type); };
-const otpWhy = (reason, by, note) => reason === 'staff' ? (staffName(by) || 'staff') + ' said' : reason === 'prem' ? 'Prem said' : reason === 'emergency' ? 'emergency (OTP later)' : reason === 'no_booking' ? 'no booking yet' : 'other' + (note ? ': ' + note : '');
+const otpWhy = (reason, by, note) => (reason === 'staff' ? (staffName(by) || 'staff') + ' said' : reason === 'prem' ? 'Prem said' : reason === 'emergency' ? 'emergency (OTP later)' : reason === 'no_booking' ? 'no booking yet' : 'other') + (note ? ': ' + note : '');
 const otpText = s => s.otp === 'otp' ? 'OTP ✓' : s.otp === 'no_otp' ? 'without OTP – ' + otpWhy(s.no_otp_reason, s.no_otp_by, s.otp_note) : '';
 const STATE_TE = {full:'నిండు',empty:'ఖాళీ',defective:'లోపం'};
 
@@ -497,9 +501,9 @@ async function homeData(b) {
   return {cash: r.cash.filter(x => x.branch_id === b), stock: r.stock.filter(x => x.branch_id === b), sales: r.sales.filter(x => x.branch_id === b), money: r.money.filter(x => x.branch_id === b), pp: (r.phonepe || []).find(x => x.branch_id === b) || {entered: 0, counter: 0, boys: 0}, open: r.opening_cash.find(x => x.branch_id === b) || {opening: 0, cash_in: 0, cash_out: 0}, dc, transit, back, later: later[0]};
 }
 // Home screen groups: [title, Telugu, colour, [[go-or-act, icon, label, Telugu, main?], ...]]
-const sections = list => list.filter(x => x[3].length).map(([t, te, c, items]) => `<div class="sec sec-${c}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${items.map(x => `<button class="sb ${x[4] ? 'main' : ''}" ${x[0].startsWith('act:') ? `data-act="${x[0].slice(4)}"` : `data-go="${x[0]}"`}><i>${x[1]}</i><span>${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div></div>`).join('');
+const sections = list => list.map(([t, te, c, items]) => [t, te, c, items.filter(x => x && (OTP_ON || !OTP_GO.includes(x[0])))]).filter(x => x[3].length).map(([t, te, c, items]) => `<div class="sec sec-${c}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${items.map(x => `<button class="sb ${x[4] ? 'main' : ''}" ${x[0].startsWith('act:') ? `data-act="${x[0].slice(4)}"` : `data-go="${x[0]}"`}><i>${x[1]}</i><span>${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div></div>`).join('');
 // The day's work as round icons, in the order of the day: number badge, ✓ when done, yellow ring on the next step to do
-const stepSec = (t, te, c, list) => { const L = list.filter(Boolean), nx = L.findIndex(x => !x.done && !x.opt);
+const stepSec = (t, te, c, list) => { const L = list.filter(Boolean).filter(x => OTP_ON || !OTP_GO.includes(x.go)), nx = L.findIndex(x => !x.done && !x.opt);
   const tgt = x => x.go.startsWith('act:') ? `data-act="${x.go.slice(4)}"` : x.go.startsWith('att:') ? (S.viewAs ? 'data-act="vaonly"' : `data-att="${x.go.slice(4)}"`) : `data-go="${x.go}"`;
   return `<div class="sec sec-${c}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${L.map((x, i) => `<button class="sb ${x.done ? 'done' : i === nx ? 'now' : ''} ${x.alert ? 'alert' : ''}" ${tgt(x)} ${x.extra || ''}><b class="no">${x.done ? '✓' : i + 1}</b><i>${x.icon}</i><span>${x.label}</span><small>${x.sub || x.te || ''}</small></button>`).join('')}</div></div>`; };
 // My cash today (counter staff): opening + sales + money in − expenses − deposits − given to the in-charge = with me
@@ -593,7 +597,7 @@ V.home = async () => {
   const upi = Number(d.pp.entered) + Number(d.pp.counter) + Number(d.pp.boys);
   const exp = -d.money.filter(m => m.entry_type === 'expense').reduce((a, m) => a + Number(m.amount), 0);
   const open = !d.dc || d.dc.status === 'open', enter = open && canEnterDay() && !d.later, now = isToday();
-  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg', 'loans', 'loanparty'].includes(id) || (id === 'close' && !d.later);
+  const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg', 'loans', 'loanparty', 'salary', 'mymoney'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const okG = x => x && ok(x.go.startsWith('act:') ? 'stock' : x.go) ? x : null, liveTrips = trips.filter(t => ['open', 'handed'].includes(t.status));
   // v51 · stock first, then sales: load from the plant (Vijayapuram) / cylinders coming in, send to the other godown, home delivery, count
@@ -638,8 +642,246 @@ V.home = async () => {
     <div class="card"><h2>${now ? 'Stock now · ప్రస్తుత స్టాక్' : 'Stock at end of ' + esc(dmy(D())) + ' · స్టాక్'}</h2>${stockTable(d.stock)}</div></div>${myPinBtn()}`;
 };
 
-/* ---- Sale ---- */
+/* ---- v52 · one Sale screen with rows (Prem 9 Dec): 1 cylinders sold (with OTP · without OTP rows) · 2 empties (credit cylinders) · 3 money (credit cash rows, PhonePe + cash) ---- */
+const LEGACY = (() => { try { return localStorage.getItem('pvbg_legacy') === '1'; } catch (e) { return false; } })();   // tests only: the screens before v52
+const OTP_ON = LEGACY;                      // My OTPs / Give OTPs are hidden in every app (Prem 9 Dec)
+const OTP_GO = ['myotp', 'assignotp', 'otps'];
+const permitters = () => S.ref.staff.filter(x => x.active && (x.roles || []).some(r => ['owner', 'branch_incharge'].includes(r)))
+  .sort((a, b) => ((b.roles || []).includes('owner') - (a.roles || []).includes('owner')) || a.name.localeCompare(b.name));
+async function moneyPeople() { if (!S.mp) S.mp = await rpc('money_people', {}).catch(() => null); return S.mp || []; }
+const MP_GROUP = [['PVBG', 'PVBG staff · సిబ్బంది'], ['school', 'PV Schools staff'], ['home', 'PV Girls Home staff']];
+const ROWK = {nol: ['nq', 'nby', 'nfor'], ccl: ['cc', 'ccq', 'ccn'], cml: ['cm', 'cma', 'cmn']};
+const rowsOf = k => (S.form[k] = S.form[k] && S.form[k].length ? S.form[k] : []);
+const rowsRead = k => rowsOf(k).map((_, i) => Object.fromEntries(ROWK[k].map(p => [p, val(p + i)])));
+function rowsWrite(k, arr) { S.form.keep = S.form.keep || {}; for (const p of ROWK[k]) for (let i = 0; i < 40; i++) delete S.form.keep[p + i];
+  arr.forEach((r, i) => ROWK[k].forEach(p => { S.form.keep[p + i] = r[p] || ''; })); S.form[k] = arr.map(() => ({})); }
+const rowX = (k, i) => `<button class="mini ghost rx" data-act="delrow" data-k="${k}" data-i="${i}" aria-label="Remove row">✕</button>`;
+const addRowBtn = (k, label) => `<button class="mini addrow" data-act="addrow" data-k="${k}">＋ ${label}</button>`;
+const custOpt = c => `<option value="${c.id}">${esc(c.name)}${c.phone4 ? ' · …' + esc(c.phone4) : c.phone ? ' · …' + esc(String(c.phone).slice(-4)) : ''}</option>`;
+
+// 1 · without OTP: how many · who said (Prem / in-charges) · for what
+const noOtpRows = () => { const ps = permitters();
+  return rowsOf('nol').map((_, i) => `<div class="rrow"><input id="nq${i}" class="rq" type="number" inputmode="numeric" min="1" placeholder="No." aria-label="How many">
+    <select id="nby${i}" class="rsel" aria-label="Who said"><option value="">Who said? · ఎవరు చెప్పారు</option>${ps.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>${rowX('nol', i)}
+    <input id="nfor${i}" class="rfull" autocomplete="off" placeholder="For what? · ఎందుకు (e.g. pastor, emergency)" aria-label="For what"></div>`).join('')
+    + addRowBtn('nol', 'Without OTP row · ఓటీపీ లేకుండా'); };
+// 2 · credit cylinders: customer (or missed) · how many
+const credCylRows = (cl, newAct, trip) => rowsOf('ccl').map((_, i) => `<div class="rrow"><select id="cc${i}" class="rsel" aria-label="Customer"><option value="">Customer · కస్టమర్</option>${cl.map(custOpt).join('')}<option value="missed">⚠ Missed – the empty is lost · తప్పిపోయింది</option></select>
+    <input id="ccq${i}" class="rq" type="number" inputmode="numeric" min="1" placeholder="No." aria-label="How many">${rowX('ccl', i)}
+    <input id="ccn${i}" class="rfull" autocomplete="off" placeholder="What happened? · ఏమైంది (e.g. customer not at home)" hidden aria-label="What happened"></div>`).join('')
+  + `<div class="row" style="gap:8px;justify-content:flex-start">${addRowBtn('ccl', 'Credit cylinder · ఖాళీ రాలేదు')}<button class="mini ghost" data-act="${newAct}" ${trip ? `data-trip="${trip}"` : ''} data-row="cc${Math.max(0, rowsOf('ccl').length - 1)}">＋ New customer</button></div>`;
+// 3 · credit cash: a customer, any staff (PVBG / PV Schools / PV Girls Home – from salary), or another name · amount
+const credCashRows = (cl, mp) => rowsOf('cml').map((_, i) => `<div class="rrow"><select id="cm${i}" class="rsel" aria-label="Who will pay"><option value="">Who will pay? · ఎవరు ఇస్తారు</option>
+      ${cl.length ? `<optgroup label="Customers · కస్టమర్లు">${cl.map(c => custOpt(c).replace('value="', 'value="c:')).join('')}</optgroup>` : ''}
+      ${MP_GROUP.map(([pl, lbl]) => { const L = mp.filter(p => p.place === pl); return L.length ? `<optgroup label="${lbl} – from salary">${L.map(p => `<option value="${p.k === 'pvbg' ? 'p' : 's'}:${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}
+      <option value="n:">Someone else – type the name</option></select>
+    <input id="cma${i}" class="rq" type="number" inputmode="decimal" min="1" placeholder="₹" aria-label="Amount">${rowX('cml', i)}
+    <input id="cmn${i}" class="rfull" autocomplete="off" placeholder="Name and place · పేరు" hidden aria-label="Name">
+    <small id="cmh${i}" class="note rfull" hidden>From salary · జీతం నుండి</small></div>`).join('') + addRowBtn('cml', 'Credit cash · తర్వాత ఇస్తారు');
+
+// read the whole form: numbers, rows and checks
+function saleRead() {
+  const F = $('#salef'); if (!F) return null;
+  const otp = F.dataset.otp === '1', trip = F.dataset.trip, online = F.dataset.online === '1', refill = F.dataset.refill === '1';
+  const base = +F.dataset.rate || 0, lessOn = !!$('#lrate'), rate = lessOn && val('lrate') !== '' ? +val('lrate') : $('#srate') && val('srate') !== '' ? +val('srate') : base;
+  const withN = otp ? (val('wotp') === '' ? 0 : +val('wotp')) : 0;
+  const nol = otp ? rowsRead('nol').map(r => ({qty: r.nq === '' ? 0 : +r.nq, by: r.nby, note: r.nfor})).filter(r => r.qty || r.by || r.note) : [];
+  const qty = otp ? withN + nol.reduce((a, r) => a + (r.qty || 0), 0) : Math.max(0, +val('qty') || 0);
+  const ccl = refill ? rowsRead('ccl').map(r => ({cust: r.cc, qty: r.ccq === '' ? 0 : +r.ccq, note: r.ccn})).filter(r => r.cust || r.qty) : [];
+  const cml = online ? [] : rowsRead('cml').map(r => ({who: r.cm, amt: r.cma === '' ? 0 : +r.cma, name: r.cmn})).filter(r => r.who || r.amt);
+  const amt = Math.round(qty * rate * 100) / 100, later = Math.round(cml.reduce((a, r) => a + (r.amt || 0), 0) * 100) / 100, collect = Math.round((amt - later) * 100) / 100;
+  const upi = +val('pupi') || 0, cash = trip ? Math.round((collect - upi) * 100) / 100 : +val('pcash') || 0;
+  const ccN = ccl.reduce((a, r) => a + (r.qty || 0), 0), missN = ccl.filter(r => r.cust === 'missed').reduce((a, r) => a + (r.qty || 0), 0);
+  let err = '';
+  if (otp && (!Number.isInteger(withN) || withN < 0)) err = 'Check the With OTP number.';
+  else if (nol.some(r => !(r.qty > 0) || !Number.isInteger(r.qty))) err = 'For each without-OTP row, enter how many.';
+  else if (nol.some(r => !r.by)) err = 'For each without-OTP row, choose who said (Prem or the in-charge).';
+  else if (nol.some(r => !r.note)) err = 'For each without-OTP row, write what it was for.';
+  else if (!(qty > 0)) err = otp ? 'Enter how many were sold with OTP (and without OTP rows).' : 'Enter how many.';
+  else if (ccl.some(r => !r.cust)) err = 'For each credit cylinder row, choose the customer (or Missed).';
+  else if (ccl.some(r => !(r.qty > 0))) err = 'For each credit cylinder row, enter how many.';
+  else if (ccl.some(r => r.cust === 'missed' && !r.note)) err = 'Missed cylinder: write what happened.';
+  else if (ccN > qty) err = `Credit cylinders (${ccN}) are more than the cylinders sold (${qty}).`;
+  else if (cml.some(r => !r.who)) err = 'For each credit cash row, choose who will pay.';
+  else if (cml.some(r => !(r.amt > 0))) err = 'For each credit cash row, enter the amount.';
+  else if (cml.some(r => r.who === 'n:' && !r.name)) err = 'Credit cash: write the name.';
+  else if (later > amt) err = `Credit cash (${rs(later)}) is more than the sale (${rs(amt)}).`;
+  else if (lessOn && !(rate >= 0 && rate < base) && !isOwner()) err = `The lower price must be less than ${rs(base)} (0 for free).`;
+  else if (lessOn && !isOwner() && S.form.lwhy !== 'nc' && !val('lby')) err = 'Choose who allowed the lower price.';
+  else if (lessOn && !isOwner() && S.form.lwhy === 'nc' && !val('lref')) err = 'Write the consumer number (new connection).';
+  else if (!online && trip && upi > collect) err = `PhonePe is more than ${rs(collect)}.`;
+  else if (!online && !trip && Math.round((upi + cash) * 100) !== Math.round(collect * 100)) err = upi + cash < collect ? `PhonePe + cash is ${rs(collect - upi - cash)} less than ${rs(collect)}.` : `PhonePe + cash is ${rs(upi + cash - collect)} more than ${rs(collect)}.`;
+  return {otp, trip, online, refill, base, rate, lessOn, withN, nol, qty, ccl, cml, amt, later, collect, upi, cash, ccN, missN, err};
+}
+function saleCalc() {
+  const c = saleRead(); if (!c) return;
+  const set = (id, h) => { const e = $('#' + id); if (e) e.innerHTML = h; };
+  set('ssold', c.qty); set('samt', rs(c.amt)); set('samtq', `${c.qty} × ${rs(c.rate)}`); set('slater', rs(c.later)); set('snow', rs(c.collect));
+  if (c.refill) set('semp', `${c.qty - c.ccN} of ${c.qty}`);
+  rowsOf('ccl').forEach((_, i) => { const n = $('#ccn' + i); if (n) n.hidden = val('cc' + i) !== 'missed'; });
+  rowsOf('cml').forEach((_, i) => { const v = val('cm' + i), n = $('#cmn' + i), h = $('#cmh' + i); if (n) n.hidden = v !== 'n:'; if (h) h.hidden = !/^[ps]:/.test(v); });
+  if (c.trip) set('stcash', rs(c.cash));
+  const chk = $('#schk');
+  if (chk) { const money = c.online ? 'Paid online to BPCL' : !c.amt ? 'Free – nothing to collect · ఉచితం' : c.trip ? `PhonePe ${rs(c.upi)} · cash with you ${rs(c.cash)}` : `PhonePe ${rs(c.upi)} + cash ${rs(c.cash)}`;
+    chk.innerHTML = c.err ? `<b class="neg">${esc(c.err)}</b>` : `<b class="pos">✓ ${c.qty} × ${esc(itemName(S.form.item || S.form.titem))} = ${rs(c.amt)}</b><br>${c.later ? `Later ${rs(c.later)} · ` : ''}${money}`; }
+}
+function saleWire() { const F = $('#salef'); if (!F) return; F.oninput = saleCalc; F.onchange = saleCalc; saleCalc(); }
+const saleArgs = c => ({p_with_otp: c.otp ? c.withN : undefined, p_qty: c.otp ? undefined : c.qty,
+  p_no_otp: c.nol.map(r => ({qty: r.qty, by: r.by, note: r.note})),
+  p_cred_cyl: c.ccl.map(r => r.cust === 'missed' ? {missed: true, qty: r.qty, note: r.note} : {customer: r.cust, qty: r.qty}),
+  p_cred_cash: c.cml.map(r => r.who.startsWith('c:') ? {who: 'customer', id: r.who.slice(2), amount: r.amt} : r.who.startsWith('p:') ? {who: 'staff', kind: 'pvbg', id: r.who.slice(2), amount: r.amt}
+    : r.who.startsWith('s:') ? {who: 'staff', kind: 'sec', id: r.who.slice(2), amount: r.amt} : {who: 'name', name: r.name, amount: r.amt}),
+  p_upi: c.upi || undefined});
+// the three numbered boxes, shared by the counter and the delivery trip
+async function saleBoxes({it, rate, otp, refill, online, cl, trip, newAct, f}) {
+  const mp = online ? [] : await moneyPeople(), q0 = f.keep && f.keep.qty ? +f.keep.qty : 1;
+  const box = (n, t, te, body) => `<div class="sbox"><h3><b>${n}</b>${t} <span class="te">${te}</span></h3>${body}</div>`;
+  return box(1, refill ? 'Cylinders sold' : 'How many', refill ? 'అమ్మిన సిలిండర్లు' : 'ఎన్ని', otp
+      ? `<div class="orow"><label for="wotp">With OTP<small>ఓటీపీతో</small></label><input id="wotp" type="number" inputmode="numeric" min="0" placeholder="0"><span>nos</span></div>
+         <p class="note" style="margin:10px 0 4px"><b>Without OTP</b> – only when Prem or the in-charge said · ఓటీపీ లేకుండా</p>${noOtpRows()}`
+      : `<div class="step"><button data-act="qty-">−</button><input id="qty" type="number" inputmode="numeric" value="${q0}"><button data-act="qty+">+</button></div>`)
+    + `<div class="sumrow"><span>Total sold · మొత్తం అమ్మినవి</span><b id="ssold" style="font-size:20px">0</b></div>`
+    + (refill ? box(2, 'Empties', 'ఖాళీలు', `<p class="note" style="margin:0 0 4px">Only if an empty did not come back: who owes it.</p>${credCylRows(cl, newAct, trip)}
+      <div class="sumrow"><span>Empties received · వచ్చిన ఖాళీలు</span><b id="semp">0</b></div>`) : '')
+    + box(refill ? 3 : 2, 'Money', 'డబ్బు', `<div class="sumrow"><span>To collect · మొత్తం<small id="samtq" style="display:block;color:var(--mute)"></small></span><b id="samt" style="font-size:20px">₹0</b></div>
+      ${online ? '<div class="pill ok" style="margin-top:8px">Paid online to BPCL</div>' : `<p class="note" style="margin:8px 0 4px"><b>Credit cash</b> – will pay later · తర్వాత ఇస్తారు</p>${credCashRows(cl, mp)}
+      <div class="sumrow"><span>Collect now · ఇప్పుడు వసూలు</span><b id="snow" style="font-size:20px">₹0</b></div>
+      <div class="paybox"><label for="pupi">PhonePe · ఫోన్‌పే (₹)</label><input id="pupi" type="number" inputmode="decimal" min="0" placeholder="0">
+      ${trip ? '<div class="sumrow" style="border:0"><span>Cash with you · మీ దగ్గర నగదు</span><b id="stcash">₹0</b></div>'
+        : `<label for="pcash">Cash · నగదు (₹)</label><input id="pcash" type="number" inputmode="decimal" min="0" placeholder="0">${denomBox({target: 'pcash', title: 'Count the notes · నోట్లు లెక్కించండి'})}
+        <div class="chips" style="margin-top:8px"><button class="mini" data-act="sall" data-v="cash">All cash ✓</button><button class="mini" data-act="sall" data-v="upi">All PhonePe ✓</button></div>`}</div>`}`)
+    + `<div id="schk" class="schk"></div>`;
+}
+// less than the price, or free: who allowed it (or: for a new connection)
+function lessBox(it, rate) {
+  const f = S.form;
+  if (isOwner()) return `<label for="lrate">Price each · ధర (₹)</label><input id="lrate" type="number" inputmode="decimal" min="0" value="${rate}"><p class="note">Fixed price ${rs(rate)}.</p>`;
+  if (!f.less) return `<p class="note" style="margin:6px 0 0">Price ${rs(rate)} each – fixed by the main office. <button class="linkb" data-set="less" data-v="1">Less or free? · తక్కువ / ఉచితం</button></p>`;
+  const ps = permitters().filter(p => p.id !== S.me.id), nc = it.kind !== 'cylinder';
+  if (!nc && f.lwhy === 'nc') f.lwhy = 'permit'; f.lwhy = f.lwhy || 'permit';
+  return `<div class="paybox" style="border-color:#e6b800"><div class="row"><b>Less or free · తక్కువ / ఉచితం</b><button class="mini ghost" data-set="less" data-v="">✕ Normal price</button></div>
+    <label for="lrate">Price each · ధర (₹) – 0 for free</label><input id="lrate" type="number" inputmode="decimal" min="0" placeholder="0">
+    <div class="chips" style="margin-top:8px"><button class="chip ${f.lwhy === 'permit' ? 'on' : ''}" data-set="lwhy" data-v="permit">Someone allowed it · అనుమతి</button>${nc ? `<button class="chip ${f.lwhy === 'nc' ? 'on' : ''}" data-set="lwhy" data-v="nc">New connection – not given then</button>` : ''}</div>
+    ${f.lwhy === 'nc' ? `<label for="lref">Consumer no. and name · కన్స్యూమర్ నంబర్</label><input id="lref" autocomplete="off" placeholder="e.g. 123456 – Amulu, Netteri"><p class="note">No permission needed. It shows in Today's entries.</p>`
+      : `<label for="lby">Who allowed it? · ఎవరు అనుమతి ఇచ్చారు</label><select id="lby"><option value="">— choose —</option>${ps.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+        <p class="note">They will be asked to confirm. If they say No, the difference is taken from your salary.</p>`}</div>`;
+}
+
 V.sale = async () => {
+  const b = S.branch, f = S.form;
+  if (f.editOf || f.type === 'bda' || LEGACY) return V.saleOld();
+  const hasBda = S.ref.customers.some(c => c.active && c.kind === 'bda' && c.branch_id === b);
+  const types = TYPES.filter(t => ['counter', 'online'].includes(t[0]) || (t[0] === 'bda' && hasBda)).filter(t => S.ref.items.some(i => rateFor(i.id, b, t[0]) !== null));
+  if (!f.type || !types.some(t => t[0] === f.type)) f.type = (types[0] || [])[0];
+  const items = for47(S.ref.items.filter(i => rateFor(i.id, b, f.type) !== null), b);
+  if (!items.some(i => i.id === f.item)) f.item = (items[0] || {}).id;
+  const it = S.ref.items.find(i => i.id === f.item) || {}, rate = f.item ? rateFor(f.item, b, f.type) : 0;
+  const refill = it.kind === 'cylinder' && REFILL.includes(f.type), otp = otpNeeded(f.item, f.type), online = f.type === 'online';
+  const cl = S.ref.customers.filter(c => c.active && (it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial' && c.branch_id === b));
+  const fullHere = it.kind === 'cylinder' ? await get('v_stock_now', `branch_id=eq.${b}&item_id=eq.${f.item}&state=eq.full&select=qty`).then(r => r.reduce((a, x) => a + Number(x.qty), 0)).catch(() => null) : null;
+  const shopRate = it.category === 'commercial' && canDiscount() && !isOwner();
+  return bar('Sale · అమ్మకం', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}<div class="card" id="salef" data-rate="${rate}" data-otp="${otp ? 1 : 0}" data-refill="${refill ? 1 : 0}" data-online="${online ? 1 : 0}">
+    <label style="margin-top:0">Sale type · అమ్మకం రకం</label><div class="chips">${types.map(t => `<button class="chip ${t[0] === f.type ? 'on' : ''}" data-set="type" data-v="${t[0]}">${t[1]}<span class="te" style="color:inherit;opacity:.8">${t[2]}</span></button>`).join('')}</div>
+    <label>Item · సిలిండర్ / వస్తువు</label><div class="chips">${items.map(i => `<button class="chip ${i.id === f.item ? 'on' : ''}" data-set="item" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>
+    ${fullHere !== null && fullHere <= 0 ? `<p class="note" style="background:#fff8d6;padding:8px;border-radius:8px">The app shows <b>no full ${esc(it.name || '')}</b> here. If a load or cylinders from the other godown came in, enter that first: My day › ${b === 'VJ' ? 'Load from plant' : 'Coming in'}.</p>` : ''}
+    ${shopRate ? `<label for="srate">Rate per cylinder · రేటు</label><input id="srate" type="number" inputmode="decimal" value="${rate}"><p class="note">MRP ${rs(rate)}. Type the shop's rate (not more than the MRP).</p>` : online ? `<p class="note">Price ${rs(rate)} each – paid online to BPCL.</p>` : lessBox(it, rate)}
+    ${it.kind === 'cylinder' ? fromChips(b, f, it) : ''}
+    ${await saleBoxes({it, rate, otp, refill, online, cl, newAct: 'newcust', f})}
+    <div id="err" class="err"></div><button class="btn yel" data-act="savesale2">Save · సేవ్</button></div></div>`;
+};
+
+// the delivery boys' trip sale: the same rows; cash stays with them until they hand over
+V.tripsale = async () => {
+  if (LEGACY) return V.tripsaleOld();
+  const {ti, T, can} = await tripCtx(), f = S.form;
+  if (!T || !T.incharge_ok) return bar('Sales · అమ్మకాలు', '', 'mydeliveries') + startFirst() + bnav('tripsale');
+  const b = T.branch_id, sm = tripSum(ti), custs = can ? await rpc('trip_customers', {p_trip: T.id}).catch(() => []) : [];
+  const items = for47(S.ref.items.filter(i => rateFor(i.id, b, 'home_delivery') !== null), b);
+  if (!items.some(i => i.id === f.titem)) f.titem = (items[0] || {}).id;
+  const it = S.ref.items.find(i => i.id === f.titem) || {}, rate = rateFor(f.titem, b, 'home_delivery') || 0, refill = it.kind === 'cylinder', otp = refill && it.category === 'domestic';
+  const cl = custs.filter(c => it.category === 'commercial' ? c.kind === 'commercial' : c.kind !== 'commercial');
+  const form = !can ? notInc(T) : `<div class="card" id="salef" data-rate="${rate}" data-otp="${otp ? 1 : 0}" data-refill="${refill ? 1 : 0}" data-online="0" data-trip="${T.id}">
+    <label for="titem" style="margin-top:0">Item · వస్తువు</label><select id="titem" data-sel="titem">${items.map(i => `<option value="${i.id}" ${f.titem === i.id ? 'selected' : ''}>${esc(i.name)} – ${rs(rateFor(i.id, b, 'home_delivery'))}</option>`).join('')}</select>
+    ${await saleBoxes({it, rate, otp, refill, online: false, cl, trip: T.id, newAct: 'tnewcust', f})}
+    <div id="err" class="err"></div><button class="btn yel" data-act="savetsale2" data-trip="${T.id}">Save · సేవ్</button></div>`;
+  // one line per sale (the rows of one sale together)
+  const groups = [], seen = new Map();
+  for (const s of ti.sales || []) { const k = s.set_id || s.id; if (!seen.has(k)) { seen.set(k, {k, set: s.set_id, rows: []}); groups.push(seen.get(k)); } seen.get(k).rows.push(s); }
+  const gLine = g => { const r = g.rows, s0 = r[0], q = r.reduce((a, s) => a + s.qty, 0), amt = r.reduce((a, s) => a + Number(s.amount), 0), upi = r.reduce((a, s) => a + Number(s.upi || 0), 0), later = r.reduce((a, s) => a + Number(s.later || 0), 0);
+    const owe = r.filter(s => s.customer_name && isCyl(s.item_id) && s.qty - s.empties > 0).map(s => esc(s.customer_name) + ' owes ' + (s.qty - s.empties)), miss = r.reduce((a, s) => a + Number(s.missed || 0), 0), cx = s0.cancelled;
+    return `<li class="${cx ? 'cxl' : ''}"><div>${q} × ${esc(itemName(s0.item_id))}${!g.set && s0.customer_name ? ' · ' + esc(s0.customer_name) : ''}
+      <small>${hm(s0.created_at)} · ${s0.pay_mode === 'credit' ? 'credit' : (upi ? 'PhonePe ' + rs(upi) + ' + ' : '') + 'cash ' + rs(amt - upi - later)}${later ? ' · later ' + rs(later) : ''}${r.map(otpInfo).join('')}${owe.length ? ' · ' + owe.join(', ') : ''}${miss ? ' · ' + miss + ' empty missed' : ''}${cx ? ' · cancelled' : ''}</small></div>
+      <span class="amt">${rs(amt)}</span>${can && !cx ? `<button class="mini ghost" ${g.set ? `data-tsetx="${g.set}"` : `data-tsx="${s0.id}"`} aria-label="Cancel">✕</button>` : ''}</li>`; };
+  return bar('Sales · అమ్మకాలు', BR[b] + ' · in-charge ' + T.incharge_name, 'mydeliveries') + `<div class="pad">${form}
+    <div class="card"><h2>This trip · ఈ ట్రిప్</h2><div class="tstat" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><span>Cylinders</span><b>${sm.cyl}</b></div><div><span>Sales</span><b>${rs(sm.amt)}</b></div><div><span>PhonePe</span><b>${rs(sm.upi)}</b></div></div>
+      ${sm.credit ? `<p class="note">Credit: ${rs(sm.credit)}</p>` : ''}
+      <ul class="list">${groups.slice().reverse().map(gLine).join('') || '<li class="note">No sales yet.</li>'}</ul></div>
+  </div>${bnav('tripsale')}`;
+};
+
+const setOtp = (rows, sotp) => { const L = sotp.filter(l => rows.some(s => s.id === l.sale_id)); if (!L.length) return '';
+  const w = L.filter(l => l.otp === 'otp').reduce((a, l) => a + l.qty, 0), n = L.filter(l => l.otp === 'no_otp');
+  return ' · OTP ' + w + (n.length ? ' · without OTP ' + n.map(l => l.qty + ' (' + esc(otpWhy(l.reason, l.by_staff, l.note)) + ')').join(', ') : ''); };
+// Today's entries: the rows of one sale shown as one line, with its money and any lower price
+function setLines(sales, cash, permits, canCancel, sotp) {
+  const sets = new Map();
+  for (const s of sales) { const o = s.reverses ? sales.find(x => x.id === s.reverses) : s; if (!o || !o.set_id) continue;
+    const g = sets.get(o.set_id) || sets.set(o.set_id, {id: o.set_id, rows: [], rev: []}).get(o.set_id); (s.reverses ? g.rev : g.rows).push(s); }
+  const MODE = {cash: 'cash', with_delivery: 'cash', bank: 'PhonePe', due: 'later', prem: 'from salary', bpcl: 'paid online'};
+  return [...sets.values()].filter(g => g.rows.length).sort((a, b) => b.rows[0].created_at.localeCompare(a.rows[0].created_at)).map(g => {
+    const r = g.rows, s0 = r[0], q = r.reduce((a, s) => a + s.qty, 0), amt = r.reduce((a, s) => a + Number(s.amount), 0), cx = g.rev.length > 0;
+    const money = cash.filter(c => c.group_id === g.id && !c.reverses && c.entry_type === 'sale' || (c.group_id === g.id && c.entry_type === 'upi_collection' && c.mode === 'bank'));
+    const mtxt = money.map(c => MODE[c.mode] === 'later' ? 'later ' + esc(c.paid_to || '') + ' ' + rs(c.amount) : MODE[c.mode] === 'from salary' ? esc(c.paid_to || '') + ' (salary) ' + rs(c.amount) : (MODE[c.mode] || c.mode) + ' ' + rs(c.amount)).join(' + ');
+    const owe = r.filter(s => s.customer_id && s.qty - s.empties_received > 0).map(s => esc(s.customer_name) + ' owes ' + (s.qty - s.empties_received) + ' empty');
+    const pm = permits.filter(p => p.set_id === g.id).map(p => `<br><b style="color:#b07d00">${Number(p.rate) ? rs(p.rate) + ' each instead of ' + rs(p.list_rate) : 'Free (price ' + rs(p.list_rate) + ')'}</b> – ${p.why === 'nc' ? 'new connection: ' + esc(p.ref || '') : p.status === 'waiting' ? 'waiting for ' + esc(p.asked_name) + ' to confirm' : p.status === 'ok' ? esc(p.answered_name) + ' allowed ✓' : p.status === 'refused' ? esc(p.answered_name) + ' said No – ' + rs(p.diff) + ' from ' + esc(p.by_name) + "'s salary" : 'cancelled'}`).join('');
+    const rv = g.rev[0];
+    return `<li class="${cx ? 'cxl' : ''}"><div>${q} × ${esc(itemName(s0.item_id))} · ${esc((TYPES.find(x => x[0] === s0.sale_type) || [, s0.sale_type])[1])}<small>${hm(s0.created_at)} · ${esc(staffName(s0.created_by))}${s0.delivered_by ? ' (delivery)' : ''}${setOtp(r, sotp)}${owe.length ? ' · ' + owe.join(', ') : ''}${mtxt ? '<br>' + mtxt : ''}${pm}${rv ? `<br><b class="neg">Cancelled</b> by ${esc(staffName(rv.created_by))} at ${hm(rv.created_at)} – ${esc(String(rv.note || '').replace(/^Cancelled: /, ''))}` : ''}</small></div>
+      <span class="amt">${rs(amt)}</span>${canCancel && !cx && !s0.delivered_by ? `<button class="mini ghost" data-setx="${g.id}">Cancel</button>` : ''}</li>`; }).join('');
+}
+
+/* ---- Free / less price: the person who allowed it confirms (home card) ---- */
+async function permitCard() {
+  const L = await rpc('permits_waiting', {}).catch(() => []); if (!L || !L.length) return '';
+  const mine = L.filter(p => p.mine), others = L.filter(p => !p.mine);
+  const li = p => `<li style="display:block"><div><b>${p.qty} × ${esc(p.item_name)} for ${Number(p.rate) ? rs(p.rate) + ' each' : 'free'}</b> <small>(price ${rs(p.list_rate)} – ${rs(p.diff)} less)</small>
+    <small style="display:block">${esc(p.by_name)} · ${esc(p.branch_name)} · ${dmy(p.day)} ${hm(p.created_at)}${p.mine ? '' : ' · asked ' + esc(p.asked_name)}</small></div>
+    ${p.mine && !S.viewAs ? `<div class="chips" style="margin-top:6px"><button class="mini" data-pmok="${p.id}">Yes, I allowed · అవును</button><button class="mini ghost" data-pmno="${p.id}">No · లేదు</button></div>` : ''}</li>`;
+  return `<div class="card" style="border-color:#e6b800"><h2>Less or free – did you allow it? · అనుమతి</h2><ul class="list">${mine.map(li).join('')}${others.map(li).join('')}</ul>
+    ${mine.length ? '<p class="note">If you say No, the difference is taken from their salary.</p>' : ''}</div>`;
+}
+
+/* ---- Salary & advances: Prem sees everyone; each person sees only their own ---- */
+const SM_KIND = {cylinder: 'From salary', price: 'From salary', advance: 'Advance', shortage: 'Cash difference', absent: 'Leave days', gift: 'Help', cut: 'Adjusted in salary', repaid: 'Paid back'};
+const SM_PLUS = ['cylinder', 'price', 'advance', 'shortage', 'absent'], SM_MINUS = ['cut', 'repaid'];
+const smLines = (lines, owner) => `<ul class="list">${lines.map(x => `<li class="${x.cancelled ? 'cxl' : ''}"><div>${esc(x.note || SM_KIND[x.kind])}<small>${dmy(x.day)}${x.branch ? ' · ' + esc(x.branch) : ''}${x.cancelled ? ' · removed' + (owner && x.cancel_reason ? ': ' + esc(x.cancel_reason) : '') : ''}</small></div>
+  <span class="amt ${SM_MINUS.includes(x.kind) ? 'pos' : ''}">${SM_MINUS.includes(x.kind) ? '−' : x.kind === 'gift' ? '' : '+'}${rs(x.amount)}</span>${owner && !x.cancelled && !['cylinder', 'price'].includes(x.kind) ? `<button class="mini ghost" data-smx="${x.id}" aria-label="Remove">✕</button>` : ''}</li>`).join('') || '<li class="note">Nothing yet.</li>'}</ul>`;
+const smHead = m => `<div class="kpis"><div class="kpi"><span>To adjust in salary · జీతంలో సర్దుబాటు</span><b>${rs(m.owes)}</b></div>${Number(m.gifts) ? `<div class="kpi"><span>Help given · సహాయం</span><b>${rs(m.gifts)}</b></div>` : ''}</div>`;
+async function myMoneyCard() {
+  if (isOwner()) return '';
+  const m = await rpc('my_staff_money', {}).catch(() => null); if (!m) return '';
+  return `<div class="card"><div class="row"><h2 style="margin:0">💰 Salary & advances · జీతం & అడ్వాన్స్</h2><b style="text-align:right">${rs(m.owes)}</b></div><p class="note">Only you and Prem see this.</p><button class="btn ghost" data-go="mymoney">See details</button></div>`;
+}
+V.mymoney = async () => {
+  const m = await rpc('my_staff_money', {}).catch(() => null);
+  return bar('Salary & advances', 'జీతం & అడ్వాన్స్', homeView()) + `<div class="pad">${m ? smHead(m) + `<div class="card"><p class="note" style="margin-top:0">Only you and Prem see this page.</p>${smLines(m.lines, false)}</div>` : '<p class="note">Nothing yet.</p>'}</div>`;
+};
+V.salary = async () => {
+  const f = S.form;
+  if (f.smp) { const [k, id] = f.smp.split(':'), m = await rpc('staff_money_person', {p_kind: k, p_id: id});
+    return bar(m.name, m.place + ' · Salary & advances', 'salary') + `<div class="pad">${smHead(m)}
+      <div class="card"><h2>Add · చేర్చండి</h2><div class="chips">${[['advance', 'Advance'], ['gift', 'Help (no need to return)'], ['shortage', 'Cash difference'], ['absent', 'Leave days'], ['cut', 'Adjusted in salary'], ['repaid', 'Paid back']].map(x => `<button class="chip ${f.smk === x[0] ? 'on' : ''}" data-set="smk" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+        ${f.smk ? `<label for="smamt">Amount (₹)</label><input id="smamt" type="number" inputmode="decimal" min="1"><label for="smday">Date</label><input id="smday" type="date" value="${today()}"><label for="smnote">Note (optional)</label><input id="smnote" autocomplete="off" placeholder="${f.smk === 'gift' ? 'e.g. medical help, incentive, relief' : 'e.g. for December'}">
+          <div id="err" class="err"></div><button class="btn yel" data-act="savesm">Save · సేవ్</button>` : '<p class="note">Choose what it is.</p>'}</div>
+      <div class="card"><h2>Lines · వివరాలు</h2>${smLines(m.lines, true)}</div><p class="note">Only you and ${esc(m.name)} see this. Help lines are not counted to adjust.</p></div>`; }
+  const L = await rpc('staff_money_list', {}), q = (f.smq || '').toLowerCase();
+  const grp = pl => { const X = L.filter(p => p.place === pl && (!q || p.name.toLowerCase().includes(q))); return X.length ? `<div class="card"><h2>${esc(pl)}</h2><ul class="list">${X.map(p => `<li><button class="sumrow" data-set="smp" data-v="${p.kind}:${p.id}"><span>${esc(p.name)}${p.desig ? `<small style="display:block;color:var(--mute)">${esc(p.desig)}</small>` : ''}</span><b class="${Number(p.owes) ? 'neg' : ''}">${Number(p.owes) ? rs(p.owes) : '–'}</b></button></li>`).join('')}</ul></div>` : ''; };
+  return bar('Salary & advances', 'జీతం & అడ్వాన్స్ · only you see this', 'owner') + `<div class="pad"><div class="kpis"><div class="kpi"><span>To adjust in salaries</span><b>${rs(L.reduce((a, p) => a + Number(p.owes), 0))}</b></div><div class="kpi"><span>Help given</span><b>${rs(L.reduce((a, p) => a + Number(p.gifts), 0))}</b></div></div>
+    <input id="smq" data-sel="smq" placeholder="Search a name" value="${esc(f.smq || '')}" style="margin-bottom:10px">
+    ${['PVBG', 'PV Schools', 'PV Girls Home'].map(grp).join('')}<p class="note">Salaries will be added here later. Cylinders taken on salary come here by themselves.</p></div>`;
+};
+
+/* ---- Sale (before v52: used to change an old entry, and for BDA) ---- */
+V.saleOld = async () => {
   const b = S.branch, f = S.form;
   // Home delivery sales are entered by the delivery boys in their trip (no double entry); BDA only where there are BDA customers
   const hasBda = S.ref.customers.some(c => c.active && c.kind === 'bda' && c.branch_id === b), ed0 = f.editOf ? f.type : null;
@@ -1516,7 +1758,7 @@ V.services = async () => {
   const std = conn && f.sitem ? rateFor(f.sitem, b, stype) : null, inp = (id, label, attrs = '') => `<label for="${id}">${label}</label><input id="${id}" autocomplete="off" ${attrs}>`;
   const ticks = conn ? SVC_GIVE : tv ? TV_TICKS[f.sk] : f.sk === 'dpr_change' ? [['dpr', 'New DPR given from stock', 'కొత్త డీపీఆర్']] : [];
   return bar('Services · సేవలు', BR[b] + ' · ' + dayLabel(t), homeView()) + `<div class="pad">${dayBox()}<div class="card">
-    <div class="chips">${SVC.map(k => `<button class="chip ${f.sk === k[0] ? 'on' : ''}" data-set="sk" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>
+    <div class="chips">${SVC.filter(k => k[0] !== 'mobile_update').map(k => `<button class="chip ${f.sk === k[0] ? 'on' : ''}" data-set="sk" data-v="${k[0]}">${k[1]}</button>`).join('')}</div>
     ${(conn || tv) && cyls.length > 1 ? `<label>Cylinder</label><div class="chips">${cyls.map(i => `<button class="chip ${f.sitem === i.id ? 'on' : ''}" data-set="sitem" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>` : ''}
     ${inp('scno', 'Consumer number · కన్స్యూమర్ నంబర్ *')}
     ${['nc', 'nc_double'].includes(f.sk) ? inp('skyc', 'KYC ID *') : ''}${conn ? inp('ssv', 'SV number *') : ''}${tv ? inp('ssv', 'TV number · టీవీ నంబర్ *') : ''}
@@ -1524,7 +1766,7 @@ V.services = async () => {
     ${inp('smob', (f.sk === 'mobile_update' ? 'New mobile number' : 'Customer mobile') + (f.sk === 'ekyc' ? '' : ' *') + ' · మొబైల్', 'type="tel" inputmode="numeric" maxlength="10"')}
     ${['name_change', 'dpr_change'].includes(f.sk) ? inp('swhy', 'Reason · కారణం *', `placeholder="${f.sk === 'name_change' ? 'e.g. owner died, given to son' : 'e.g. leaking, damaged'}"`) : ''}
     ${ticks.length ? `<label>${f.sk === 'tv_out' ? 'What came back · వచ్చినవి' : 'What was given · ఇచ్చినవి'} (tick)</label><div class="chips">${ticks.map(g => `<button class="chip ${(f.give || []).includes(g[0]) ? 'on' : ''}" data-stog="${g[0]}">${(f.give || []).includes(g[0]) ? '☑' : '☐'} ${g[1]}</button>`).join('')}</div>` : ''}
-    <label for="samt">${f.sk === 'tv_out' ? 'Deposit paid back to the customer (₹) · తిరిగి ఇచ్చిన డిపాజిట్ *' : f.sk === 'tv_in' ? 'Amount collected (₹) – 0 if nothing · వసూలు' : 'Amount charged · వసూలు (₹)' + (conn ? ' *' : '')}</label><input id="samt" type="number" inputmode="decimal" value="${std ?? ''}">${std != null ? `<p class="note">Price list: ${rs(std)}. If you charge a different amount, the main office sees it.</p>` : ''}
+    <label for="samt">${f.sk === 'tv_out' ? 'Deposit paid back to the customer (₹) – 0 if nothing · తిరిగి ఇచ్చిన డిపాజిట్ *' : f.sk === 'tv_in' ? 'Amount collected (₹) – 0 if nothing · వసూలు' : 'Amount charged · వసూలు (₹)' + (conn ? ' *' : '')}</label><input id="samt" type="number" inputmode="decimal" value="${std ?? ''}">${std != null ? `<p class="note">Price list: ${rs(std)}. If you charge a different amount, the main office sees it.</p>` : ''}
     <label for="supi">Of this, ${f.sk === 'tv_out' ? 'paid' : ''} by PhonePe (₹)</label><input id="supi" type="number" inputmode="decimal" placeholder="0">
     ${inp('snote', 'Note')}
     <p class="note">${f.sk === 'tv_out' ? `The empty cylinder and regulator are added to the ${BR[b]} stock. The deposit paid back comes out of ${S.me.holds_cash ? 'your cash' : `the ${BR[b]} cash`}.` : (S.me.holds_cash ? 'The cash stays with you.' : `The cash goes into the ${BR[b]} cash.`) + (conn ? ' The ticked cylinder, DPR, hose and Blue Book come off the stock.' : tv ? ' The full cylinder and regulator come off the stock.' : '')} The same consumer number cannot be entered twice.</p>
@@ -1924,7 +2166,9 @@ V.entries = async () => {
   const sotp = sales.length ? await get('sale_otp', `sale_id=in.(${sales.map(x => x.reverses || x.id).join(',')})&order=id`).catch(() => []) : [];
   const otpOf = x => { const l = sotp.filter(o => o.sale_id === (x.reverses || x.id)); if (!l.length) return otpText(x);
     return 'OTP ' + l.filter(o => o.otp === 'otp').reduce((a, o) => a + o.qty, 0) + ' · without OTP ' + l.filter(o => o.otp === 'no_otp').map(o => o.qty + ' (' + otpWhy(o.reason, o.by_staff, o.note) + ')').join(', '); };
-  const rowsS = sales.filter(s => !(s.reverses && idsS.has(s.reverses)) && !oldS.has(s.id) && !(s.reverses && oldS.has(s.reverses))).map(s => `<li class="${revS.has(s.id) ? 'cxl' : ''}"><div>${s.reverses ? '↩ Cancelled: ' : ''}${Math.abs(s.qty)} × ${esc(itemName(s.item_id))} · ${esc((TYPES.find(x => x[0] === s.sale_type) || [, s.sale_type])[1])}<small>${whenTyped(s)} · ${esc(staffName(s.created_by))} · ${esc({cash: 'paid now', credit: 'credit', online_bpcl: 'paid online', upi: 'UPI'}[s.pay_mode] || s.pay_mode)}${s.otp ? ' · ' + esc(otpOf(s)) : ''}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}${splitText(s.id)}${was({kind: 'sale', id: s.id})}${cxl(revS.get(s.id))}</small></div><span class="amt ${s.amount < 0 ? 'neg' : ''}">${rs(s.amount)}</span>${canCancel && !s.reverses && !cancelledS.has(s.id) ? (NC_SALE.includes(s.sale_type) && /^Consumer /.test(s.note || '') ? '<button class="mini ghost" data-go="services">Services ›</button>' : `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(s.created_by) ? `<button class="mini" data-edit="sale" data-id="${s.id}">✎ Change</button>` : ''}<button class="mini ghost" data-cancel="sale" data-id="${s.id}">Cancel</button></span>`) : ''}</li>`).join('');
+  const setRow = s => s.set_id || (s.reverses && (sales.find(x => x.id === s.reverses) || {}).set_id), permits = sales.some(s => s.set_id) ? await rpc('price_permits_day', {p_branch: b, p_day: t}).catch(() => []) : [];
+  const rowsSet = setLines(sales, cash, permits, canCancel, sotp);
+  const rowsS = rowsSet + sales.filter(s => !setRow(s) && !(s.reverses && idsS.has(s.reverses)) && !oldS.has(s.id) && !(s.reverses && oldS.has(s.reverses))).map(s => `<li class="${revS.has(s.id) ? 'cxl' : ''}"><div>${s.reverses ? '↩ Cancelled: ' : ''}${Math.abs(s.qty)} × ${esc(itemName(s.item_id))} · ${esc((TYPES.find(x => x[0] === s.sale_type) || [, s.sale_type])[1])}<small>${whenTyped(s)} · ${esc(staffName(s.created_by))} · ${esc({cash: 'paid now', credit: 'credit', online_bpcl: 'paid online', upi: 'UPI'}[s.pay_mode] || s.pay_mode)}${s.otp ? ' · ' + esc(otpOf(s)) : ''}${s.customer_name ? ' · ' + esc(s.customer_name) : ''}${splitText(s.id)}${was({kind: 'sale', id: s.id})}${cxl(revS.get(s.id))}</small></div><span class="amt ${s.amount < 0 ? 'neg' : ''}">${rs(s.amount)}</span>${canCancel && !s.reverses && !cancelledS.has(s.id) ? (NC_SALE.includes(s.sale_type) && /^Consumer /.test(s.note || '') ? '<button class="mini ghost" data-go="services">Services ›</button>' : `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(s.created_by) ? `<button class="mini" data-edit="sale" data-id="${s.id}">✎ Change</button>` : ''}<button class="mini ghost" data-cancel="sale" data-id="${s.id}">Cancel</button></span>`) : ''}</li>`).join('');
   const OWN_CASH = ['expense', 'other_income', 'prem_payment'];   // v48b · Mouna / Suresh: their money in and For Sir lines show too
   const rowsC = cash.filter(c => !c.ref_sale && (c.mode !== 'with_delivery' || OWN_CASH.includes(c.entry_type) || (c.reverses && cash.some(o => o.id === c.reverses && OWN_CASH.includes(o.entry_type)))) && !(['due', 'shortage'].includes(c.mode) && c.entry_type !== 'write_off') && !(c.mode === 'bpcl' && c.entry_type === 'bpcl_payment') && c.mode !== 'prem' && !(c.reverses && idsC.has(c.reverses)) && !oldC.has(c.id) && !(c.reverses && oldC.has(c.reverses))).map(c => `<li class="${revC.has(c.id) ? 'cxl' : ''}"><div>${c.entry_type === 'prem_payment' ? '<b>For Sir</b> · ' : ''}${esc(c.entry_type === 'prem_funds' ? c.particulars : c.head ? [c.head, c.sub_head, c.paid_to].filter(Boolean).join(' › ') + (c.particulars && !c.particulars.startsWith(c.head) && c.particulars !== c.sub_head ? ' – ' + c.particulars : '') : c.particulars)}<small>${whenTyped(c)} · ${esc(staffName(c.created_by))} · ${esc({cash: 'cash', bank: c.bank_id ? bankName(c.bank_id) : 'UPI/bank', bpcl: 'with BPCL', due: 'customer due', shortage: 'staff shortage', with_delivery: (c.staff_id ? staffName(c.staff_id) : 'staff') + "'s cash"}[c.mode] || c.mode)}${c.used_for && c.used_for !== b ? ' · used for ' + esc(BR[c.used_for] || c.used_for) : ''}${c.denoms ? '<br>' + esc(denomText(c.denoms)) : ''}${trOf.get(c.group_id) && c.mode === 'cash' && cashChain(trOf.get(c.group_id)) ? '<br>Carried: ' + cashChain(trOf.get(c.group_id)) : ''}${was({kind: 'cash', group_id: c.group_id})}${cxl(revC.get(c.id))}</small></div><span class="amt ${c.amount < 0 ? 'neg' : 'pos'}">${rs(c.amount)}</span>${canCancel && !(c.entry_type === 'upi_collection' && !c.staff_id) && !['reversal', 'closing_difference', 'cash_transfer', 'bpcl_load'].concat(isOwner() ? [] : ['opening', 'adjust', 'write_off']).includes(c.entry_type) && !cancelledC.has(c.id) ? `<span style="display:flex;flex-direction:column;gap:6px">${mayEdit(c.created_by) && (['expense', 'other_income', 'collection', 'to_main_office'].includes(c.entry_type)) && ['cash', 'bank', 'with_delivery'].includes(c.mode) ? `<button class="mini" data-edit="cash" data-id="${c.id}">✎ Change</button>` : ''}${fxOk(c) ? `<button class="mini" data-set="fx" data-v="${c.id}">Move ›</button>` : ''}<button class="mini ghost" data-cancel="cash" data-id="${c.id}">Cancel</button></span>` : fxOk(c) ? `<button class="mini" data-set="fx" data-v="${c.id}">Move ›</button>` : ''}</li>${S.form.fx === c.id && fxOk(c) ? fxForm(c, dayOpen) : ''}`).join('');
   return bar(isToday() ? "Today's entries" : 'Entries · ఎంట్రీలు', BR[b] + ' · ' + dayLabel(t), 'home') + `<div class="pad"><div class="card"><h2>Sales · అమ్మకాలు</h2><ul class="list">${rowsS || '<li class="note">No sales yet.</li>'}</ul></div>
@@ -2058,7 +2302,7 @@ V.triptake = async () => {
   </div>${bnav('')}`;
 };
 
-V.tripsale = async () => {
+V.tripsaleOld = async () => {
   const {ti, T, can} = await tripCtx(), f = S.form;
   if (!T || !T.incharge_ok) return bar('Sales · అమ్మకాలు', '', 'mydeliveries') + startFirst() + bnav('tripsale');
   const b = T.branch_id, sm = tripSum(ti), custs = can ? await rpc('trip_customers', {p_trip: T.id}).catch(() => []) : [];
@@ -2481,6 +2725,8 @@ const myPinBtn = () => S.viewAs ? '' : '<div class="pad" style="padding-top:0"><
 /* ---- OTPs ---- */
 V.myotp = async () => {
   const t = D(), from = addDays(today(), -7), home = homeView() === 'myotp';
+  if (home && !OTP_ON) { const [att, cust] = await Promise.all([S.viewAs ? null : myAtt(), rpc('cyl_custody', {}).catch(() => null)]);
+    return homeBar('Welcome · స్వాగతం', S.me.name + ' · ' + dayLabel(today()), null) + `<div class="pad">${attBox(att)}${myCylCard(cust)}<p class="note">Your work for the day comes here.</p></div>${myPinBtn()}`; }
   const [rounds, counts, att, cust] = await Promise.all([get('otp_rounds', `staff_id=eq.${S.me.id}&day=gte.${from}&order=created_at`), get('otp_counts', `staff_id=eq.${S.me.id}&day=gte.${from}&order=day.desc`), home && !S.viewAs ? myAtt() : null, home ? rpc('cyl_custody', {}).catch(() => null) : null]);
   const live = rounds.filter(r => !r.cancelled_at), given = d => live.filter(r => r.day === d).reduce((a, r) => a + r.qty, 0);
   const cur = counts.find(r => r.day === t) || {}, can = isOwner() || t >= addDays(today(), -1), g = given(t);
@@ -2563,7 +2809,7 @@ V.owner = async () => {
     ${sections([
       ['Main office', 'ప్రధాన కార్యాలయం', 'blue', [['act:ownerpay', '💸', 'Payments', 'చెల్లింపులు', 1], ['act:hoentries', '📋', 'Office entries', 'ఎంట్రీలు'], ['expreport', '📊', 'Expense report', 'నివేదిక'], ['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక']]],
       ['Accounts', 'ఖాతాలు', 'green', [['prem', '👤', "Prem's account", 'సార్ ఖాతా'], ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['dues', '🧾', 'Not yet paid', 'బాకీలు']]],
-      ['People', 'సిబ్బంది', 'orange', [['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
+      ['People', 'సిబ్బంది', 'orange', [['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['perf', '📈', 'Staff performance', 'పనితీరు'], ['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], ['salary', '💰', 'Salary & advances', 'జీతం & అడ్వాన్స్'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['staff', '👥', 'Staff', 'సిబ్బంది']]],
       ['Settings', 'సెట్టింగులు', 'grey', [['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
     ${pending.length ? `<div class="card" style="border-color:#e6b800"><h2>Submitted days · తనిఖీ చేయాలి</h2><ul class="list">${pending.map(p => `<li><div>${BR[p.branch_id]} · ${dmy(p.day)}<small>Closing ${rs(p.closing_cash)} · difference <b class="${Number(p.cash_difference) < 0 ? 'neg' : ''}">${rs(p.cash_difference)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</small></div><button class="mini" data-approve="${p.branch_id}|${p.day}">Checked ✓</button><button class="mini" data-lock="${p.branch_id}|${p.day}">Lock</button></li>`).join('')}</ul></div>` : ''}
     ${dues.length ? `<div class="card" style="border-color:#c0392b"><div class="row"><h2 style="margin:0">Not yet paid · బాకీలు</h2><b class="neg" style="text-align:right;font-size:20px">${rs(dues.reduce((a, x) => a + Number(x.left), 0))}</b></div><p class="note">${['VJ', 'PC'].map(b => BR[b] + ' ' + rs(dues.filter(x => x.branch_id === b).reduce((a, x) => a + Number(x.left), 0))).join(' · ')}</p><button class="btn ghost" data-go="dues">See all</button></div>` : ''}
@@ -2653,10 +2899,11 @@ function afterRender(view) {
     cc.oninput = f; up.oninput = f; f(); }
   if (document.querySelector('details.den')) denomUpdate();
   if (view === 'myotp' && $('#od2')) { const e = $('#od2'), f = () => { const a = +e.dataset.given, d2 = val('od2'); $('#oleft').innerHTML = d2 !== '' ? `Left: <b class="${a - +d2 > 0 ? 'neg' : ''}">${Math.max(0, a - +d2)}</b>` : ''; }; e.oninput = f; f(); }
-  if (view === 'sale' && $('#crate')) { const cr = $('#crate'), mrp = rateFor(S.form.item, S.branch, S.form.type) || 0, sh = () => { const r = +cr.value || 0, d = mrp - r;
+  if ((view === 'sale' || view === 'tripsale') && $('#salef')) saleWire();
+  if (view === 'sale' && $('#crate') && !$('#salef')) { const cr = $('#crate'), mrp = rateFor(S.form.item, S.branch, S.form.type) || 0, sh = () => { const r = +cr.value || 0, d = mrp - r;
       $('#cdisc').innerHTML = r > mrp ? `<b class="neg">More than the MRP (${rs(mrp)}) – not allowed</b>` : d > 0 ? `MRP ${rs(mrp)} · discount ${rs(d)} per cylinder` : `MRP ${rs(mrp)}`; };
     cr.oninput = () => { S.form.crate = cr.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) $('#credamt').textContent = rs(saleTotal()); payCalc(); sh(); }; sh(); }
-  if (view === 'sale') { const q = $('#qty'), osync = otpWire(() => Math.max(1, +q.value || 1)); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) { $('#credamt').textContent = rs(saleTotal()); $('#credq').textContent = Math.max(1, +q.value || 1); } payCalc(); if (osync) osync('n'); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
+  if (view === 'sale' && !$('#salef')) { const q = $('#qty'), osync = otpWire(() => Math.max(1, +q.value || 1)); q.oninput = () => { S.form.qty = q.value; const e = $('#empties'); if (e && S.form.empties == null) e.value = q.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) { $('#credamt').textContent = rs(saleTotal()); $('#credq').textContent = Math.max(1, +q.value || 1); } payCalc(); if (osync) osync('n'); }; const e = $('#empties'); if (e) e.oninput = () => S.form.empties = e.value;
     ['pupi', 'pcash'].forEach(id => { const x = $('#' + id); if (x) x.oninput = payCalc; }); payCalc();
     const ce = $('#empties'); if (ce) ce.addEventListener('input', custCheck); q.addEventListener('input', custCheck); custCheck(); }
   if (view === 'tripsale' && $('#tqty')) { const q = $('#tqty'), e = $('#temp'), u = $('#tupi'), tt = $('#ttot');
@@ -2845,6 +3092,13 @@ document.addEventListener('click', async ev => {
   if (d.found) { const n = await ask('Found again? · మళ్ళీ దొరికిందా?', {note: 'It goes back into the stock today. Where or how was it found?', ph: 'Note (optional)', ok: 'Found ✓', optional: true}); if (n === null) return;
     return busy(null, async () => { await rpc('missed_found', clean({p_id: +d.found, p_note: n || undefined, p_day: D()})); toast('Back in stock ✓'); rerender(); }); }
   if (d.recv) return busy(t, async () => { await rpc('receive_transfer', {p_transfer: d.recv, p_day: D()}); toast('Received ✓'); rerender(); });
+  if (d.setx || d.tsetx) { const why = await ask('Cancel this sale?', {note: 'All its lines, its money and any credit are cancelled. Nothing is deleted.', ph: 'Reason · కారణం', ok: 'Cancel sale'}); if (!why) return;
+    return busy(null, async () => { await rpc('cancel_sale_set', {p_set: d.setx || d.tsetx, p_reason: why}); toast('Cancelled'); rerender(); }); }
+  if (d.pmok) return busy(t, async () => { await rpc('answer_price_permit', {p_id: d.pmok, p_ok: true}); toast('Confirmed ✓'); rerender(); });
+  if (d.pmno) { const n = await ask('You did not allow it?', {note: 'The difference will be taken from their salary. You can write a note (optional).', ph: 'Note', ok: 'No, I did not allow', optional: true}); if (n === null) return;
+    return busy(t, async () => { await rpc('answer_price_permit', clean({p_id: d.pmno, p_ok: false, p_note: n || undefined})); toast('Noted – it goes on their salary page'); rerender(); }); }
+  if (d.smx) { const why = await ask('Remove this line?', {note: 'It stays crossed out, with the reason.', ph: 'Reason', ok: 'Remove'}); if (!why) return;
+    return busy(null, async () => { await rpc('cancel_staff_money', {p_id: d.smx, p_reason: why}); toast('Removed'); rerender(); }); }
   if (d.cancel) { const why = await ask('Cancel this entry?', {note: 'A cancelling line is added. Nothing is deleted.', ph: 'Reason · కారణం', ok: 'Cancel entry'}); if (!why) return;
     return busy(null, async () => { await rpc(d.cancel === 'sale' ? 'cancel_sale' : 'cancel_cash', {[d.cancel === 'sale' ? 'p_sale' : 'p_entry']: d.id, p_reason: why}); toast('Cancelled'); rerender(); }); }
   if (d.approve || d.lock) { const [b, day] = (d.approve || d.lock).split('|');
@@ -2901,6 +3155,21 @@ document.addEventListener('click', async ev => {
         if (ed) { toast('Changed ✓ · మార్చారు'); S.form = {}; return go('entries'); }
         toast(short > 0 ? `Saved ✓ · shortage ${rs(short)} is on the Not yet paid list` : 'Saved ✓ · సేవ్ అయింది'); go('sale'); }); }
     case 'otpadd': { keepInputs(); S.form.otl = [...(S.form.otl || [{}]), {}]; return rerender(); }
+    case 'addrow': { keepInputs(); rowsOf(d.k).push({}); return rerender(); }
+    case 'delrow': { keepInputs(); const arr = rowsRead(d.k); arr.splice(+d.i, 1); rowsWrite(d.k, arr); return rerender(); }
+    case 'sall': { const c = saleRead(); if (!c) return; const r2 = x => Math.max(0, Math.round(x * 100) / 100);
+      if (d.v === 'cash') { $('#pcash').value = r2(c.collect - c.upi); } else { $('#pupi').value = r2(c.collect - (+val('pcash') || 0)); } saleCalc(); if (document.querySelector('details.den')) denomUpdate(); return; }
+    case 'savesale2': { const f = S.form, c = saleRead(); if (!c) return; if (c.err) return fail(c.err);
+      if ($('#srate') && !(c.rate > 0 && c.rate <= c.base)) return fail(`The rate must be more than 0 and not more than the MRP (${rs(c.base)}).`);
+      const pr = (c.lessOn || $('#srate')) && c.rate !== c.base ? c.rate : undefined, permit = pr !== undefined && c.lessOn && !isOwner(), who = permit && f.lwhy !== 'nc' ? staffName(val('lby')) : '';
+      return busy(t, async () => { await rpc('add_sale_set', clean({p_branch: S.branch, p_sale_type: f.type, p_item: f.item, ...saleArgs(c), p_cash: c.cash || undefined, p_cash_denoms: c.cash > 0 ? denomCheck(c.cash) : undefined,
+          p_rate: pr, p_less: permit ? (f.lwhy === 'nc' ? {why: 'nc', ref: val('lref')} : {why: 'permit', by: val('lby')}) : undefined, p_from_staff: f.gfrom || undefined, p_day: D()}));
+        toast(`Saved ✓ · ${c.qty} × ${itemName(f.item)}${who ? ' · waiting for ' + who + ' to confirm' : ''}`); S.form = {type: f.type, item: f.item}; go('sale', true); }); }
+    case 'savetsale2': { const f = S.form, c = saleRead(); if (!c) return; if (c.err) return fail(c.err);
+      return busy(t, async () => { await rpc('add_sale_set', clean({p_branch: null, p_sale_type: null, p_item: f.titem, ...saleArgs(c), p_trip: d.trip}));
+        toast(`Saved ✓ · ${c.qty} × ${itemName(f.titem)}${c.upi ? ' · PhonePe ' + rs(c.upi) : ''}`); S.form = {titem: f.titem}; rerender(); }); }
+    case 'savesm': { const f = S.form, amt = +val('smamt'); if (!(amt > 0)) return fail('Enter the amount.'); const [k, id] = f.smp.split(':');
+      return busy(t, async () => { await rpc('add_staff_money', clean({p_kind: k, p_id: id, p_type: f.smk, p_amount: amt, p_note: val('smnote') || undefined, p_day: val('smday') || undefined})); toast('Saved ✓'); S.form = {smp: f.smp}; rerender(); }); }
     case 'restupi': { const x = $('#pupi'); if (x) { x.value = Math.max(0, Math.round((saleTotal() - (+val('pcash') || 0)) * 100) / 100); payCalc(); } return; }
     case 'restcash': { const x = $('#pcash'); if (x) { x.value = Math.max(0, Math.round((saleTotal() - (+val('pupi') || 0)) * 100) / 100); payCalc(); } return; }
     case 'savedue': { const ca = +val('dcash') || 0, up = +val('dupi') || 0; if (!(ca + up > 0)) return fail('Enter the cash and/or PhonePe received.');
@@ -2936,7 +3205,7 @@ document.addEventListener('click', async ev => {
       const name = await ask('New customer · కొత్త కస్టమర్', {note: 'Name and place, e.g. Ramaiah, Kothapeta', ph: 'Name', ok: 'Next'}); if (!name) return;
       const ph = await ask('Mobile number', {note: '10 digits (you can leave it empty). It helps to tell people with the same name apart.', ph: 'Mobile', type: 'tel', mode: 'numeric', ok: 'Next', optional: true}); if (ph === null) return;
       const refr = await ask('Reference / address', {note: 'Who knows them, or where they live (you can leave it empty).', ph: 'e.g. near the temple, Ravi\'s brother', ok: 'Add', optional: true}); if (refr === null) return;
-      keepInputs(); return busy(null, async () => { const id = await rpc('new_customer', clean({p_branch: b, p_name: refr ? name + ' (' + refr + ')' : name, p_phone: ph || undefined})); S.ref.customers = await get('customers', 'select=*&order=name'); S.form.customer = id; S.form.cust = id; toast('Added ✓ ' + name); rerender(); }); }
+      keepInputs(); return busy(null, async () => { const id = await rpc('new_customer', clean({p_branch: b, p_name: refr ? name + ' (' + refr + ')' : name, p_phone: ph || undefined})); S.ref.customers = await get('customers', 'select=*&order=name'); S.form.customer = id; S.form.cust = id; if (d.row) { if (!rowsOf('ccl').length) S.form.ccl = [{}]; S.form.keep[d.row] = id; } toast('Added ✓ ' + name); rerender(); }); }
     case 'custpay': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {kind: 'Customer dues collected', cust: cu.id}; return go('money', true); }
     case 'custempty': { const cu = S.ref.customers.find(x => x.id === S.form.cid); S.branch = cu.branch_id; S.form = {act: 'empty_back', cust: cu.id}; return go('stock', true); }
     case 'custcredit': { const cu = S.ref.customers.find(x => x.id === S.form.cid); return busy(null, async () => { await rpc('set_customer_credit', {p_customer: cu.id, p_ok: cu.credit_ok === false}); S.ref.customers = await get('customers', 'select=*&order=name'); toast(cu.credit_ok === false ? 'Credit allowed again for ' + cu.name : 'Credit stopped for ' + cu.name); rerender(); }); }
@@ -2952,7 +3221,7 @@ document.addEventListener('click', async ev => {
         toast('Saved ✓ – now someone else counts and confirms'); S.form = {lk: k, lb: f.lb, lst: f.lst, lit: f.lit}; rerender(); }); }
     case 'savesvc': { const k = S.form.sk, conn = SVC_CONN.includes(k), tv = SVC_TV.includes(k);
       if (tv && !val('ssv')) return fail('Enter the TV number.');
-      if (k === 'tv_out' && !(+val('samt') > 0)) return fail('Enter the deposit paid back.');
+      if (k === 'tv_out' && (val('samt') === '' || +val('samt') < 0)) return fail('Enter the deposit paid back (0 if nothing).');
       if (!val('scno')) return fail('Enter the consumer number.');
       if (k !== 'ekyc' && !/^\d{10}$/.test(val('smob').replace(/\D/g, ''))) return fail("Enter the customer's 10-digit mobile number.");
       if (conn && !(+val('samt') > 0)) return fail('Enter the amount charged.');
@@ -2978,7 +3247,7 @@ document.addEventListener('click', async ev => {
     case 'tnewcust': { const name = await ask('New customer · కొత్త కస్టమర్', {note: 'Name and place, e.g. Ramaiah, Kothapeta', ph: 'Name', ok: 'Next'}); if (!name) return;
       const ph = await ask('Mobile number', {note: '10 digits (you can leave it empty).', ph: 'Mobile', type: 'tel', mode: 'numeric', ok: 'Next', optional: true}); if (ph === null) return;
       const refr = await ask('Reference / address', {note: 'Who knows them, or where they live (you can leave it empty).', ph: 'e.g. near the temple', ok: 'Add', optional: true}); if (refr === null) return;
-      keepInputs(); return busy(null, async () => { const id = await rpc('trip_new_customer', clean({p_trip: d.trip, p_name: refr ? name + ' (' + refr + ')' : name, p_phone: ph || undefined})); S.form.keep.tcust = id; toast('Added ✓ ' + name); rerender(); }); }
+      keepInputs(); return busy(null, async () => { const id = await rpc('trip_new_customer', clean({p_trip: d.trip, p_name: refr ? name + ' (' + refr + ')' : name, p_phone: ph || undefined})); S.form.keep.tcust = id; if (d.row) { if (!rowsOf('ccl').length) S.form.ccl = [{}]; S.form.keep[d.row] = id; } toast('Added ✓ ' + name); rerender(); }); }
     case 'savetsale': { const f = S.form, it = S.ref.items.find(i => i.id === f.titem) || {}, cylI = it.kind === 'cylinder', dom = cylI && it.category === 'domestic';
       const qN = +val('tqty'); if (!(qN >= 1)) return fail('Enter how many.');
       const emp = cylI ? (val('temp') === '' ? qN : +val('temp')) : null; if (cylI && !(emp >= 0)) return fail('Enter the empties received.');
@@ -3349,11 +3618,11 @@ function cashCarryCard(list, sent) {
     + (sent.length ? `<div class="card"><h2>Cash sent · పంపిన నగదు</h2><ul class="list">${sent.map(ls).join('')}</ul></div>` : '');
 }
 ['home', 'counter', 'keeper', 'checker', 'commercial', 'mydeliveries', 'myotp'].forEach(k => { const orig = V[k]; if (!orig) return;
-  V[k] = async (...a) => { const [h, cc, sent, ln] = await Promise.all([orig(...a), rpc('my_cash_carry').catch(() => []), S.me && S.me.holds_cash && k !== 'home' && !S.viewAs ? get('cash_transfers', `status=eq.sent&sent_by=eq.${S.me.id}&order=sent_at`).catch(() => []) : [],
-      S.viewAs ? null : rpc('my_cyl_loans').catch(() => null)]);
-    const add = loanHomeCard(ln) + cashCarryCard(S.viewAs ? [] : cc || [], sent || []); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; });
-{ const o = V.owner; if (o) V.owner = async (...a) => { const [h, ln] = await Promise.all([o(...a), S.viewAs ? null : rpc('my_cyl_loans').catch(() => null)]);
-    const add = loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
+  V[k] = async (...a) => { const [h, cc, sent, ln, pm, mm] = await Promise.all([orig(...a), rpc('my_cash_carry').catch(() => []), S.me && S.me.holds_cash && k !== 'home' && !S.viewAs ? get('cash_transfers', `status=eq.sent&sent_by=eq.${S.me.id}&order=sent_at`).catch(() => []) : [],
+      S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard(), S.viewAs ? '' : myMoneyCard()]);
+    const add = pm + loanHomeCard(ln) + cashCarryCard(S.viewAs ? [] : cc || [], sent || []) + mm; return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; });
+{ const o = V.owner; if (o) V.owner = async (...a) => { const [h, ln, pm] = await Promise.all([o(...a), S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard()]);
+    const add = pm + loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
 // Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
 // When one arrives, reload at once on a main screen; otherwise at the next main screen, so nothing typed is lost.
 const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'counter', 'keeper', 'commercial', 'checker', 'pick', 'mobile', 'pin'];
