@@ -596,10 +596,18 @@ V.home = async () => {
   const ok = id => enter || ['entries', 'myotp', 'attendance', 'assignotp', 'prem', 'expreport', 'stockreport', 'dues', 'credit', 'missed', 'deposit', 'dcheck', 'perf', 'clinic', 'servreport', 'trips', 'complaint', 'act:toonline', 'soa', 'pvbg', 'loans', 'loanparty'].includes(id) || (id === 'close' && !d.later);
   const pick = arr => arr.filter(x => x && ok(x[0]));
   const okG = x => x && ok(x.go.startsWith('act:') ? 'stock' : x.go) ? x : null, liveTrips = trips.filter(t => ['open', 'handed'].includes(t.status));
+  // v51 · stock first, then sales: load from the plant (Vijayapuram) / cylinders coming in, send to the other godown, home delivery, count
+  const plantB = b === 'VJ', otherB = S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b);
+  const [loadsT, inT] = isIncharge() || isOwner() ? await Promise.all([plantB ? get('purchases', `branch_id=eq.${b}&day=eq.${today()}&cancelled_at=is.null&select=qty_full`).catch(() => []) : [],
+    get('v_in_transit', `to_branch=eq.${b}&select=id`).catch(() => [])]) : [[], []];
+  const loadedT = loadsT.reduce((a, x) => a + Number(x.qty_full || 0), 0);
   const homeSecs = stepSec('My day', 'నా రోజు – step by step', 'blue', [
       !isOwner() && att && {go: att.in ? 'act:noop' : 'att:in', icon: '🕘', label: 'Attendance', te: 'హాజరు', sub: att.in ? 'In ' + hm(att.in.at) : 'Check in', done: !!att.in},
-      okG({go: 'act:countnow', icon: '🔢', label: 'Count stock', te: 'లెక్కింపు', opt: 1}),
+      plantB ? okG({go: 'act:load', icon: '🏭', label: 'Load from plant', te: 'ప్లాంట్ లోడ్', sub: loadsT.length ? '✓ ' + loadedT + ' full in' : 'Stock in', done: loadsT.length > 0, opt: 1}) : null,
+      (!plantB || inT.length) ? okG({go: 'stock', icon: '📥', label: 'Coming in', te: 'వచ్చినవి', sub: inT.length ? inT.length + ' to count in' : 'From ' + (otherB ? otherB.name : 'other godown'), opt: 1}) : null,
+      okG({go: 'act:send', icon: '📤', label: 'Send out', te: 'పంపండి', sub: 'To ' + (otherB ? otherB.name : 'other godown'), opt: 1}),
       okG({go: 'act:hd', icon: '🚚', label: 'Home delivery', te: 'హోమ్ డెలివరీ', sub: liveTrips.length ? liveTrips.length + ' on trip' : 'Give to boys', opt: 1}),
+      okG({go: 'act:countnow', icon: '🔢', label: 'Count stock', te: 'లెక్కింపు', opt: 1}),
       okG({go: 'sale', icon: '🛢️', label: 'Sale', te: 'అమ్మకం', main: 1, opt: 1}),
       canService() && okG({go: 'services', icon: '🧾', label: 'Other sales', te: 'NC, DBC, సేవలు', opt: 1}),
       okG({go: 'myotp', icon: '🔐', label: 'My OTPs', te: 'నా ఓటీపీలు', opt: 1}),
@@ -649,9 +657,11 @@ V.sale = async () => {
   const needCust = f.pay === 'credit' || f.type === 'bda';
   const short0 = refill && f.empties != null ? qty - (+f.empties || 0) : 0, extra0 = -short0, missedE = !needCust && !f.editOf && f.emk === 'missed';
   const boy = f.editOf && f.sboy ? f.sboy : '';   // only an old entry can have a delivery boy
+  const fullHere = it.kind === 'cylinder' && !f.editOf ? await get('v_stock_now', `branch_id=eq.${b}&item_id=eq.${f.item}&state=eq.full&select=qty`).then(r => r.reduce((a, x) => a + Number(x.qty), 0)).catch(() => null) : null;
   return bar('Sale · అమ్మకం', BR[b] + ' · ' + dmy(D()), 'home') + `<div class="pad">${pastNote()}<div class="card">
     <label>Sale type · అమ్మకం రకం</label><div class="chips">${types.map(t => `<button class="chip ${t[0] === f.type ? 'on' : ''}" data-set="type" data-v="${t[0]}">${t[1]}<span class="te" style="color:inherit;opacity:.8">${t[2]}</span></button>`).join('')}</div>
     <label>Item · సిలిండర్</label><div class="chips">${items.map(i => `<button class="chip ${i.id === f.item ? 'on' : ''}" data-set="item" data-v="${i.id}">${esc(i.name)}</button>`).join('')}</div>
+    ${fullHere !== null && fullHere <= 0 ? `<p class="note" style="background:#fff8d6;padding:8px;border-radius:8px">The app shows <b>no full ${esc(it.name || '')}</b> here. If a load or cylinders from the other godown came in, enter that first: My day › ${b === 'VJ' ? 'Load from plant' : 'Coming in'}.</p>` : ''}
     <label>Quantity · సంఖ్య${f.type === 'nc_double' ? ' (connections)' : ''}</label>
     <div class="step"><button data-act="qty-">−</button><input id="qty" type="number" inputmode="numeric" value="${qty}"><button data-act="qty+">+</button></div>
     ${refill ? `<label>Empties received · వచ్చిన ఖాళీలు</label><input id="empties" type="number" inputmode="numeric" value="${f.empties ?? qty}">` : ''}
@@ -1436,6 +1446,8 @@ V.counter = async () => {
     ${stepSec('My day', 'నా రోజు – step by step', 'blue', [
       {go: att && att.in ? 'act:noop' : 'att:in', icon: '🕘', label: 'Attendance', te: 'హాజరు', sub: att && att.in ? 'In ' + hm(att.in.at) : 'Check in', done: !!(att && att.in)},
       {go: 'act:countnow', icon: '🔢', label: 'Count stock', te: 'లెక్కింపు', sub: X.counted ? 'Counted ✓' : 'Opening count', done: X.counted},
+      {go: 'stock', icon: '📥', label: 'Coming in', te: 'వచ్చినవి', sub: (X.transit || []).length ? X.transit.length + ' to count in' : 'From ' + ((S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b) || {}).name || 'other godown'), opt: 1},
+      {go: 'act:send', icon: '📤', label: 'Send out', te: 'పంపండి', sub: 'To ' + ((S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b) || {}).name || 'other godown'), opt: 1},
       {go: 'act:hd', icon: '🚚', label: 'Home delivery', te: 'హోమ్ డెలివరీ', sub: X.duty && X.duty.duty ? 'In-charge ' + X.duty.duty.name : 'In-charge not fixed', done: X.trips.some(x => x.branch_id === b)},
       {go: 'sale', icon: '🛢️', label: 'Sale', te: 'అమ్మకం', sub: live.length ? sold + ' sold' : 'Counter sale', done: live.length > 0, main: 1},
       {go: 'services', icon: '🧾', label: 'Other sales', te: 'NC, DBC, సేవలు', opt: 1},
@@ -3048,6 +3060,8 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => { await rpc('submit_shop_opening', clean({p_customer: S.form.cid, p_due: +val('opd') || 0, p_cyl: +val('opc') || 0, p_deposit_cyl: +val('opdc') || 0, p_deposit_amount: +val('opda') || 0, p_as_of: val('opas'), p_note: val('opn') || undefined})); toast("Sent ✓ · waiting for Prem's OK"); S.form = {cid: S.form.cid}; rerender(); }); }
     case 'opok': case 'opno': return busy(t, async () => { await rpc('approve_shop_opening', {p_customer: S.form.cid, p_ok: d.act === 'opok'}); toast(d.act === 'opok' ? 'Approved ✓' : 'Sent back'); rerender(); });
     case 'countnow': S.form = {act: 'count'}; return go('stock', true);
+    case 'load': S.form = {act: 'load'}; return go('stock', true);
+    case 'send': S.form = {act: 'send'}; return go('stock', true);
     case 'hd': S.form = {act: 'handover'}; return go('stock', true);
     case 'noop': return;
     case 'vaonly': return toast('👁 View only – tap Exit at the top to work as yourself');
