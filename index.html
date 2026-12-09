@@ -129,8 +129,8 @@ body:has(.bnav) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .tdwa{flex:none;font-size:22px;text-decoration:none;padding:8px;cursor:pointer}.tdo summary{cursor:pointer;padding:2px 0;list-style:none}.tdo summary::-webkit-details-marker{display:none}.tdo summary b::after{content:' ›';color:var(--mute)}.tdo[open] summary b::after{content:' ⌄'}
 .tdday{background:#fff3cd;border:2px solid #e6b800;border-radius:14px;padding:12px;margin:0 0 12px}.tdday b{display:block;font-size:17px}.tdday small{display:block;color:#6b5a00;margin-top:2px}
 .sb .tdb{position:absolute;top:-2px;right:calc(50% - 38px);min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:22px;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #fff;z-index:1}
-.wsheet{position:fixed;left:10px;right:10px;bottom:10px;z-index:50;background:#fff;border:2px solid #25d366;border-radius:16px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:560px;margin:0 auto}.wsheet b{display:block}.wsheet small{display:block;color:var(--mute);white-space:pre-line;margin:4px 0 8px;max-height:96px;overflow:auto}.wsheet .row{gap:8px}.wsheet .btn{margin:0}
-.wppl{display:flex;flex-direction:column;gap:8px}.tdwa{background:none;border:0;padding:8px}
+.wsheet{position:fixed;left:10px;right:10px;bottom:10px;z-index:50;max-height:88vh;overflow:auto;background:#fff;border:2px solid #25d366;border-radius:16px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:560px;margin:0 auto}.wsheet b{display:block}.wsheet small{display:block;color:var(--mute);white-space:pre-line;margin:4px 0 8px;max-height:96px;overflow:auto}.wsheet .row{gap:8px}.wsheet .btn{margin:0}
+.wppl{display:flex;flex-direction:column;gap:8px}.wtb{width:100%;margin:0 0 12px}.wsheet textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px}.tdi button.tdwa{flex:none;background:#e8f8ee;border:1.5px solid #25d366;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1;min-width:64px;min-height:0;font-size:20px}.tdi button.tdwa small{font-size:11px;font-weight:700;color:#128c4a}.tdo summary small{display:block;color:var(--mute);font-weight:400;margin-top:2px}
 .btn.wa{background:#25d366;color:#fff;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
 .ask{background:#fff3cd;border:1px solid #e6b800;border-radius:14px;padding:12px;margin:0 0 12px}
 .hl{border-top:1px solid var(--line);padding:10px 0}.hl:first-of-type{border-top:0}
@@ -3136,6 +3136,7 @@ document.addEventListener('click', async ev => {
   if (d.person) { S.form = {mobile: d.person}; return go('pin', true); }
   if (d.td != null) return todoGo((S.todo || [])[+d.td]);
   if (d.tdwa != null) return remindSheet((S.todo || [])[+d.tdwa]);
+  if (d.wtp) return taskSheet(d.wtp);
   if (d.att) return startAttendance(d.att);
   if (d.attfor) return startAttendance(d.attfor, val('cf'));
   if (d.decide) { const [id, ok] = d.decide.split('|'); const note = ok === '1' ? '' : await ask('Not OK – why?', {ph: 'Note', ok: 'Save'}); if (ok !== '1' && note === null) return;
@@ -3290,6 +3291,7 @@ document.addEventListener('click', async ev => {
   switch (d.act) {
     case 'retry': return go(S.view, true);
     case 'daytoday': S.day = today(); return go(S.view);
+    case 'wtask': return taskSheet();
     case 'remoff': { const w = document.getElementById('wrem'); if (w) w.remove(); } return;
     case 'shareoff': S.share = null; { const w = document.getElementById('wash'); if (w) w.remove(); } return;
     case 'switch': if (S.viewAs) { S.me = S.realMe; setLang(S.me.lang); S.realMe = null; S.viewAs = false; S.branch = null; S.form = {}; return go(S.viewFrom || 'staff'); }
@@ -3850,11 +3852,11 @@ function todoCard(list, b) {
     ? `<div class="tdday"><b>📅 You are working on ${dmy(x.day)} · ${esc(BR[x.b] || '')}</b><small>Enter what is left for that day, then Day End. Then tap Today and start fresh.</small><div class="row" style="margin-top:8px"><button class="btn yel" data-go="close" style="margin:0">🔒 Day End ${dmy(x.day)}</button><button class="btn ghost" data-act="daytoday" style="margin:0">Today ›</button></div></div>`
     : `<div class="tdday"><b>📅 ${esc(x.t)}</b><small>${esc(x.s || '')} · నిన్నటి పని పూర్తి చేయండి</small><button class="btn yel" data-td="${ix(x)}" style="margin:8px 0 0">Work on ${dmy(x.day)} ›</button></div>`).join('');
   const li = x => `<li class="tdi"><button data-td="${ix(x)}"><i>${TD_ICON[x.k] || '•'}</i><span><b>${esc(x.t)}</b><small>${esc(x.s || '')}${when(x) ? ' · ' + when(x) : ''}</small></span><em>›</em></button></li>`;
-  const oli = x => `<li class="tdi"><button data-td="${ix(x)}"><i>${TD_ICON[x.k] || '•'}</i><span><b>${esc(x.t)}</b><small>${x.b && BR[x.b] ? esc(BR[x.b]) + ' · ' : ''}${when(x) ? when(x) + ' · ' : ''}👉 ${esc(x.who || 'nobody yet')}</small></span></button><button class="tdwa" data-tdwa="${ix(x)}" title="Remind on WhatsApp">📣</button></li>`;
+  const oli = x => `<li class="tdi"><button data-td="${ix(x)}"><i>${TD_ICON[x.k] || '•'}</i><span><b>${esc(x.t)}</b><small>${x.b && BR[x.b] ? esc(BR[x.b]) + ' · ' : ''}${when(x) ? when(x) + ' · ' : ''}👉 ${esc(x.who || 'nobody yet')}</small></span></button><button class="tdwa" data-tdwa="${ix(x)}" title="Remind on WhatsApp">📣<small>Remind</small></button></li>`;
   const n = mine.length;
   return `${banner}${rest.length ? `<div class="card tdcard"><h2>📌 To do · చేయాల్సినవి <span class="tdn">${rest.reduce((a, x) => a + tdN(x), 0)}</span></h2><ul class="list tdl">${rest.map(li).join('')}</ul>
       <p class="note">Each one goes away by itself when it is done. · పని పూర్తయితే ఇది తానే పోతుంది.</p></div>` : ''}
-    ${others.length ? `<details class="card tdo" ${n ? '' : 'open'}><summary><b>⏳ Waiting for others · ఇతరుల దగ్గర (${others.length})</b></summary><ul class="list tdl">${others.map(oli).join('')}</ul>
+    ${others.length ? `<details class="card tdo" ${!n || others.length <= 6 ? 'open' : ''}><summary><b>⏳ Waiting for others · ఇతరుల దగ్గర (${others.length})</b><small>Who has to do what · 📣 Remind them on WhatsApp</small></summary><ul class="list tdl">${others.map(oli).join('')}</ul>
       <p class="note">📣 → tap the person: WhatsApp opens their chat with the message ready – just press send.</p></details>` : ''}`;
 }
 // a count on the round icon behind which the jobs are waiting
@@ -3874,6 +3876,28 @@ async function todoGo(x) {
   S.day = today(); S.tdScroll = x.card; touch();
   return go(toOwner ? 'owner' : isOwner() ? 'home' : homeView());
 }
+/* ---- v56d · Prem: send a task to one staff member on WhatsApp – pick the name, their waiting jobs are written in, add anything, WhatsApp opens their chat ---- */
+function taskSheet(pid) {
+  const keep = document.getElementById('wtask'), typed = keep && keep.dataset.p === pid ? keep.value : null;
+  const old = document.getElementById('wrem'); if (old) old.remove();
+  const ppl = S.ref.staff.filter(s => s.active && !(s.roles || []).includes('owner') && s.mobile).sort((a, b) => a.name.localeCompare(b.name));
+  const jobs = id => (S.todo || []).filter(x => (x.ids || []).includes(id));
+  const p = ppl.find(s => s.id === pid);
+  const pre = p ? jobs(p.id).map(x => '👉 ' + x.t + (x.b && BR[x.b] ? ' (' + BR[x.b] + ')' : '')).join('\n') : '';
+  const el = document.createElement('div'); el.id = 'wrem'; el.className = 'wsheet';
+  el.innerHTML = `<b>💬 Send a task on WhatsApp · పని పంపండి</b><small>To whom? · ఎవరికి?</small>
+    <div class="chips" style="max-height:28vh;overflow:auto">${ppl.map(s => { const n = jobs(s.id).length; return `<button class="chip ${p && p.id === s.id ? 'on' : ''}" data-wtp="${s.id}">${esc(s.name)}${n ? ` <em class="tdn" style="font-size:11px;padding:0 6px;font-style:normal">${n}</em>` : ''}</button>`; }).join('')}</div>
+    ${p ? `<label for="wtask" style="margin-top:8px">Task for ${esc(p.name)} · పని</label><textarea id="wtask" data-p="${p.id}" rows="4" placeholder="What should ${esc(p.name)} do?">${esc(typed != null ? typed : pre)}</textarea>
+      <a class="btn wa" id="wtgo" target="_blank" rel="noopener" style="margin-top:8px">💬 Open WhatsApp – ${esc(p.name)}</a>`
+      : '<p class="note">Tap a name. A red number = jobs waiting for that person in the app; they are written in for you – add anything else.</p>'}
+    <button class="btn ghost" data-act="remoff" style="margin-top:8px">Close</button>`;
+  document.body.appendChild(el);
+  if (!p) return;
+  const ta = el.querySelector('#wtask'), a = el.querySelector('#wtgo');
+  const upd = () => { a.href = waLink(`${p.name}, please do this today · ఈరోజు ఈ పని చేయండి:\n${ta.value.trim()}\nపూర్తయ్యాక PVBG యాప్‌లో నమోదు చేయండి 🙏\n– ${S.me.name}`, p.mobile); a.style.opacity = ta.value.trim() ? 1 : .5; };
+  ta.addEventListener('input', upd); upd();
+  a.addEventListener('click', ev => { if (!ta.value.trim()) { ev.preventDefault(); ta.focus(); return; } setTimeout(() => el.remove(), 400); });
+}
 /* ---- v56 · "Tell the group": after cylinders or cash are sent, one tap opens WhatsApp with the message ready (choose the group) ---- */
 function shareShow() {
   const old = document.getElementById('wash'); if (old) old.remove(); if (!S.share) return;
@@ -3891,7 +3915,7 @@ function shareShow() {
     if (mm.bottom && typeof out === 'string') out = out.includes('<div class="bpad">') ? out.replace('<div class="bpad">', mm.bottom + '<div class="bpad">') : out + mm.bottom;
     return out; }; });
 { const o = V.owner; if (o) V.owner = async (...a) => { const [h, ln, pm, td] = await Promise.all([o(...a), S.viewAs ? null : rpc('my_cyl_loans').catch(() => null), S.viewAs ? '' : permitCard(), loadTodo()]);
-    const add = todoCard(td) + pm + loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
+    const add = todoCard(td) + (S.viewAs ? '' : '<button class="btn wa wtb" data-act="wtask">💬 Send a task to a staff on WhatsApp · పని పంపండి</button>') + pm + loanHomeCard(ln); return add && typeof h === 'string' ? h.replace('<div class="pad">', '<div class="pad">' + add) : h; }; }
 // Updates: look for a new version whenever the app comes back to the screen (and every 30 min).
 // When one arrives, reload at once on a main screen; otherwise at the next main screen, so nothing typed is lost.
 const HOMES = ['home', 'owner', 'mydeliveries', 'myotp', 'counter', 'keeper', 'commercial', 'checker', 'pick', 'mobile', 'pin'];
