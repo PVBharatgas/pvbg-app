@@ -172,7 +172,12 @@ button.tcard{display:block;width:100%;text-align:left;font:inherit;color:inherit
 .plc{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);margin:0;min-width:0;min-height:44px}.plc small{font-size:12.5px;color:var(--mute);line-height:1.35}.plc .row{width:100%}
 .osd summary{cursor:pointer;list-style:none;min-height:44px}.osd summary::-webkit-details-marker{display:none}.osd summary small{display:block;color:var(--mute);font-weight:400;margin-top:2px}.osd .card{border:0;padding:0;margin:12px 0 0}
 .oempty{margin:0 2px 8px}
-.atot{background:var(--blue2);border-radius:8px;padding-left:6px!important;padding-right:6px!important}.mrow small.odf{color:var(--ink);margin-top:3px}</style>
+.atot{background:var(--blue2);border-radius:8px;padding-left:6px!important;padding-right:6px!important}.mrow small.odf{color:var(--ink);margin-top:3px}.srb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:2px 0;min-height:48px}.srb>span{flex:1;min-width:0}.srb small{display:block;color:var(--mute);overflow-wrap:anywhere}.srb em{font-style:normal;color:var(--blue);font-weight:600;flex:none}
+.sef label{display:block}.sef label.sck{display:flex;gap:12px;align-items:flex-start;margin:0;padding:12px 0;border-bottom:1px solid #eef1f6;cursor:pointer;font-weight:400}.sck b{display:block}.sck input{width:24px;height:24px;flex:none;margin:2px 0 0}.sck small{display:block;color:var(--mute);font-weight:400}
+.te-h{margin:18px 0 4px;font-weight:800;font-size:15px}.sef .btn{margin-top:10px}
+.aph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;width:min(270px,calc(100vw - 120px))}.aphb{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;font:inherit;color:var(--mute);font-size:12.5px;text-align:center}.aphb img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#eef1f6;border:1px solid var(--line)}
+.zoomv{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}.zoomv img{max-width:100%;max-height:82vh;border-radius:12px}.zoomv p{color:#fff;margin:0}
+</style>
 </head>
 <body>
 <div id="app"><div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak · loading…</span></div></div>
@@ -3159,8 +3164,8 @@ V.attendance = async () => {
       ${d && !i ? `<br>On duty outside: ${esc(d.note)}` : ''}${(a => a ? `<br><b class="${ABS_FULL.includes(a.kind) ? 'neg' : ''}">${ABS[a.kind]}</b>${a.reason ? ' – ' + esc(a.reason) : ''} · by ${esc(staffName(a.marked_by))}${i && i.status !== 'rejected' && ABS_FULL.includes(a.kind) ? ' (checked in after)' : ''}${canMark && (isOwner() || a.staff_id !== S.me.id) ? ` <button class="mini" data-abscx="${a.id}">Cancel</button>` : ''}` : '')(abs.find(x => x.staff_id === p.id))}${i && i.reason ? `<br>${i.status === 'duty' ? 'Work' : 'Reason'}: ${esc(i.reason)}${i.status !== 'ok' && i.distance_m ? ' · ' + km(i.distance_m) + ' away' : ''}` : ''}
       ${i && i.marked_by && i.marked_by !== p.id ? `<br>Checked in by ${esc(staffName(i.marked_by))}` : ''}
       ${o && o.warnings ? `<br><b class="neg">${[o.warnings.otp_left ? o.warnings.otp_left + ' OTP not done' : '', o.warnings.cash_with ? rs(o.warnings.cash_with) + ' cash not handed over' : '', o.warnings.cyl_with ? o.warnings.cyl_with + ' cylinders still with them' : ''].filter(Boolean).join(' · ')}</b>${o.reason ? ' – ' + esc(o.reason) : ''}` : ''}</small>
-      ${isOwner() && (i || o) ? `<div class="ph" id="ph-${p.id}"></div>` : ''}</div>
-      <div style="display:grid;gap:6px">${i && i.status === 'pending' && (isOwner() || i.staff_id !== S.me.id) ? `<button class="mini" data-decide="${i.id}|1">OK ✓</button><button class="mini" data-decide="${i.id}|0">Not OK</button>` : ''}${isOwner() && (i || o) ? `<button class="mini" data-photos="${p.id}">📷 Photos</button>` : ''}</div></li>`; };
+      ${(ph => ph.length ? `<div class="aph">${ph.map(r => `<button class="aphb" data-zoomimg="1" aria-label="${r.kind === 'in' ? 'Check-in' : 'Check-out'} photo of ${esc(p.name)}"><img data-ap="${esc(r.photo_path)}" alt=""><span>${r.kind === 'in' ? 'In' : 'Out'} · ${hm(r.at)}</span></button>`).join('')}</div>` : isOwner() && !S.viewAs && (i || o) ? '<small class="note">No photo (photos are deleted after 60 days)</small>' : '')(isOwner() && !S.viewAs ? [i, o].filter(r => r && r.photo_path && !r.photo_deleted) : [])}</div>
+      <div style="display:grid;gap:6px">${i && i.status === 'pending' && (isOwner() || i.staff_id !== S.me.id) ? `<button class="mini" data-decide="${i.id}|1">OK ✓</button><button class="mini" data-decide="${i.id}|0">Not OK</button>` : ''}</div></li>`; };
   const offices = S.ref.branches.filter(b => b.id === 'VJ' || b.id === 'PC');
   const others = people.filter(p => isOwner() || p.id !== S.me.id);
   const lvWait = canMark || S.viewAs ? (await rpc('leave_requests', {p_days: 1}).catch(() => [])).filter(x => x.status === 'waiting').length : 0;
@@ -3421,15 +3426,48 @@ V.staff = () => {
      ['cash', s.holds_cash ? 'Keeps sale cash until handover: ON' : 'Keeps sale cash until handover: off'], ['scr', 'Screen: ' + ({counter: 'Counter (simple)', keeper: 'Godown keeper (simple)'}[s.simple_home] || 'Normal')],
      ...(s.roles.some(r => ['godown', 'branch_incharge'].includes(r)) && !s.needs_check && !s.holds_cash ? [['only', s.checks_only ? 'Checks only (no entries): ON' : 'Checks only (no entries): off']] : []),
      ['lang', 'Language: English + ' + (s.lang === 'ta' ? 'Tamil' : 'Telugu')], ['soa', s.soa_keeper ? 'Enters the BPCL SOA: ON' : 'Enters the BPCL SOA: off'], ['viewas', 'View as ' + s.name], ['pay', 'Pay: ' + payTxt(s.id)]]).concat([ ['place', 'Works at ' + (s.work_branch === 'VJ' ? 'Pichatur instead' : 'Vijayapuram instead')], ['att2', (s.att_offices || []).length > 1 ? 'Check in at own office only' : 'Check in at both offices'], ['leave', 'Left the job']]));
-  return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><div><b>${esc(s.name)}</b> ${pill(s)}<small>${esc({branch_incharge: 'in-charge', godown: 'godown', commercial: 'commercial', delivery: 'delivery', staff: 'office', owner: 'main office', tirupati: 'Tirupati'}[s.roles[0]] || s.roles[0])} · ${BR[s.work_branch] || '—'}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small></div>
-    <select data-staffopt="${s.id}" aria-label="Options for ${esc(s.name)}">${opts(s).map(o => `<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select></li>`).join('')}</ul>
-    <p class="note">The PIN you give is temporary; at their next login they choose their own. "View as" shows exactly what that person sees, read only.</p></div>
+  void opts;
+  return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><button class="srb" data-sedit="${s.id}"><span><b>${esc(s.name)}</b> ${pill(s)}<small>${esc(JOBS[s.roles[0]] || s.roles[0])} · ${esc(s.roles.includes('tirupati') ? BR.TP || 'Tirupati' : BR[s.work_branch] || '—')}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small></span><em>Edit ›</em></button></li>`).join('')}</ul>
+    <p class="note">Tap a person to see and change everything in one place. The PIN you give is temporary; at their next login they choose their own.</p></div>
     <details class="card"><summary><b>＋ Add staff</b></summary><label for="an">Name</label><input id="an" autocomplete="off"><label for="am">Mobile (10 digits)</label><input id="am" type="tel" inputmode="numeric" autocomplete="off">
       <label for="ar">Work</label><select id="ar"><option value="staff">Office staff (OTPs only)</option><option value="delivery">Delivery</option><option value="godown">Godown / counter</option><option value="commercial">Commercial</option><option value="branch_incharge">In-charge</option></select>
       <label for="ab">Godown</label><select id="ab"><option value="PC">Pichatur</option><option value="VJ">Vijayapuram</option><option value="VJ+PC">Both</option><option value="HO">Main office</option></select>
       <div id="err" class="err"></div><button class="btn" data-act="addstaff">Add</button></details>
     ${gone.length ? `<details class="card"><summary><b>Left the job (${gone.length})</b></summary><ul class="list">${gone.map(s => `<li><div>${esc(s.name)}<small>left ${s.left_on ? dmy(s.left_on) : ''} · ${esc(s.left_note || '')}</small></div><button class="mini" data-rejoin="${s.id}">Back to work</button></li>`).join('')}</ul>
       <p class="note">Their login is switched off. All their past entries stay in the books.</p></details>` : ''}</div>`;
+};
+/* v60 · staff details as one form, like the School app (Prem 10 Dec 11:18 pm) */
+const JOBS = {branch_incharge: 'In-charge', godown: 'Godown / counter', delivery: 'Delivery', staff: 'Office staff (OTPs only)', commercial: 'Commercial', tirupati: 'Tirupati', owner: 'Main office'};
+V.staffedit = () => {
+  const s = S.ref.staff.find(x => x.id === S.form.se); if (!s) return V.staff();
+  const own = s.roles.includes('owner'), f = S.form, pay = (S.ref.pay || []).find(x => x.staff_id === s.id) || {}, desk = (S.ref.desks || []).find(d => d.staff_id === s.id);
+  const places = S.ref.branches.filter(b => b.active !== false && (['VJ', 'PC', 'TP', 'HO'].includes(b.id) || (desk && b.id === desk.branch_id) || (s.branches || []).includes(b.id))).sort((a, b) => (['VJ', 'PC', 'TP', 'HO'].indexOf(a.id) + 9) % 9 - (['VJ', 'PC', 'TP', 'HO'].indexOf(b.id) + 9) % 9);
+  const plOn = f.sepl ? f.sepl.split(',') : (s.branches || []);
+  const ck = (id, on, label, note, dis) => `<label class="sck"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}><span><b>${label}</b><small>${note}</small></span></label>`;
+  const job = s.roles[0];
+  return bar('Edit · మార్చండి', s.name, 'staff') + `<div class="pad"><div class="card sef">
+    <label for="se_name">Name · పేరు</label><input id="se_name" value="${esc(s.name)}" autocomplete="off">
+    <label>Mobile number (for the login) · మొబైల్</label><div class="row" style="align-items:center"><b style="font-size:17px">${esc(s.mobile || 'no mobile')}</b><button class="mini" data-seact="mobile">Change</button></div>
+    <p class="note" style="margin:4px 0 0">Only the main office changes it. ${!s.user_id ? 'No PIN yet.' : s.must_change_pin ? 'Temporary PIN – they choose their own at the next login.' : 'Own PIN ✓'}</p>
+    ${own ? '' : `<label for="se_job">Job · పని</label><select id="se_job">${Object.entries(JOBS).filter(([k]) => k !== 'owner').map(([k, v]) => `<option value="${k}" ${k === job ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+    ${desk ? `<p class="note" style="margin:4px 0 0">Has the commercial desk ${esc(BR[desk.branch_id] || desk.branch_id)}.</p>` : ''}
+    <label>Works for · ఏ చోట</label><div class="chips">${places.map(b => `<button class="chip ${plOn.includes(b.id) ? 'on' : ''}" data-seplace="${b.id}" type="button">${esc(b.name)}</button>`).join('')}</div>
+    <p class="note" style="margin:4px 0 0">What they can see and enter. Tap to add or take away.</p>
+    <label for="se_wb">Checks in at · హాజరు</label><select id="se_wb"><option value="PC" ${s.work_branch !== 'VJ' ? 'selected' : ''}>Pichatur</option><option value="VJ" ${s.work_branch === 'VJ' ? 'selected' : ''}>Vijayapuram</option></select>
+    ${ck('se_att2', (s.att_offices || []).length > 1, 'Can check in at both offices', 'Vijayapuram and Pichatur')}
+    <label for="se_lang">Second language in their app</label><select id="se_lang"><option value="te" ${s.lang !== 'ta' ? 'selected' : ''}>English + Telugu</option><option value="ta" ${s.lang === 'ta' ? 'selected' : ''}>English + Tamil</option></select>
+    <label for="se_scr">Screen</label><select id="se_scr"><option value="" ${!s.simple_home ? 'selected' : ''}>Normal</option><option value="counter" ${s.simple_home === 'counter' ? 'selected' : ''}>Counter (simple)</option><option value="keeper" ${s.simple_home === 'keeper' ? 'selected' : ''}>Godown keeper (simple)</option></select>
+    <p class="te-h">Permissions · అనుమతులు</p>
+    ${ck('se_nc', s.needs_check, 'Entries checked by a 2nd person', 'Another staff member checks each entry before it counts.')}
+    ${ck('se_hc', s.holds_cash, 'Keeps sale cash until handover', 'Sale cash stays on their name until they hand it over.')}
+    ${ck('se_only', s.checks_only, 'Checks only (no entries)', 'For godown staff who only count and check. Not with the two above.', !s.roles.some(r => ['godown', 'branch_incharge'].includes(r)))}
+    ${ck('se_soa', s.soa_keeper, 'Enters the BPCL SOA', 'Can type the BPCL statement lines.')}
+    <p class="te-h">Pay · జీతం <span class="note" style="font-weight:400">– only you see this</span></p>
+    <div class="row"><div><label for="se_dr">₹ per day</label><input id="se_dr" type="number" inputmode="decimal" min="0" value="${pay.day_rate ?? ''}" placeholder="—"></div><div><label for="se_pc">₹ per cylinder</label><input id="se_pc" type="number" inputmode="decimal" min="0" value="${pay.per_cyl ?? ''}" placeholder="—"></div></div>`}
+    <div id="err" class="err"></div><button class="btn yel" data-act="savestaff">Save · సేవ్</button>
+    <button class="btn ghost" data-seact="money">Salary & advances ›</button>
+    <div class="row" style="gap:8px"><button class="btn ghost" data-seact="pin">${s.user_id ? 'Reset PIN' : 'Set PIN'}</button>${own ? '' : `<button class="btn ghost" data-seact="viewas">👁 View as</button>`}</div>
+    ${own ? '' : `<button class="btn ghost" data-seact="leave" style="color:var(--red)">Left the job</button>`}</div></div>`;
 };
 V.prices = () => {
   const keys = new Set(), rows = [];
@@ -3488,6 +3526,8 @@ setInterval(() => { S.maintAt = 0; maintCheck().then(() => { const app = $('#app
 function keepInputs() { S.form.keep = S.form.keep || {}; document.querySelectorAll('#app input[id], #app select[id]:not([data-sel])').forEach(e => { S.form.keep[e.id] = e.value; }); }
 function rerender() { const y = window.scrollY; go(S.view, true).then(() => window.scrollTo(0, y)); }
 function afterRender(view) {
+  if (view === 'attendance') document.querySelectorAll('img[data-ap]').forEach(async im => { try { im.src = await photoURL(im.dataset.ap); } catch (e) { im.replaceWith(Object.assign(document.createElement('small'), {className: 'note', textContent: 'Photo not found'})); } });
+  if (view === 'staffedit' && S.form.keepck) for (const [id, v] of Object.entries(S.form.keepck)) { const e = document.getElementById(id); if (e && !e.disabled) e.checked = v; }
   for (const [id, v] of Object.entries(S.form.keep || {})) { const e = document.getElementById(id); if (e && e.dataset.sel === undefined && v !== '' && !(view === 'sale' && id === 'empties' && S.form.empties == null)) e.value = v; }
   if (view === 'close' && $('#cc')) { const cc = $('#cc'), up = $('#upic');
     const f = () => { const exp = +cc.dataset.app - ((+up.value || 0) - (+cc.dataset.upi0 || 0)); $('#cashexp').textContent = rs(exp); const d = (+cc.value || 0) - exp; $('#diff').innerHTML = cc.value ? `Difference: <b class="${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}">${rs(d)}</b>` : ''; };
@@ -3579,6 +3619,7 @@ document.addEventListener('click', async ev => {
   if (d.attfor) return startAttendance(d.attfor, val('cf'));
   if (d.decide) { const [id, ok] = d.decide.split('|'); const note = ok === '1' ? '' : await ask('Not OK – why?', {ph: 'Note', ok: 'Save'}); if (ok !== '1' && note === null) return;
     return busy(t, async () => { await rpc('decide_attendance', clean({p_id: id, p_ok: ok === '1', p_note: note || undefined})); toast('Saved ✓'); rerender(); }); }
+  if (d.zoomimg) { const im = t.querySelector('img'); if (im && im.src) { const z = document.createElement('div'); z.className = 'zoomv'; z.innerHTML = `<img src="${im.src}" alt=""><p>${esc((t.getAttribute('aria-label') || '').replace(/ photo of /, ' · '))} · ${esc(t.textContent.trim().replace(/^(In|Out) · /, ''))} · tap to close</p>`; z.onclick = () => z.remove(); document.body.appendChild(z); } return; }
   if (d.photos) { const box = $('#ph-' + d.photos); if (!box) return; box.innerHTML = '<span class="note">Loading…</span>';
     try { const imgs = []; for (const r of (S.attRows || []).filter(x => x.staff_id === d.photos && x.photo_path && !x.photo_deleted)) imgs.push(`<img src="${await photoURL(r.photo_path)}" alt="${r.kind}" title="${r.kind === 'in' ? 'Check in' : 'Check out'} ${hm(r.at)}">`); box.innerHTML = imgs.join('') || '<span class="note">No photos (deleted after 60 days).</span>'; } catch (e) { box.textContent = e.message; } return; }
   if (d.soacx) { const why = await ask('Cancel this SOA line?', {note: 'Write why. It stays in the list as cancelled.', ph: 'Reason', ok: 'Cancel line'}); if (why === null) return; if (!why.trim()) return fail('Write why it is cancelled.');
@@ -3595,6 +3636,9 @@ document.addEventListener('click', async ev => {
   if (d.rejoin) return busy(t, async () => { await rpc('staff_rejoin', {p_staff: d.rejoin}); await loadRef(); toast('Back on the staff list'); rerender(); });
   if (d.viewas) return staffOption(d.viewas, 'viewas');
   if (d.branch) { S.branch = d.branch; return go('home'); }
+  if (d.sedit) { S.form = {se: d.sedit}; return go('staffedit', true); }
+  if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
+  if (d.seact) { const id = S.form.se; if (d.seact === 'money') { S.form = {smp: 'pvbg:' + id}; return go('salary', true); } return staffOption(id, d.seact); }
   if (d.osd) { const x = $('#osd'); if (x) { x.open = true; x.scrollIntoView({block: 'start'}); } return; }
   if (d.set === 'rng') { const t0 = D(); if (d.v === 'month') { S.form.rf = t0.slice(0, 8) + '01'; S.form.rt = t0; } else if (d.v === 'last') { S.form.rt = addDays(t0.slice(0, 8) + '01', -1); S.form.rf = S.form.rt.slice(0, 8) + '01'; }
     else if (d.v === 'today') { S.form.rf = S.form.rt = t0; } else if (d.v === 'yday') { S.form.rf = S.form.rt = addDays(t0, -1); } else if (d.v === 'all') { S.form.rf = 'all'; S.form.rt = t0; } else { S.form.rf = addDays(t0, -6); S.form.rt = t0; } return rerender(); }
@@ -4225,6 +4269,28 @@ document.addEventListener('click', async ev => {
         toast(staffName(val('abp')) + ': ' + absLbl(kind) + ' ✓'); S.form = {abk: kind}; rerender(); }); }
     case 'grantduty': { if (!val('dn')) return fail('Write the work or place.');
       return busy(t, async () => { await rpc('grant_duty', {p_staff: val('dp'), p_note: val('dn'), p_day: val('dd')}); toast('Permission given ✓'); go('attendance', true); }); }
+    case 'savestaff': { const s = S.ref.staff.find(x => x.id === S.form.se); if (!s) return;
+      const nm = val('se_name').trim(); if (!nm) return fail('Write the name.');
+      const own = s.roles.includes('owner'), job = own ? null : val('se_job'), roles = own ? s.roles : [job, ...s.roles.slice(1).filter(r => r !== job)];
+      const nc = !!($('#se_nc') || {}).checked, hc = !!($('#se_hc') || {}).checked, only = !!($('#se_only') || {}).checked, soa = !!($('#se_soa') || {}).checked, both = !!($('#se_att2') || {}).checked;
+      if (only && (nc || hc)) return fail('"Checks only" cannot go with "checked by a 2nd person" or "keeps sale cash".');
+      const scr = own ? s.simple_home || null : val('se_scr') || null, wb = own ? s.work_branch : val('se_wb'), lg = own ? s.lang : val('se_lang');
+      const pl = own ? s.branches : (S.form.sepl ? S.form.sepl.split(',').filter(Boolean) : s.branches), pay = (S.ref.pay || []).find(x => x.staff_id === s.id) || {};
+      const dr = own ? '' : val('se_dr'), pc = own ? '' : val('se_pc'), same = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+      return busy(t, async () => {
+        if (nm !== s.name) await rpc('set_staff_name', {p_staff: s.id, p_name: nm});
+        if (!own) {
+          if (s.checks_only && !only) await rpc('set_checks_only', {p_staff: s.id, p_on: false});
+          if (!same(roles, s.roles) || nc !== !!s.needs_check || hc !== !!s.holds_cash || scr !== (s.simple_home || null)) await rpc('set_staff_setup', {p_staff: s.id, p_roles: roles, p_needs_check: nc, p_holds_cash: hc, p_simple_home: scr});
+          if (!same(pl, s.branches)) await rpc('set_staff_places', {p_staff: s.id, p_branches: pl});
+          if (wb !== s.work_branch) await rpc('set_work_place', {p_staff: s.id, p_branch: wb});
+          if (both !== ((s.att_offices || []).length > 1)) await rpc('set_att_offices', {p_staff: s.id, p_offices: both ? ['VJ', 'PC'] : []});
+          if ((lg === 'ta') !== (s.lang === 'ta')) await rpc('set_staff_lang', {p_staff: s.id, p_lang: lg});
+          if (only && !s.checks_only) await rpc('set_checks_only', {p_staff: s.id, p_on: true});
+          if (soa !== !!s.soa_keeper) await rpc('set_soa_keeper', {p_staff: s.id, p_on: soa});
+          if (String(dr) !== String(pay.day_rate ?? '') || String(pc) !== String(pay.per_cyl ?? '')) { await rpc('set_staff_pay', {p_staff: s.id, p_day_rate: dr === '' ? null : +dr, p_per_cyl: pc === '' ? null : +pc}); S.ref.pay = await get('staff_pay', 'select=*').catch(() => []); }
+        }
+        await loadRef(); toast('Saved for ' + nm + ' ✓'); S.form = {}; return go('staff'); }); }
     case 'addstaff': { if (!val('an')) return fail('Write the name.'); const br = val('ab').split('+');
       return busy(t, async () => { await rpc('add_staff', {p_name: val('an'), p_mobile: val('am'), p_roles: [val('ar')], p_branches: br}); await loadRef(); toast('Added. Now use Options → Set PIN.'); go('staff'); }); }
     case 'saveprice': { const r = +val('pr'); if (!(r > 0)) return fail('Enter the rate.');
@@ -4239,6 +4305,8 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => { await rpc('set_cash_opening', {p_branch: b, p_amount: a, p_day: val('cdate')}); toast('Opening cash saved ✓ (replaces the old one)'); go('opening'); }); }
   }
 });
+function keepSE() { S.form.keep = S.form.keep || {}; for (const id of ['se_name', 'se_job', 'se_wb', 'se_lang', 'se_scr', 'se_dr', 'se_pc']) { const e = document.getElementById(id); if (e) S.form.keep[id] = e.value; }
+  S.form.keepck = Object.fromEntries(['se_att2', 'se_nc', 'se_hc', 'se_only', 'se_soa'].map(id => [id, !!(document.getElementById(id) || {}).checked])); }
 async function staffOption(id, what) {
   const s = S.ref.staff.find(x => x.id === id); if (!s || !what) return;
   const run = f => f().catch(e => toast(e.message));   // errors as a toast: this screen's error line is inside "Add staff"
