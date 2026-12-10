@@ -55,6 +55,8 @@ details.den .dn{min-height:44px}.dkch{margin:2px 0 6px;gap:6px}.dkch .chip{paddi
 .hw .hg{display:flex;flex-direction:column;justify-content:center;height:78px;min-width:0}.hw .hg span{font-size:28px;line-height:1.05;opacity:.9;display:block}.hw .hg b{font-size:var(--nf,40px);line-height:1.05;font-weight:800;color:#fdf300;overflow-wrap:anywhere;display:block}
 .hw .hfoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}.hw .hft{flex:1;min-width:0}.hw .hft b{display:block;font-size:16px}.hw .hft small{display:block;opacity:.85;font-size:13px}
 .hw .hfoot button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:44px;flex:none}
+/* v58a · back to PRs One (Prem, like the Home and School apps) */
+.hw .hfoot:has(.hbt){flex-wrap:wrap}.hw .hfoot:has(.hbt) .hft{flex:1 1 140px}.hfoot .hbt{display:flex;gap:8px;margin-left:auto}.hfoot a.hprs{display:inline-flex;align-items:center;background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;min-height:44px;text-decoration:none;flex:none}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c3d6;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
@@ -491,7 +493,7 @@ function homeBar(title, sub, back) {
   const first = String(S.me && S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 11 ? '26px' : first.length > 8 ? '32px' : first.length > 6 ? '36px' : '40px';   // v57: Keerthana fits on a 320 px phone
   return vaBanner()
     + `<div class="hero hw"><div class="hrow"><div class="hl"><img src="logo-pv.png" alt=""><b>PVBG</b></div><div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
-      <div class="hfoot">${back ? `<button data-go="${back}">‹ Back</button>` : ''}<div class="hft"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>${!back ? '<button data-act="switch">Switch user</button>' : ''}</div></div>`
+      <div class="hfoot">${back ? `<button data-go="${back}">‹ Back</button>` : ''}<div class="hft"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>${!back && isOwner() && !S.viewAs ? '<div class="hbt"><a class="hprs" href="../prs-one/">PRs One</a><button data-act="switch">Switch user</button></div>' : !back ? '<button data-act="switch">Switch user</button>' : ''}</div></div>`
     + (navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>');
 }
 const V = {};
