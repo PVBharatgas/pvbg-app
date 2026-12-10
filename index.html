@@ -172,7 +172,7 @@ button.tcard{display:block;width:100%;text-align:left;font:inherit;color:inherit
 .plc{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);margin:0;min-width:0;min-height:44px}.plc small{font-size:12.5px;color:var(--mute);line-height:1.35}.plc .row{width:100%}
 .osd summary{cursor:pointer;list-style:none;min-height:44px}.osd summary::-webkit-details-marker{display:none}.osd summary small{display:block;color:var(--mute);font-weight:400;margin-top:2px}.osd .card{border:0;padding:0;margin:12px 0 0}
 .oempty{margin:0 2px 8px}
-.atot{background:var(--blue2);border-radius:8px;padding-left:6px!important;padding-right:6px!important}</style>
+.atot{background:var(--blue2);border-radius:8px;padding-left:6px!important;padding-right:6px!important}.mrow small.odf{color:var(--ink);margin-top:3px}</style>
 </head>
 <body>
 <div id="app"><div class="hero"><img class="hlogo" src="logo-pv.png" alt=""><b>PVBG</b><span>P.V. Bharatgas Gramin Vitrak · loading…</span></div></div>
@@ -3391,7 +3391,11 @@ V.owner = async () => {
     ${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     ${OSH('Money', 'డబ్బు', `<span class="odt"><input id="wday" class="odate" type="date" value="${t}" max="${today()}" aria-label="Date · తేదీ">${now ? '' : '<button class="mini" data-act="daytoday">Today</button>'}</span>`)}
     ${moneyCards(soa, pic, r, now, way, dues)}
-    ${OSH('Stock', 'స్టాక్')}${stockTiles(rowsNow, stock, true)}${(() => { const k = onl && onl.check, x = k ? chkDiff(k) : null; return now && onl ? `<button class="mrow" data-osd="1"><span>🌐 BPCL online stock<small>${k ? esc(k.by) + ' · ' + (k.day !== today() ? dmy(k.day) + ' ' : '') + hm(k.entered_at) : 'Not entered yet'}</small></span>${k ? `<b class="${x.all ? 'neg' : 'pos'}">${x.all ? 'Difference ' + sgn(x.all) : 'Difference 0 ✓'}</b>` : ''}<em>›</em></button>` : ''; })()}
+    ${OSH('Stock', 'స్టాక్')}${stockTiles(rowsNow, stock, true)}${(() => { const k = onl && onl.check; if (!now || !onl) return '';
+      // v59a · difference per product, only for products the app counts; the others are named, not added in (Prem 10 Dec 9:49 pm: "how +458?")
+      const per = k ? k.lines.map(l => { const o = cylSum(k.ours, l.item_id); return {id: l.item_id, has: !!(o.full || o.empty || o.defective), d: cylTot(l) - cylTot(o), df: l.full - o.full, de: l.empty - o.empty, on: cylTot(l)}; }) : [];
+      const inApp = per.filter(p => p.has), notIn = per.filter(p => !p.has && p.on);
+      return `<button class="mrow" data-osd="1"><span>🌐 BPCL online stock<small>${k ? esc(k.by) + ' · ' + (k.day !== today() ? dmy(k.day) + ' ' : '') + hm(k.entered_at) : 'Not entered yet'}</small>${inApp.map(p => `<small class="odf"><b class="${p.d ? 'neg' : 'pos'}">${esc(itemName(p.id))}: ${p.d ? 'difference ' + sgn(p.d) : '0 ✓'}</b>${p.d ? ` (full ${sgn(p.df)}, empty ${sgn(p.de)})` : ''}</small>`).join('')}${notIn.length ? `<small class="odf">Not in the app yet: ${notIn.map(p => esc(itemName(p.id))).join(', ')}</small>` : ''}</span><em>›</em></button>`; })()}
     ${OSH('Needs you', 'మీరు చేయాల్సినవి')}<!--NEEDS-->${needs}
     ${OSH(now ? 'Today' : 'That day', 'ఈరోజు')}${todayCard}${dutyCard(duty)}${tripCard(trips)}${cashHoCard(cashL)}${cmpCard(cmpOpen.length)}
     ${OSH('Places', 'గోడౌన్లు')}<div class="plg">${place('VJ')}${place('PC')}</div>${desks.length ? `<div class="dkg">${desks.map(deskTile).join('')}</div>` : ''}
