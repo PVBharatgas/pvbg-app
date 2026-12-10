@@ -296,6 +296,8 @@ function clean(o) { const r = {}; for (const k in o) if (o[k] !== '' && o[k] !==
 /* ---------- app state ---------- */
 const S = {view: 'boot', me: null, branch: null, ref: null, form: {}, day: null};
 const isOwner = () => S.me && S.me.roles.includes('owner');
+/* v58e · sub-heads only Prem sees and enters (Help to staff, Loan to staff) – Prem 10 Dec 5:51 pm */
+const myHeads = () => (S.ref.heads || []).filter(h => !h.owner_only || isOwner());
 // Delivery boys and staff without a godown role: no godown books, only their own screens.
 const canSeePrem = () => isOwner() || !!(S.me && S.me.sees_prem_account);
 const isLimited = () => S.me && S.me.roles.every(r => r === 'delivery' || r === 'staff');
@@ -1068,11 +1070,11 @@ V.expense = async () => {
   const canSend = isIncharge() || isOwner() || !!S.me.holds_cash;
   const froms = mine.concat(extra); if (!froms.includes(f.from)) f.from = S.branch && froms.includes(S.branch) ? S.branch : froms[0];
   const onlyStaff = extra.includes(f.from);
-  const heads = [...new Set(S.ref.heads.map(h => h.head))].filter(h => !onlyStaff || h === 'Staff' || h === 'Head Office Staff');
+  const heads = [...new Set(myHeads().map(h => h.head))].filter(h => !onlyStaff || h === 'Staff' || h === 'Head Office Staff');
   if (!heads.includes(f.head)) { f.head = ''; f.sub = ''; f.paid = ''; }
-  const subs = [...new Set(S.ref.heads.filter(h => h.head === f.head).map(h => h.sub_head || ''))];
+  const subs = [...new Set(myHeads().filter(h => h.head === f.head).map(h => h.sub_head || ''))];
   if (subs.length === 1 && subs[0] === '') f.sub = '';
-  const pt = S.ref.heads.filter(h => h.head === f.head && (h.sub_head || '') === (f.sub || '')).map(h => h.paid_to);
+  const pt = myHeads().filter(h => h.head === f.head && (h.sub_head || '') === (f.sub || '')).map(h => h.paid_to);
   const staffList = pt.includes('Staff list'), free = pt.length && pt.every(p => !p);
   const paidOpts = staffList ? S.ref.staff.filter(s => s.active).map(s => s.name) : pt.filter(Boolean);
   if (!f.used) f.used = f.from === 'HO' ? '' : f.from;
@@ -1423,8 +1425,8 @@ V.expreport = async () => {
   const f = S.form, t = D(); if (!f.rf) f.rf = t.slice(0, 8) + '01'; if (!f.rt) f.rt = t;
   const brs = isOwner() ? ['', 'VJ', 'PC', 'HO'] : myBranches(); if (!brs.includes(f.rb || '')) f.rb = brs[0] || '';
   const rows = await rpc('expense_report', clean({p_from: f.rf, p_to: f.rt, p_branch: f.rb || undefined, p_head: f.rh || undefined, p_sub_head: f.rs || undefined, p_paid_to: f.rp || undefined}));
-  const total = rows.reduce((a, x) => a + Number(x.amount), 0), heads = [...new Set(S.ref.heads.map(h => h.head))];
-  const subs = f.rh ? [...new Set(S.ref.heads.filter(h => h.head === f.rh).map(h => h.sub_head).filter(Boolean))] : [];
+  const total = rows.reduce((a, x) => a + Number(x.amount), 0), heads = [...new Set(myHeads().map(h => h.head))];
+  const subs = f.rh ? [...new Set(myHeads().filter(h => h.head === f.rh).map(h => h.sub_head).filter(Boolean))] : [];
   const group = key => { const m = {}; rows.forEach(x => { const k = x[key] || '—'; m[k] = (m[k] || 0) + Number(x.amount); }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const sumCard = (title, key, set) => `<div class="card"><h2>${title}</h2>${group(key).map(([k, v]) => `<button class="sumrow" data-set="${set}" data-v="${esc(k)}"><span>${esc(k)} ›</span><b>${rs(v)}</b></button>`).join('')}</div>`;
   const bankName = id => ((S.ref.banks || []).find(x => x.id === id) || {}).name || 'bank';
