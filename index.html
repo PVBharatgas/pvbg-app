@@ -498,7 +498,7 @@ async function loadMe() {
 async function loadRef() {
   const [items, rates, staff, heads, minHeads, customers, branches, banks, oheads, desks] = await Promise.all([
     get('items', 'select=*&active=is.true&order=sort_order'), get('rates', 'select=*&order=valid_from.desc,id.desc'),
-    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only,lang,soa_keeper&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
+    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only,lang,soa_keeper,approvers&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
     get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*'), get('bank_accounts', 'select=*&order=created_at'), get('owner_heads', 'select=*&active=is.true&order=sort_order').catch(() => []), get('desks', 'select=*').catch(() => [])]);
   const names = await rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')})));
   for (const x of branches) if (x.kind === 'desk') BR[x.id] = x.name;
@@ -3179,7 +3179,7 @@ V.attendance = async () => {
       ${i && i.marked_by && i.marked_by !== p.id ? `<br>Checked in by ${esc(staffName(i.marked_by))}` : ''}
       ${o && o.warnings ? `<br><b class="neg">${[o.warnings.otp_left ? o.warnings.otp_left + ' OTP not done' : '', o.warnings.cash_with ? rs(o.warnings.cash_with) + ' cash not handed over' : '', o.warnings.cyl_with ? o.warnings.cyl_with + ' cylinders still with them' : ''].filter(Boolean).join(' · ')}</b>${o.reason ? ' – ' + esc(o.reason) : ''}` : ''}</small>
       ${(ph => ph.length ? `<div class="aph">${ph.map(r => `<button class="aphb" data-zoomimg="1" aria-label="${r.kind === 'in' ? 'Check-in' : 'Check-out'} photo of ${esc(p.name)}"><img data-ap="${esc(r.photo_path)}" alt=""><span>${r.kind === 'in' ? 'In' : 'Out'} · ${hm(r.at)}</span></button>`).join('')}</div>` : isOwner() && !S.viewAs && (i || o) ? '<small class="note">No photo (photos are deleted after 60 days)</small>' : '')(isOwner() && !S.viewAs ? [i, o].filter(r => r && r.photo_path && !r.photo_deleted) : [])}</div>
-      <div style="display:grid;gap:6px">${i && i.status === 'pending' && (isOwner() || i.staff_id !== S.me.id) ? `<button class="mini" data-decide="${i.id}|1">OK ✓</button><button class="mini" data-decide="${i.id}|0">Not OK</button>` : ''}</div></li>`; };
+      <div style="display:grid;gap:6px">${i && i.status === 'pending' && canOkFor(i.staff_id) ? `<button class="mini" data-decide="${i.id}|1">OK ✓</button><button class="mini" data-decide="${i.id}|0">Not OK</button>` : ''}</div></li>`; };
   const offices = S.ref.branches.filter(b => b.id === 'VJ' || b.id === 'PC');
   const others = people.filter(p => isOwner() || p.id !== S.me.id);
   const lvWait = canMark || S.viewAs ? (await rpc('leave_requests', {p_days: 1}).catch(() => [])).filter(x => x.status === 'waiting').length : 0;
@@ -3443,7 +3443,7 @@ V.staff = async () => {
      ...(s.roles.some(r => ['godown', 'branch_incharge'].includes(r)) && !s.needs_check && !s.holds_cash ? [['only', s.checks_only ? 'Checks only (no entries): ON' : 'Checks only (no entries): off']] : []),
      ['lang', 'Language: English + ' + (s.lang === 'ta' ? 'Tamil' : 'Telugu')], ['soa', s.soa_keeper ? 'Enters the BPCL SOA: ON' : 'Enters the BPCL SOA: off'], ['viewas', 'View as ' + s.name], ['pay', 'Pay: ' + payTxt(s.id)]]).concat([ ['place', 'Works at ' + (s.work_branch === 'VJ' ? 'Pichatur instead' : 'Vijayapuram instead')], ['att2', (s.att_offices || []).length > 1 ? 'Check in at own office only' : 'Check in at both offices'], ['leave', 'Left the job']]));
   void opts;
-  return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><button class="srb" data-sedit="${s.id}"><span><b>${esc(s.name)}</b> ${pill(s)}<small>${esc(JOBS[s.roles[0]] || s.roles[0])} · ${esc(s.roles.includes('tirupati') ? BR.TP || 'Tirupati' : BR[s.work_branch] || '—')}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small>${s.roles.includes('owner') ? '' : `<small class="smon">${owes(s.id) ? `Advance to adjust <b>${rs(owes(s.id))}</b> · ` : ''}${upiOf(s.id) ? '<b class="pos">UPI ✓</b>' : 'no UPI ID'}</small>`}</span><em>Edit ›</em></button></li>`).join('')}</ul>
+  return bar('Staff · సిబ్బంది', act.length + ' working', 'owner') + `<div class="pad"><div class="card"><ul class="list">${act.map(s => `<li class="srow"><button class="srb" data-sedit="${s.id}"><span><b>${esc(s.name)}</b> ${pill(s)}<small>${esc(JOBS[s.roles[0]] || s.roles[0])} · ${esc(s.roles.includes('tirupati') ? BR.TP || 'Tirupati' : BR[s.work_branch] || '—')}${(s.att_offices || []).length > 1 ? ' (checks in at both)' : ''} · ${esc(s.mobile || 'no mobile')}</small>${s.roles.includes('owner') ? '' : `<small class="smon">OK by: <b>${esc(okByTxt(s.id))}</b> · ${owes(s.id) ? `Advance to adjust <b>${rs(owes(s.id))}</b> · ` : ''}${upiOf(s.id) ? '<b class="pos">UPI ✓</b>' : 'no UPI ID'}</small>`}</span><em>Edit ›</em></button></li>`).join('')}</ul>
     <p class="note">Tap a person to see and change everything in one place. The PIN you give is temporary; at their next login they choose their own.</p></div>
     <details class="card"><summary><b>＋ Add staff</b></summary><label for="an">Name</label><input id="an" autocomplete="off"><label for="am">Mobile (10 digits)</label><input id="am" type="tel" inputmode="numeric" autocomplete="off">
       <label for="ar">Work</label><select id="ar"><option value="staff">Office staff (OTPs only)</option><option value="delivery">Delivery</option><option value="godown">Godown / counter</option><option value="commercial">Commercial</option><option value="branch_incharge">In-charge</option></select>
@@ -3453,6 +3453,10 @@ V.staff = async () => {
       <p class="note">Their login is switched off. All their past entries stay in the books.</p></details>` : ''}</div>`;
 };
 /* v60 · staff details as one form, like the School app (Prem 10 Dec 11:18 pm) */
+// v61b · who approves a person's leave requests and late / outside check-ins (Prem 11 Dec 9:17 am); Prem always can
+const approversOf = id => { const s = S.ref.staff.find(x => x.id === id) || {}; return Array.isArray(s.approvers) ? s.approvers : null; };
+const canOkFor = id => isOwner() || (id !== S.me.id && (approversOf(id) ? approversOf(id).includes(S.me.id) : isIncharge()));
+const okByTxt = id => { const a = approversOf(id); return a == null ? 'in-charge' : a.length ? a.map(staffName).join(' or ') : 'Prem'; };
 const JOBS = {branch_incharge: 'In-charge', godown: 'Godown / counter', delivery: 'Delivery', staff: 'Office staff (OTPs only)', commercial: 'Commercial', tirupati: 'Tirupati', owner: 'Main office'};
 V.staffedit = async () => {
   const s = S.ref.staff.find(x => x.id === S.form.se); if (!s) return V.staff();
@@ -3460,6 +3464,7 @@ V.staffedit = async () => {
   const own = s.roles.includes('owner'), f = S.form, pay = (S.ref.pay || []).find(x => x.staff_id === s.id) || {}, desk = (S.ref.desks || []).find(d => d.staff_id === s.id);
   const places = S.ref.branches.filter(b => b.active !== false && (['VJ', 'PC', 'TP', 'HO'].includes(b.id) || (desk && b.id === desk.branch_id) || (s.branches || []).includes(b.id))).sort((a, b) => (['VJ', 'PC', 'TP', 'HO'].indexOf(a.id) + 9) % 9 - (['VJ', 'PC', 'TP', 'HO'].indexOf(b.id) + 9) % 9);
   const plOn = f.sepl ? f.sepl.split(',') : (s.branches || []);
+  const apOn = f.seap != null ? f.seap.split(',').filter(Boolean) : (approversOf(s.id) || []);
   const ck = (id, on, label, note, dis) => `<label class="sck"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}><span><b>${label}</b><small>${note}</small></span></label>`;
   const job = s.roles[0];
   return bar('Edit · మార్చండి', s.name, 'staff') + `<div class="pad"><div class="card sef">
@@ -3474,6 +3479,8 @@ V.staffedit = async () => {
     ${ck('se_att2', (s.att_offices || []).length > 1, 'Can check in at both offices', 'Vijayapuram and Pichatur')}
     <label for="se_lang">Second language in their app</label><select id="se_lang"><option value="te" ${s.lang !== 'ta' ? 'selected' : ''}>English + Telugu</option><option value="ta" ${s.lang === 'ta' ? 'selected' : ''}>English + Tamil</option></select>
     <label for="se_scr">Screen</label><select id="se_scr"><option value="" ${!s.simple_home ? 'selected' : ''}>Normal</option><option value="counter" ${s.simple_home === 'counter' ? 'selected' : ''}>Counter (simple)</option><option value="keeper" ${s.simple_home === 'keeper' ? 'selected' : ''}>Godown keeper (simple)</option></select>
+    <label>Approves leave & late check-in · ఆమోదించేవారు</label><div class="chips">${S.ref.staff.filter(x => x.active && x.id !== s.id && (x.roles || []).includes('branch_incharge')).map(x => `<button class="chip ${apOn.includes(x.id) ? 'on' : ''}" type="button" data-seap="${x.id}">${esc(x.name)}</button>`).join('')}<span class="chip on" style="opacity:.75;cursor:default">Prem (always)</span></div>
+    <p class="note" style="margin:4px 0 0">${apOn.length ? esc(apOn.map(staffName).join(' or ')) + ' – or Prem.' : 'Only Prem.'} Tap a name to add or take away.</p>
     <p class="te-h">Permissions · అనుమతులు</p>
     ${ck('se_nc', s.needs_check, 'Entries checked by a 2nd person', 'Another staff member checks each entry before it counts.')}
     ${ck('se_hc', s.holds_cash, 'Keeps sale cash until handover', 'Sale cash stays on their name until they hand it over.')}
@@ -3733,6 +3740,7 @@ document.addEventListener('click', async ev => {
   if (d.viewas) return staffOption(d.viewas, 'viewas');
   if (d.branch) { S.branch = d.branch; return go('home'); }
   if (d.sedit) { S.form = {se: d.sedit}; return go('staffedit', true); }
+  if (d.seap) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = S.form.seap != null ? S.form.seap.split(',').filter(Boolean) : [...(approversOf(s.id) || [])]; const i = cur.indexOf(d.seap); i < 0 ? cur.push(d.seap) : cur.splice(i, 1); S.form.seap = cur.join(','); keepSE(); return rerender(); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
   if (d.seact) { const id = S.form.se; if (d.seact === 'money') { S.form = {smp: 'pvbg:' + id}; return go('salary', true); } return staffOption(id, d.seact); }
   if (d.osd) { const x = $('#osd'); if (x) { x.open = true; x.scrollIntoView({block: 'start'}); } return; }
@@ -4401,6 +4409,7 @@ document.addEventListener('click', async ev => {
           if (s.checks_only && !only) await rpc('set_checks_only', {p_staff: s.id, p_on: false});
           if (!same(roles, s.roles) || nc !== !!s.needs_check || hc !== !!s.holds_cash || scr !== (s.simple_home || null)) await rpc('set_staff_setup', {p_staff: s.id, p_roles: roles, p_needs_check: nc, p_holds_cash: hc, p_simple_home: scr});
           if (!same(pl, s.branches)) await rpc('set_staff_places', {p_staff: s.id, p_branches: pl});
+          if (S.form.seap != null && S.form.seap !== (approversOf(s.id) || []).join(',')) await rpc('set_staff_approvers', {p_staff: s.id, p_ids: S.form.seap.split(',').filter(Boolean)});
           if (wb !== s.work_branch) await rpc('set_work_place', {p_staff: s.id, p_branch: wb});
           if (both !== ((s.att_offices || []).length > 1)) await rpc('set_att_offices', {p_staff: s.id, p_offices: both ? ['VJ', 'PC'] : []});
           if ((lg === 'ta') !== (s.lang === 'ta')) await rpc('set_staff_lang', {p_staff: s.id, p_lang: lg});
