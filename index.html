@@ -4696,10 +4696,10 @@ const WM = {remind: ['This is a gentle reminder to complete the following in the
   doubtO: ['If anything is unclear, please call the office.', 'ఏదైనా సందేహం ఉంటే కార్యాలయానికి ఫోన్ చేయండి.', 'ஏதேனும் சந்தேகம் இருந்தால் அலுவலகத்திற்கு ஃபோன் செய்யவும்.'],
   thanks: ['Thank you,', 'ధన్యవాదాలు,', 'நன்றி,']};
 const wm = (k, L) => T3(L, ...WM[k]);
-/* v62 · Indian office style (Prem 12 Dec 8:59 am: "Previously all the staff used to call me Sir"): staff write to him "Respected Sir,";
+/* v62 · Indian office style (Prem 12 Dec 8:59 am: "Previously all the staff used to call me Sir"): staff write to him "Dear Sir,";
    what he sends is signed "Management – P.V. Bharatgas", not with his name; on staff screens he is "Sir". */
 const ORG = 'P.V. Bharatgas';
-const SIR3 = ['Respected Sir,', 'గౌరవనీయులైన సార్ గారికి,', 'மதிப்பிற்குரிய ஐயா அவர்களுக்கு,'];
+const SIR3 = ['Dear Sir,', 'గౌరవనీయులైన సార్ గారికి,', 'மதிப்பிற்குரிய சார் அவர்களுக்கு,'];   // Prem 12 Dec 10:03 am
 const MGMT3 = ['Management', 'యాజమాన్యం', 'நிர்வாகம்'];
 const sentByOwner = () => !!(S.me && S.me.roles.includes('owner'));
 const isOwnerStaff = p => !!(p && (p.owner || p.is_owner || (p.roles || []).includes('owner')));
