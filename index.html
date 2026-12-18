@@ -1667,13 +1667,13 @@ V.custledger = async () => {
   const REF = ['counter', 'home_delivery', 'online', 'bda'];
   const ev = [].concat(
     l.sales.filter(x => !x.reverses).map(x => { const later = (l.later || []).some(y => y.type === 'sale' && y.ref_sale === x.id), it = S.ref.items.find(i => i.id === x.item_id) || {}, short = it.kind === 'cylinder' && REF.includes(x.sale_type) ? x.qty - x.empties : 0;
-      return {at: x.created_at, day: x.day, gone: revS.has(x.id), d: x.pay_mode === 'credit' ? Number(x.amount) : 0, e: short, who: x.created_by,
+      return {at: x.created_at, day: x.day, gone: revS.has(x.id), d: x.pay_mode === 'credit' ? Number(x.amount) : 0, e: short, who: x.created_by, cx: x.delivered_by ? null : ['sale', x.id],
         t: `${x.pay_mode === 'credit' ? '<b>Credit sale</b>' : later ? 'Sale (pay later below)' : 'Sale (' + esc(x.pay_mode === 'cash' ? 'paid' : x.pay_mode) + ')'} · ${x.qty} × ${esc(itemName(x.item_id))} · ${rs(x.amount)}${short ? ` · <b style="color:#d9730d">${short} empty not received</b>` : short < 0 ? ` · ${-short} old empty returned` : ''}${x.memo_no ? ' · memo ' + esc(x.memo_no) : ''}` }; }),
-    l.payments.filter(x => !x.reverses).map(x => ({at: x.created_at, day: x.day, gone: revP.has(x.id), d: -Number(x.amount), e: 0, who: x.created_by, t: `<b class="pos">Paid</b> ${rs(x.amount)} · ${x.mode === 'bank' ? 'PhonePe / bank' : 'cash'}` })),
+    l.payments.filter(x => !x.reverses).map(x => ({at: x.created_at, day: x.day, gone: revP.has(x.id), d: -Number(x.amount), e: 0, who: x.created_by, cx: ['cash', x.id], t: `<b class="pos">Paid</b> ${rs(x.amount)} · ${x.mode === 'bank' ? 'PhonePe / bank' : 'cash'}` })),
     // v58c · "pay later" from the sale screen, what was paid on it, cancellations
     (l.later || []).map(x => ({at: x.created_at, day: x.day, gone: false, d: Number(x.amount), e: 0, who: x.created_by,
       t: x.type === 'sale' ? `<b>Pay later</b> · ${rs(x.amount)}` : x.type === 'due_received' ? `<b class="pos">Paid</b> (pay later) ${rs(-x.amount)}` : `Cancelled · ${rs(x.amount)}`})),
-    l.returns.map(x => ({at: x.created_at, day: x.day, gone: x.cancelled, d: 0, e: -x.qty, who: x.created_by, t: `<b>Empty returned</b> · ${x.qty} × ${esc(itemName(x.item_id))}` }))).sort((a, b) => a.at < b.at ? -1 : 1);
+    l.returns.map(x => ({at: x.created_at, day: x.day, gone: x.cancelled, d: 0, e: -x.qty, who: x.created_by, cx: ['stock', x.id], t: `<b>Empty returned</b> · ${x.qty} × ${esc(itemName(x.item_id))}` }))).sort((a, b) => a.at < b.at ? -1 : 1);
   let bd = Number(c.due) - ev.filter(x => !x.gone).reduce((a, x) => a + x.d, 0), be = Number(c.empties) - ev.filter(x => !x.gone).reduce((a, x) => a + x.e, 0);
   const start = [bd, be]; ev.forEach(x => { if (!x.gone) { bd += x.d; be += x.e; } x.bd = bd; x.be = be; });
   const dkm = myDesk(), first = ev.map(x => x.day).filter(Boolean).sort()[0], asOf = dkm ? (!dkm.old_done_at ? addDays(dkm.start_day, -1) : first ? addDays(first, -1) : addDays(today(), -1)) : addDays(today(), -1);
@@ -1694,8 +1694,8 @@ V.custledger = async () => {
           <div id="err" class="err"></div><button class="btn yel" data-act="saveopening">Send to Sir for OK</button></div>` : S.viewAs ? '' : `<button class="btn ghost" data-act="opfopen" style="margin-top:8px">${dkm ? (c.opening_state === 'ok' ? 'Change opening balance' : 'Opening balance · ప్రారంభ బాకీ') : 'Old balance (before the app)'}</button>`}`}${c.phone ? `<p><a href="tel:${esc(c.phone)}">📞 Call ${esc(c.phone)}</a></p>` : ''}
       <div class="row" style="gap:8px"><button class="btn yel" data-act="custpay">💰 Payment received</button><button class="btn ghost" data-act="custempty">🔁 Empty returned</button></div>
       ${isOwner() ? `<button class="btn ghost" data-act="custcredit" style="margin-top:8px">${c.credit_ok === false ? 'Allow credit again' : 'Stop credit for this customer'}</button>` : ''}</div>
-    <div class="card"><h2>Track record · చరిత్ర</h2><ul class="list">${ev.slice().reverse().map(x => `<li class="${x.gone ? 'cxl' : ''}"><div>${x.t}<small>${dmy(x.day)} · ${esc(staffName(x.who))}${x.gone ? ' · <b class="neg">cancelled</b>' : ''}</small></div><small style="text-align:right;white-space:nowrap">${rs(x.bd)}<br>${x.be} empty</small></li>`).join('') || '<li class="note">No sales or payments yet.</li>'}
-      ${start[0] || start[1] ? `<li><div>Opening balance</div><small style="text-align:right">${rs(start[0])}<br>${start[1]} empty</small></li>` : ''}</ul><p class="note">Newest first. The right side shows the balance after each line.</p></div></div>`;
+    <div class="card"><h2>Track record · చరిత్ర</h2><ul class="list">${ev.slice().reverse().map(x => `<li class="${x.gone ? 'cxl' : ''}"><div>${x.t}<small>${dmy(x.day)} · ${esc(staffName(x.who))}${x.gone ? ' · <b class="neg">cancelled</b>' : ''}</small></div><small style="text-align:right;white-space:nowrap">${rs(x.bd)}<br>${x.be} empty</small>${x.cx && !x.gone && !S.viewAs && (isOwner() || (dkm && x.who === S.me.id)) ? `<button class="mini ghost" data-trx="${x.cx[0]}" data-id="${x.cx[1]}" aria-label="Cancel">✕</button>` : ''}</li>`).join('') || '<li class="note">No sales or payments yet.</li>'}
+      ${start[0] || start[1] ? `<li><div>Opening balance</div><small style="text-align:right">${rs(start[0])}<br>${start[1]} empty</small></li>` : ''}</ul><p class="note">Newest first. The right side shows the balance after each line.${isOwner() || dkm ? ` ✕ cancels a wrong line (${isOwner() ? 'any line' : 'your own lines'}) – then enter it again correctly.` : ''}</p></div></div>`;
 };
 
 /* ---- Missed cylinders: at the godown, at the counter, in transit, or on a staff member ---- */
@@ -4277,6 +4277,8 @@ document.addEventListener('click', async ev => {
   if (d.found) { const n = await ask('Found again? · మళ్ళీ దొరికిందా?', {note: 'It goes back into the stock today. Where or how was it found?', ph: 'Note (optional)', ok: 'Found ✓', optional: true}); if (n === null) return;
     return busy(null, async () => { await rpc('missed_found', clean({p_id: +d.found, p_note: n || undefined, p_day: D()})); toast('Back in stock ✓'); rerender(); }); }
   if (d.recv) return busy(t, async () => { await rpc('receive_transfer', {p_transfer: d.recv, p_day: D()}); toast('Received ✓'); rerender(); });
+  if (d.trx) { const why = await ask(d.trx === 'sale' ? 'Cancel this sale?' : d.trx === 'cash' ? 'Cancel this payment?' : 'Cancel this line?', {note: 'It stays in the record as cancelled. Enter it again correctly afterwards.', ph: 'Reason · కారణం', ok: 'Cancel it'}); if (!why) return;
+    return busy(null, async () => { if (d.trx === 'sale') await rpc('cancel_sale', {p_sale: d.id, p_reason: why}); else if (d.trx === 'cash') await rpc('cancel_cash', {p_entry: d.id, p_reason: why}); else await rpc('cancel_stock', {p_move: +d.id, p_reason: why}); toast('Cancelled ✓'); rerender(); }); }
   if (d.setx || d.tsetx) { const why = await ask('Cancel this sale?', {note: 'All its lines, its money and any credit are cancelled. Nothing is deleted.', ph: 'Reason · కారణం', ok: 'Cancel sale'}); if (!why) return;
     return busy(null, async () => { await rpc('cancel_sale_set', {p_set: d.setx || d.tsetx, p_reason: why}); toast('Cancelled'); rerender(); }); }
   if (d.setchg) return busy(null, async () => { const day = await setToForm(d.setchg); S.day = day; touch(); go('sale', true); });
