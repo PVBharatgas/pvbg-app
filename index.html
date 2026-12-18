@@ -941,6 +941,12 @@ const sirGiftCard = (g, va) => { const l = (g && g.lines) || []; if (!l.length) 
   return `<div class="card"><h2>🎁 From Sir · సార్ నుండి</h2><div class="kpis"><div class="kpi"><span>Gifts · బహుమతులు</span><b>${rs(g.total)}</b></div></div>
     <ul class="list">${l.map(x => `<li><div>${esc(x.purpose || x.note || 'Gift')}${x.purpose && x.note ? ' – ' + esc(x.note) : ''}<small>${dmy(x.day)}${va && x.hidden ? ' · 🙈 hidden from this person' : ''}</small></div><span class="amt">${rs(x.amount)}</span></li>`).join('')}</ul>
     <p class="note">From Sir’s own account – a gift, not from your salary. · సార్ సొంత ఖాతా నుండి – జీతం నుండి కాదు.</p></div>`; };
+// v80 · monthly salaries for Bharatgas staff (Prem 19 Dec 12:24 am: Govind 15k, Keerthana 8k, Sathya 6k, Paandi 8k, Aravind 7k, Uday 7k, Mouna 7k, Munirathnam 6k)
+const monTxt = d => d ? new Intl.DateTimeFormat('en-IN', {month: 'short', year: 'numeric', timeZone: 'UTC'}).format(new Date(String(d).slice(0, 8) + '01T12:00:00Z')) : '';
+const salForm = (k, id, m) => `<div class="row"><div><label for="salamt">${m && m.monthly ? 'New monthly salary' : 'Monthly salary'} (₹)</label><input id="salamt" type="number" inputmode="numeric" min="1" placeholder="${m && m.monthly ? Number(m.monthly) : 'e.g. 8000'}"></div>
+  <div><label for="salfrom">From month</label><input id="salfrom" type="month" value="${today().slice(0, 7)}"></div></div><div class="err"></div><button class="btn" data-act="salset" data-k="${k}" data-id="${id}">Save salary · జీతం సేవ్</button>`;
+const salCard = (k, id, m) => `<div class="card"><h2>💼 Monthly salary · నెల జీతం</h2>${m && m.monthly ? `<div class="kpis"><div class="kpi"><span>A month · from ${esc(monTxt(m.from))}</span><b>${rs(m.monthly)}</b></div>${m.next ? `<div class="kpi"><span>From ${esc(monTxt(m.next.from))}</span><b>${rs(m.next.monthly)}</b></div>` : ''}</div>` : '<p class="note" style="margin-top:0">Not set yet.</p>'}
+  ${S.form.salchg || !(m && m.monthly) ? salForm(k, id, m) : `<button class="btn ghost" data-act="salchg">Change salary</button>`}</div>`;
 const smHead = m => `<div class="kpis"><div class="kpi"><span>To adjust in salary · జీతంలో సర్దుబాటు</span><b>${rs(m.owes)}</b></div>${Number(m.gifts) ? `<div class="kpi"><span>Help given · సహాయం</span><b>${rs(m.gifts)}</b></div>` : ''}</div>`;
 // Prem 5:33 pm: every staff member has it in the PVBG app – on top when there is something, otherwise a small button at the bottom
 async function myMoneyCard() {
@@ -971,16 +977,16 @@ V.mymoney = async () => {
 V.salary = async () => {
   const f = S.form;
   if (f.smp) { const [k, id] = f.smp.split(':'), m = await rpc('staff_money_person', {p_kind: k, p_id: id});
-    return bar(m.name, m.place + ' · Salary & advances', 'salary') + `<div class="pad">${smHead(m)}
+    return bar(m.name, m.place + ' · Salary & advances', 'salary') + `<div class="pad">${smHead(m)}${salCard(k, id, m)}
       <div class="card"><h2>Add · చేర్చండి</h2><div class="chips">${[['advance', 'Advance'], ['gift', 'Help (no need to return)'], ['shortage', 'Cash difference'], ['absent', 'Leave days'], ['cut', 'Adjusted in salary'], ['repaid', 'Paid back']].map(x => `<button class="chip ${f.smk === x[0] ? 'on' : ''}" data-set="smk" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
         ${f.smk ? `<label for="smamt">Amount (₹)</label><input id="smamt" type="number" inputmode="decimal" min="1"><label for="smday">Date</label><input id="smday" type="date" value="${today()}"><label for="smnote">Note (optional)</label><input id="smnote" autocomplete="off" placeholder="${f.smk === 'gift' ? 'e.g. medical help, incentive, relief' : 'e.g. for December'}">${f.smk === 'gift' ? '<p class="note" style="margin:6px 0 0">A gift from your own money? Give it in PRs Account › Gifts – it comes from your main account, not PVBG, and shows here as 🎁 From Sir.</p>' : ''}
           <div id="err" class="err"></div><button class="btn yel" data-act="savesm">Save · సేవ్</button>` : '<p class="note">Choose what it is.</p>'}</div>
       <div class="card"><h2>Lines · వివరాలు</h2>${smLines(m.lines, true)}</div>${sirGiftCard(m.sir_gifts, true)}${m.sir_gifts && +m.sir_gifts.hidden_n ? `<p class="note">🙈 ${m.sir_gifts.hidden_n} gift${+m.sir_gifts.hidden_n > 1 ? 's' : ''} hidden from ${esc(m.name)}. To show them: PRs Account › Gifts › ${esc(m.name)} › 👁 Show all.</p>` : ''}<p class="note">Only you and ${esc(m.name)} see this. Help lines are not counted to adjust.</p></div>`; }
   const L = await rpc('staff_money_list', {}), q = (f.smq || '').toLowerCase();
-  const grp = pl => { const X = L.filter(p => p.place === pl && (!q || p.name.toLowerCase().includes(q))); return X.length ? `<div class="card"><h2>${esc(pl)}</h2><ul class="list">${X.map(p => `<li><button class="sumrow" data-set="smp" data-v="${p.kind}:${p.id}"><span>${esc(p.name)}${p.desig ? `<small style="display:block;color:var(--mute)">${esc(p.desig)}</small>` : ''}</span><b class="${Number(p.owes) ? 'neg' : ''}">${Number(p.owes) ? rs(p.owes) : '–'}</b></button></li>`).join('')}</ul></div>` : ''; };
+  const grp = pl => { const X = L.filter(p => p.place === pl && (!q || p.name.toLowerCase().includes(q))); return X.length ? `<div class="card"><h2>${esc(pl)}</h2><ul class="list">${X.map(p => `<li><button class="sumrow" data-set="smp" data-v="${p.kind}:${p.id}"><span>${esc(p.name)}${p.desig || p.salary ? `<small style="display:block;color:var(--mute)">${[p.desig ? esc(p.desig) : '', p.salary ? rs(p.salary) + ' a month' : ''].filter(Boolean).join(' · ')}</small>` : ''}</span><b class="${Number(p.owes) ? 'neg' : ''}">${Number(p.owes) ? rs(p.owes) : '–'}</b></button></li>`).join('')}</ul></div>` : ''; };
   return bar('Salary & advances', 'జీతం & అడ్వాన్స్ · only you see this', 'owner') + `<div class="pad"><div class="kpis"><div class="kpi"><span>To adjust in salaries</span><b>${rs(L.reduce((a, p) => a + Number(p.owes), 0))}</b></div><div class="kpi"><span>Help given</span><b>${rs(L.reduce((a, p) => a + Number(p.gifts), 0))}</b></div></div>
     <input id="smq" data-sel="smq" placeholder="Search a name" value="${esc(f.smq || '')}" style="margin-bottom:10px">
-    ${['PVBG', 'PV Schools', 'PV Girls Home'].map(grp).join('')}<p class="note">Salaries will be added here later. Cylinders taken on salary come here by themselves.</p></div>`;
+    ${['PVBG', 'PV Schools', 'PV Girls Home'].map(grp).join('')}<p class="note">Tap a name to set or change the monthly salary, and to add advances. Cylinders taken on salary come here by themselves. Pay from Money › Pay (or the person's staff page).</p></div>`;
 };
 
 /* ---- Sale (before v52: used to change an old entry, and for BDA) ---- */
@@ -3881,7 +3887,10 @@ async function staffMoneyCard(s) {
     rpc('staff_pay_statement', {p_staff: s.id, p_from: monStart(), p_to: today()}).catch(() => null)]);
   const upi = pd && pd.pd ? pd.pd.upi : null, mine = st ? st.items.slice().reverse() : [];
   return `<div class="card"><h2>💰 Salary & payments · జీతం & చెల్లింపులు</h2>
-    <div class="kpis"><div class="kpi"><span>Advance to adjust in salary</span><b>${rs(m ? m.owes : 0)}</b></div><div class="kpi"><span>${esc(monName())} so far</span><b>${rs(st ? st.total : 0)}</b></div></div>
+    ${(() => { const sal = m && m.monthly ? Number(m.monthly) : 0, paid = st ? Number(st.salary || 0) : 0, adv = m ? Math.max(0, Number(m.owes)) : 0, left = Math.max(0, sal - paid);
+      return `<div class="kpis"><div class="kpi"><span>Monthly salary${sal ? ' · from ' + esc(monTxt(m.from)) : ''}</span><b>${sal ? rs(sal) : '—'}</b></div><div class="kpi"><span>Advance to adjust in salary</span><b>${rs(adv)}</b></div><div class="kpi"><span>${esc(monName())} so far</span><b>${rs(st ? st.total : 0)}</b></div></div>
+        ${sal ? `<p style="margin:8px 0 0">${esc(monName())} salary: paid <b>${rs(paid)}</b> · still to pay <b class="${left ? 'neg' : ''}">${rs(left)}</b>${left && adv ? ` <span class="note">(less the advance ${rs(Math.min(adv, left))} = ${rs(left - Math.min(adv, left))})</span>` : ''}</p>` : ''}
+        ${S.form.salchg || !sal ? `<div style="margin-top:8px">${salForm('pvbg', s.id, m)}</div>` : `<button class="mini ghost" data-act="salchg" style="margin-top:8px">✎ ${sal ? 'Change salary' : 'Set salary'}</button>`}`; })()}
     ${st && Number(st.total) ? `<table style="margin-top:8px"><tbody>${Object.keys(PKD).filter(k => Number(st[k])).map(k => `<tr><td>${PKD[k][0]} ${PKD[k][1]}</td><td class="n">${rs(st[k])}</td></tr>`).join('')}</tbody></table>` : ''}
     <button class="btn ghost" data-act="stopen" data-v="${s.id}">📄 Statement – any month or dates (WhatsApp / PDF) ›</button>
     <label for="se_upi">UPI ID for payments</label><div class="row" style="gap:8px;align-items:center"><input id="se_upi" value="${esc(upi || '')}" placeholder="98xxxxxxxx@ybl" autocomplete="off" inputmode="email" style="flex:1;min-width:0"><button class="mini" style="flex:none;width:auto" data-act="saveupi" data-v="${s.id}">Save</button></div>
@@ -4542,6 +4551,10 @@ document.addEventListener('click', async ev => {
     case 'savetsale2': { const f = S.form, c = saleRead(); if (!c) return; if (c.err) return fail(c.err);
       return busy(t, async () => { await rpc('add_sale_set', clean({p_branch: null, p_sale_type: null, p_item: f.titem, ...saleArgs(c), p_trip: d.trip}));
         toast(`Saved ✓ · ${c.qty} × ${itemName(f.titem)}${c.upi ? ' · PhonePe ' + rs(c.upi) : ''}`); S.form = {titem: f.titem}; rerender(); }); }
+    case 'salchg': if (S.view === 'staffedit') keepSE(); S.form.salchg = true; return rerender();
+    case 'salset': { const amt = +val('salamt'), mo = val('salfrom'); if (!(amt > 0)) return fail('Enter the monthly salary (₹).'); if (!/^\d{4}-\d{2}$/.test(mo)) return fail('Choose the month.');
+      if (S.view === 'staffedit') keepSE();
+      return busy(t, async () => { await rpc('staff_salary_set', {p_kind: d.k, p_id: d.id, p_monthly: amt, p_from: mo + '-01', p_note: null}); toast('Salary saved ✓ · ' + rs(amt) + ' a month'); S.form.salchg = false; rerender(); }); }
     case 'savesm': { const f = S.form, amt = +val('smamt'); if (!(amt > 0)) return fail('Enter the amount.'); const [k, id] = f.smp.split(':');
       return busy(t, async () => { await rpc('add_staff_money', clean({p_kind: k, p_id: id, p_type: f.smk, p_amount: amt, p_note: val('smnote') || undefined, p_day: val('smday') || undefined})); toast('Saved ✓'); S.form = {smp: f.smp}; rerender(); }); }
     case 'restupi': { const x = $('#pupi'); if (x) { x.value = Math.max(0, Math.round((saleTotal() - (+val('pcash') || 0)) * 100) / 100); payCalc(); } return; }
