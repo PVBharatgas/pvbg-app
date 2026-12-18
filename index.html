@@ -2670,9 +2670,12 @@ V.stock = async () => {
   const since = addDays(today(), -7), rcvd = isOwner() && !S.viewAs ? [].concat(...await Promise.all(['from_branch', 'to_branch'].map(k => get('transfers', `${k}=eq.${b}&status=eq.received&received_day=gte.${since}&order=received_at.desc`).catch(() => [])))) : [];
   // BPCL load and plant returns: only at Vijayapuram, by the in-charge (Govind) or the owner – nobody else, so nobody assumes the other did it
   const plant = b === 'VJ' && (isIncharge() || isOwner()), other = S.ref.branches.find(x => ['godown', 'branch'].includes(x.kind) && x.active !== false && x.id !== b);
-  // v68 · a BPCL load unloaded straight at the Commercial Godown: Govind enters it (Agastian when Govind is not there); Suresh counts it
-  const cgd = (S.ref.desks || []).find(k => (k.items || []).includes('COM19')), loadCG = !!cgd && (isIncharge() || isOwner());
-  const lats = (plant ? [b] : []).concat(loadCG ? [cgd.branch_id] : []); if (!lats.includes(f.lat)) f.lat = lats[0];
+  // v68 · a BPCL load unloaded straight at the Commercial Godown – v69 · and at Jawahar's (10 kg) and Arul's (5 kg) place (Prem 18 Dec 3:31 pm):
+  // Govind enters it (Agastian when Govind is not there); the desk person counts it
+  const cylIds = S.ref.items.filter(i => i.kind === 'cylinder').map(i => i.id);
+  const ldesks = isIncharge() || isOwner() ? (S.ref.desks || []).filter(k => BR[k.branch_id] && (k.items || []).some(i => cylIds.includes(i))) : [], loadCG = ldesks.length > 0;
+  const lats = (plant ? [b] : []).concat(ldesks.map(k => k.branch_id)); if (!lats.includes(f.lat)) f.lat = lats[0];
+  const cgd = deskOf(f.lat);
   const others = S.ref.staff.filter(s => s.active && s.id !== S.me.id && !s.roles.includes('owner') && !s.roles.includes('delivery') && (s.branches || []).includes(b));
   const acts = [['count', 'Count stock · లెక్కింపు'], hdOk(b) && ['handover', 'Home Delivery · హోమ్ డెలివరీ'], (plant || loadCG) && ['load', 'BPCL load received'], plant && ['empties_to_plant', 'Empties sent to plant'],
     ['send', (S.ref.desks || []).length ? 'Send out · పంపండి' : `Send to ${other ? other.name : 'other godown'} · పంపండి`], ['empty_back', 'Credit empty returned by customer'], ['found_defective', 'Full found defective'], plant && ['defective_to_plant', 'Defective sent to plant'],
@@ -5028,7 +5031,7 @@ const waNum = m => { const d = String(m || '').replace(/\D/g, ''); return d.leng
 const WL = {en: 'English', te: 'తెలుగు', ta: 'தமிழ்'};
 const langOf = p => p && p.lang === 'ta' ? 'ta' : 'te';
 const T3 = (L, en, te, ta) => ({en, te, ta})[L] || en;
-const LBR = {VJ: {te: 'విజయపురం', ta: 'விஜயபுரம்'}, PC: {te: 'పిచ్చాటూరు', ta: 'பிச்சாட்டூர்'}, HO: {te: 'ప్రధాన కార్యాలయం', ta: 'தலைமை அலுவலகம்'}, TP: {te: 'తిరుపతి', ta: 'திருப்பதி'}, CS: {te: 'కమర్షియల్ గోడౌన్', ta: 'வணிகக் கிடங்கு'}};
+const LBR = {VJ: {te: 'విజయపురం', ta: 'விஜயபுரம்'}, PC: {te: 'పిచ్చాటూరు', ta: 'பிச்சாட்டூர்'}, HO: {te: 'ప్రధాన కార్యాలయం', ta: 'தலைமை அலுவலகம்'}, TP: {te: 'తిరుపతి', ta: 'திருப்பதி'}, CS: {te: 'కమర్షియల్ గోడౌన్', ta: 'வணிகக் கிடங்கு'}, CJ: {te: 'జవహర్ (10 కేజీ)', ta: 'ஜவஹர் (10 கிலோ)'}, CA: {te: 'అరుల్ (5 కేజీ)', ta: 'அருள் (5 கிலோ)'}};
 const bL = (b, L) => !b ? '' : (L !== 'en' && LBR[b] && LBR[b][L]) || BR[b] || b;
 const STL = {full: {en: 'full', te: 'నిండు', ta: 'நிரம்பிய'}, empty: {en: 'empty', te: 'ఖాళీ', ta: 'காலி'}, defective: {en: 'defective', te: 'లోపం ఉన్న', ta: 'பழுதான'}};
 const stL = (st, L) => (STL[st] && STL[st][L]) || st || '';
