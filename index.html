@@ -3836,7 +3836,8 @@ V.staffedit = async () => {
     ${ck('se_only', s.checks_only, 'Checks only (no entries)', 'For godown staff who only count and check. Not with the two above.', !s.roles.some(r => ['godown', 'branch_incharge'].includes(r)))}
     ${ck('se_soa', s.soa_keeper, 'Enters the BPCL SOA', 'Can type the BPCL statement lines.')}
     ${own ? '' : `<p class="te-h">PRs One projects · ప్రాజెక్టులు</p><div class="chips">${['medical', 'social', 'office', 'nyss'].map(k => `<button class="chip ${(S.prjAll || []).some(x => x.staff_id === s.id && x.k === k) ? 'on' : ''}" data-prj="${k}" type="button">${PRJ[k][0]}</button>`).join('')}</div>
-    <p class="note" style="margin:4px 0 0">${(S.prjAll || []).some(x => x.staff_id === s.id) ? 'Their app opens on “My Projects”: Bharatgas + these.' : 'Bharatgas only. Add a project and their app opens on “My Projects”.'} Tap to add or take away – saved at once.</p>`}
+    <p class="note" style="margin:4px 0 0">${(S.prjAll || []).some(x => x.staff_id === s.id) ? 'Their app opens on “My Projects”: Bharatgas + these.' : 'Bharatgas only. Add a project and their app opens on “My Projects”.'} Tap to add or take away – saved at once.</p>
+    ${(S.prjAll || []).filter(x => x.staff_id === s.id && ['social', 'office', 'medical'].includes(x.k)).map(x => `<button class="chip ${(x.perms || []).includes('people') ? 'on' : ''}" data-prjp="${x.k}" type="button" style="margin-top:6px">✍️ Adds ${{social: 'social workers', office: 'Head Office staff', medical: 'medical team'}[x.k]}</button>`).join(' ')}`}
     <p class="te-h">Pay · జీతం <span class="note" style="font-weight:400">– only you see this</span></p>
     <div class="row"><div><label for="se_dr">₹ per day</label><input id="se_dr" type="number" inputmode="decimal" min="0" value="${pay.day_rate ?? ''}" placeholder="—"></div><div><label for="se_pc">₹ per cylinder</label><input id="se_pc" type="number" inputmode="decimal" min="0" value="${pay.per_cyl ?? ''}" placeholder="—"></div></div>`}
     <div id="err" class="err"></div><button class="btn yel" data-act="savestaff">Save · సేవ్</button>
@@ -4162,6 +4163,8 @@ document.addEventListener('click', async ev => {
   if (d.branch) { S.branch = d.branch; return go('home'); }
   if (d.sedit) { S.form = {se: d.sedit}; if (isOwner() && !S.viewAs) S.prjAll = await rpc('staff_projects_list').catch(() => S.prjAll || []); return go('staffedit', true); }
   if (d.seap) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = S.form.seap != null ? S.form.seap.split(',').filter(Boolean) : [...(approversOf(s.id) || [])]; const i = cur.indexOf(d.seap); i < 0 ? cur.push(d.seap) : cur.splice(i, 1); S.form.seap = cur.join(','); keepSE(); return rerender(); }
+  if (d.prjp) { const sid = S.form.se, cur = (S.prjAll || []).find(x => x.staff_id === sid && x.k === d.prjp), on = !(cur && (cur.perms || []).includes('people')); keepSE();
+    return busy(t, async () => { S.prjAll = await rpc('staff_project_perm', {p_staff: sid, p_project: d.prjp, p_perm: 'people', p_on: on}); toast(on ? 'Can add people now ✓' : 'Cannot add people now'); rerender(); }); }
   if (d.prj) { const sid = S.form.se, on = !(S.prjAll || []).some(x => x.staff_id === sid && x.k === d.prj); keepSE();
     return busy(t, async () => { S.prjAll = await rpc('staff_project_set', {p_staff: sid, p_project: d.prj, p_on: on}); toast((on ? 'Added: ' : 'Taken away: ') + PRJ[d.prj][0]); rerender(); }); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
