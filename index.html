@@ -163,7 +163,7 @@ button.tcard{display:block;width:100%;text-align:left;font:inherit;color:inherit
 .mc b{font-size:clamp(15px,4.7vw,19px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}.mc small{font-size:12px;line-height:1.3}
 .mc em{font-style:normal;font-size:11px;font-weight:700;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:1px 6px}
 .mrow{display:flex;align-items:center;gap:8px;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:48px;margin:0 0 4px;text-align:left}.mrow>span{flex:1}.mrow small{display:block;color:var(--mute);font-size:12px}.mrow em{font-style:normal;color:var(--mute)}
-.stc{margin-bottom:8px}.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stc{margin-bottom:8px}.qlk{margin:2px 0 4px}.qlk .chip{font-weight:700}.sec{scroll-margin-top:8px}.sdp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stt{display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;min-width:0;min-height:96px}#tdtiles .stt{padding:8px 6px}
 .stn{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;line-height:1.2}.stn i{width:8px;height:20px;border-radius:4px;flex:none;background:var(--blue)}.stn i.d{background:var(--red)}.stn i.o{background:var(--mute)}
 .fet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}.fet b{display:block;font-size:clamp(14px,4.6vw,21px);font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.fet b.f{color:var(--grn)}.fet small{display:block;font-size:11px;color:var(--mute);line-height:1.25}
@@ -553,7 +553,7 @@ async function homeData(b) {
   return {cash: r.cash.filter(x => x.branch_id === b), stock: r.stock.filter(x => x.branch_id === b), sales: r.sales.filter(x => x.branch_id === b), money: r.money.filter(x => x.branch_id === b), pp: (r.phonepe || []).find(x => x.branch_id === b) || {entered: 0, counter: 0, boys: 0}, open: r.opening_cash.find(x => x.branch_id === b) || {opening: 0, cash_in: 0, cash_out: 0}, dc, transit, back, later: later[0]};
 }
 // Home screen groups: [title, Telugu, colour, [[go-or-act, icon, label, Telugu, main?], ...]]
-const sections = list => list.map(([t, te, c, items]) => [t, te, c, items.filter(x => x && (OTP_ON || !OTP_GO.includes(x[0])))]).filter(x => x[3].length).map(([t, te, c, items]) => `<div class="sec sec-${c}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${items.map(x => `<button class="sb ${x[4] ? 'main' : ''}" ${x[0].startsWith('act:') ? `data-act="${x[0].slice(4)}"` : `data-go="${x[0]}"`}><i>${x[1]}</i><span>${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div></div>`).join('');
+const sections = list => list.map(([t, te, c, items]) => [t, te, c, items.filter(x => x && (OTP_ON || !OTP_GO.includes(x[0])))]).filter(x => x[3].length).map(([t, te, c, items]) => `<div class="sec sec-${c}" id="sec-${t.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}"><h3>${t} <span class="te">${te}</span></h3><div class="sgrid">${items.map(x => `<button class="sb ${x[4] ? 'main' : ''}" ${x[0].startsWith('act:') ? `data-act="${x[0].slice(4)}"` : `data-go="${x[0]}"`}><i>${x[1]}</i><span>${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div></div>`).join('');
 // The day's work as round icons, in the order of the day: number badge, ✓ when done, yellow ring on the next step to do
 const stepSec = (t, te, c, list) => { const L = list.filter(Boolean).filter(x => OTP_ON || !OTP_GO.includes(x.go)), nx = L.findIndex(x => !x.done && !x.opt);
   const tgt = x => x.go.startsWith('act:') ? `data-act="${x.go.slice(4)}"` : x.go.startsWith('att:') ? (S.viewAs ? 'data-act="vaonly"' : `data-att="${x.go.slice(4)}"`) : `data-go="${x.go}"`;
@@ -1596,9 +1596,11 @@ V.onlinestock = () => {
 };
 V.stockreport = async () => {
   const f = S.form, t = D(); if (!f.rf) f.rf = t; if (!f.rt) f.rt = t;
+  // v72 · stock on any day for one product, at the top (Prem 18 Dec 5:32 pm)
+  const sd = f.sd && f.sd <= today() ? f.sd : t, sdNow = sd === today(), boss = isOwner() || isIncharge(); f.sd = sd;
   const brs = isOwner() ? ['', 'VJ', 'PC'].concat((S.ref.desks || []).map(x => x.branch_id)) : myBranches().filter(b => b !== 'HO'); if (!brs.includes(f.rb || '')) f.rb = brs[0] || '';
-  const [r, onl] = await Promise.all([rpc('stock_report', clean({p_from: f.rf === 'all' ? undefined : f.rf, p_to: f.rt, p_branch: f.rb || undefined})),
-    isOwner() || isIncharge() ? rpc('online_stock_info', {}).catch(() => null) : null]);
+  const [r, onl, dr] = await Promise.all([rpc('stock_report', clean({p_from: f.rf === 'all' ? undefined : f.rf, p_to: f.rt, p_branch: f.rb || undefined})),
+    boss ? rpc('online_stock_info', sdNow ? {} : {p_day: sd}).catch(() => null) : null, !sdNow || !boss ? rpc('day_report', {p_day: sd}).catch(() => null) : null]);
   const pi = f.ri || '', want = id => { const it = S.ref.items.find(i => i.id === id) || {}; return !pi || pi === id || pi === 'cat:' + (it.kind === 'cylinder' ? it.category : 'accessory'); };
   const items = S.ref.items.filter(i => want(i.id)), moves = r.moves.filter(m => want(m.item_id)), sg = n => n > 0 ? `<b class="pos">+${n}</b>` : n < 0 ? `<b class="neg">−${-n}</b>` : '–';
   const op = (id, st) => (r.opening.find(o => o.item_id === id && o.state === st) || {}).qty || 0;
@@ -1619,12 +1621,18 @@ V.stockreport = async () => {
     return `<div class="card"><div class="row"><h2 style="margin:0">${dayLabel(d)}</h2><b style="text-align:right">${soldTot ? 'Sold ' + soldTot : ''}</b></div><ul class="list">
       ${sales.map(m => `<li><div>${where(m.branch_id)}${esc(itemName(m.item_id))}<small>${MK[m.kind]}${m.n ? ' · ' + m.n + ' entries' : ''}</small></div><span class="amt">${sg(m.qty)}</span></li>`).join('')}
       ${other.map(x => `<li><div>${where(x.branch_id)}${esc(itemName(x.item_id))} · ${x.state}<small>${MK[x.kind] || x.kind}${x.note ? ' · ' + esc(x.note) : ''}<br>${esc(staffName(x.created_by))} · ${hm(x.created_at)}</small></div><span class="amt">${sg(x.qty)}</span></li>`).join('')}</ul></div>`; };
-  const prods = [['', 'All products'], ['cat:domestic', 'Domestic cylinders'], ['cat:commercial', 'Commercial cylinders'], ['cat:accessory', 'Accessories']].concat(S.ref.items.map(i => [i.id, i.name]));
-  return bar('Stock report · స్టాక్ నివేదిక', (f.rf === 'all' ? 'From the start' : dmy(r.from)) + ' to ' + dmy(r.to), 'home') + `<div class="pad">${onl ? onlineCard(onl.now, onl, 'Stock – all godowns (now)', 'stockreport') : ''}<div class="card">
+  const prods = [['', 'All products'], ['cat:domestic', 'Domestic cylinders'], ['cat:commercial', 'Commercial cylinders'], ['cat:accessory', 'Accessories']].concat(S.ref.items.slice().sort((a, b) => (MAIN_CYL.indexOf(a.id) + 1 || 9) - (MAIN_CYL.indexOf(b.id) + 1 || 9)).map(i => [i.id, i.name]));
+  const ours = (sdNow && onl ? onl.now : dr ? cylRows(dr.stock) : []).filter(q => want(q.item_id));
+  const onlF = onl && onl.check ? {...onl, check: {...onl.check, lines: onl.check.lines.filter(l => want(l.item_id)), ours: (onl.check.ours || []).filter(q => want(q.item_id))}} : onl;
+  const top = `<div class="card"><div class="sdp"><div><label for="sd" style="margin-top:0">Stock on · తేదీ</label><input id="sd" type="date" data-sel="sd" value="${sd}" max="${today()}"></div>
+      <div><label for="ri" style="margin-top:0">Product · వస్తువు</label><select id="ri" data-sel="ri">${prods.map(x => `<option value="${x[0]}" ${x[0] === pi ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></div></div>
+      ${sdNow ? '' : `<button class="mini" data-set="sd" data-v="${today()}" style="margin-top:8px">Today</button>`}</div>
+    ${onlineCard(ours, onlF, sdNow ? 'Stock – all godowns (now)' : 'Stock at end of ' + esc(dayLabel(sd)), 'stockreport')}`;
+  return bar('Stock report · స్టాక్ నివేదిక', dayLabel(sd) + (pi ? ' · ' + esc((prods.find(x => x[0] === pi) || [, ''])[1]) : ''), 'home') + `<div class="pad">${top}<div class="card"><h2>Movements for a period · కాలానికి</h2>
     <div class="chips">${[['today', 'Today'], ['yday', 'Yesterday'], ['month', 'This month'], ['last', 'Last month'], ['all', 'All']].map(x => `<button class="chip" data-set="rng" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div class="row" style="gap:8px"><div style="flex:1"><label for="rf">From</label><input id="rf" type="date" data-sel="rf" value="${f.rf === 'all' ? '' : f.rf}" max="${today()}"></div><div style="flex:1"><label for="rt">To</label><input id="rt" type="date" data-sel="rt" value="${f.rt}" max="${today()}"></div></div>
     ${brs.length > 1 ? `<label>Godown</label><div class="chips">${brs.map(b => `<button class="chip ${(f.rb || '') === b ? 'on' : ''}" data-set="rb" data-v="${b}">${b ? BR[b] : 'All'}</button>`).join('')}</div>` : ''}
-    <label for="ri">Product · వస్తువు</label><select id="ri" data-sel="ri">${prods.map(x => `<option value="${x[0]}" ${x[0] === pi ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select></div>
+    <p class="note" style="margin:6px 0 0">${pi ? 'Product: ' + esc((prods.find(x => x[0] === pi) || [, ''])[1]) + ' (change it at the top)' : 'All products (choose one at the top)'} · ${(f.rf === 'all' ? 'from the start' : dmy(r.from)) + ' to ' + dmy(r.to)}</p></div>
     ${transit.length ? `<div class="card" style="border-color:#e6b800"><h2>On the way · దారిలో</h2><ul class="list">${transit.map(x => `<li><div>${esc(itemName(x.item_id))} · ${x.state}<small>${BR[x.from_branch]} → ${BR[x.to_branch]} · sent by ${esc(staffName(x.sent_by))} ${dmy(x.day)} ${hm(x.sent_at)} · not received yet</small></div><span class="amt">${x.qty}</span></li>`).join('')}</ul></div>` : ''}
     <h3 style="margin:14px 4px 6px">Stock register · స్టాక్ రిజిస్టర్</h3>${reg || '<p class="note">No stock or movements for this choice.</p>'}
     <div class="card"><h2>Loads from plant · ప్లాంట్ నుండి లోడ్</h2>${loads.length ? `<ul class="list">${loads.map(l => `<li><div>${where(l.branch_id)}${l.qty_full} × ${esc(itemName(l.item_id))}<small>${dmy(l.day)} · BPCL invoice ${esc(l.invoice_no)}${l.empties_sent ? ' · empties sent back ' + l.empties_sent : ''} · ${esc(staffName(l.created_by))}</small></div>${l.invoice_total != null ? `<span class="amt">${rs(l.invoice_total)}</span>` : ''}</li>`).join('')}</ul>
@@ -3685,22 +3693,23 @@ function moneyCards(soa, pic, r, now, way, dues) {
     ${dsum ? `<button class="mrow" data-go="dues"><span>Not yet paid · బాకీలు<small>customers and staff</small></span><b class="neg">${rs(dsum)}</b><em>›</em></button>` : ''}`;
 }
 // rows: {branch_id ('transit' = on the way), item_id, full, empty, defective}; acc: day_report stock rows (other items); chips: Prem's All / VJ / PC / Desks
-function stockTiles(rows, acc, chips) {
+const MAIN_CYL = ['DOM14', 'COM19'];   // v72 · on Prem's main screen these two stay on top, the rest go to the bottom (Prem 18 Dec 5:32 pm)
+function stockTiles(rows, acc, chips, opt = {}) {
   const desks = (S.ref.desks || []).map(x => x.branch_id), f = chips ? (S.form.ostk || 'all') : 'all';
   const pick = q => f === 'all' || (f === 'desks' ? desks.includes(q.branch_id) : q.branch_id === f);
   const R = (rows || []).filter(q => isCyl(q.item_id) && pick(q)), has = id => (rows || []).some(q => q.item_id === id && (+q.full || +q.empty || +q.defective));
-  const items = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false && (chips || has(i.id))).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const items = S.ref.items.filter(i => i.kind === 'cylinder' && i.active !== false && (chips || has(i.id)) && (!opt.only || opt.only.includes(i.id)) && (!opt.skip || !opt.skip.includes(i.id))).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const nm = b => b === 'VJ' || b === 'PC' ? b : (BR[b] || b).split(' ')[0];
   const tile = i => { const x = cylSum(R, i.id), tr = cylSum(R.filter(q => q.branch_id === 'transit'), i.id);
     const split = f === 'all' && chips ? [...new Set(R.map(q => q.branch_id))].filter(b => b !== 'transit').map(b => { const y = cylSum(R.filter(q => q.branch_id === b), i.id); return y.full ? nm(b) + ' ' + y.full : ''; }).filter(Boolean).join(' · ') : '';
     const foot = [split ? 'Full: ' + split : '', tr.full || tr.empty ? `On the way ${tr.full ? tr.full + ' full' : ''}${tr.full && tr.empty ? ', ' : ''}${tr.empty ? tr.empty + ' empty' : ''}` : '', x.defective ? `<b class="neg">Defective ${x.defective}</b>` : ''].filter(Boolean).join('<br>');
-    return `<button class="stt" data-go="stockreport"><span class="stn"><i class="${i.category === 'domestic' ? 'd' : ''}"></i>${esc(i.name)}</span>${!has(i.id) ? '<small class="stz">Not counted yet · ఇంకా లెక్కించలేదు</small>'
+    return `<button class="stt" data-stk="${i.id}"><span class="stn"><i class="${i.category === 'domestic' ? 'd' : ''}"></i>${esc(i.name)}</span>${!has(i.id) ? '<small class="stz">Not counted yet · ఇంకా లెక్కించలేదు</small>'
       : `<span class="fet"><span><b class="f">${x.full}</b><small>Full<br>నిండు</small></span><span><b>${x.empty}</b><small>Empty<br>ఖాళీ</small></span><span><b>${x.full + x.empty + x.defective}</b><small>Total<br>మొత్తం</small></span></span>${foot ? `<small class="stf">${foot}</small>` : ''}`}</button>`; };
   const others = (acc || []).filter(q => !isCyl(q.item_id) && Number(q.qty) && (f === 'all' || pick(q))), oi = [...new Set(others.map(q => q.item_id))];
-  const otile = chips && oi.length ? `<button class="stt" data-go="stockreport"><span class="stn"><i class="o"></i>Other items</span><small class="stf" style="color:var(--ink);font-size:12.5px">${oi.map(id => esc(itemName(id)) + ' ' + others.filter(q => q.item_id === id).reduce((a, q) => a + Number(q.qty), 0)).join('<br>')}</small></button>` : '';
-  return `${chips ? `<div class="chips stc">${[['all', 'All'], ['VJ', BR.VJ], ['PC', BR.PC], ...(desks.length ? [['desks', 'Desks']] : [])].map(c => `<button class="chip ${f === c[0] ? 'on' : ''}" data-set="ostk" data-v="${c[0]}">${esc(c[1])}</button>`).join('')}</div>` : ''}
+  const otile = chips && !opt.noOther && oi.length ? `<button class="stt" data-go="stockreport"><span class="stn"><i class="o"></i>Other items</span><small class="stf" style="color:var(--ink);font-size:12.5px">${oi.map(id => esc(itemName(id)) + ' ' + others.filter(q => q.item_id === id).reduce((a, q) => a + Number(q.qty), 0)).join('<br>')}</small></button>` : '';
+  return `${chips && !opt.noChips ? `<div class="chips stc">${[['all', 'All'], ['VJ', BR.VJ], ['PC', BR.PC], ...(desks.length ? [['desks', 'Desks']] : [])].map(c => `<button class="chip ${f === c[0] ? 'on' : ''}" data-set="ostk" data-v="${c[0]}">${esc(c[1])}</button>`).join('')}</div>` : ''}
     <div class="stg">${items.map(tile).join('')}${otile}</div>
-    <p class="note" style="margin:6px 2px 4px">Full counts the godowns${chips ? ' and desks' : ''}, cylinders out on a delivery trip (they stay in the godown's count until sold) and on the way.</p>`;
+    ${opt.noNote ? '' : `<p class="note" style="margin:6px 2px 4px">Full counts the godowns${chips ? ' and desks' : ''}, cylinders out on a delivery trip (they stay in the godown's count until sold) and on the way.</p>`}`;
 }
 V.owner = async () => {
   const t = D(), now = isToday();
@@ -3746,10 +3755,11 @@ V.owner = async () => {
   const deskTile = x => { const s = (S.ref.staff || []).find(q => q.id === x.staff_id), y = fe(x.branch_id);
     return `<button class="card plc dkp" ${s && !S.viewAs ? `data-viewas="${s.id}"` : ''}><b>${esc(s ? s.name : BR[x.branch_id])}</b><small>${esc((BR[x.branch_id] || '').replace(/^[^(]*\(|\)$/g, '') || 'Desk')}</small><small>Full ${y.f} · Empty ${y.e}</small></button>`; };
   return homeBar('Main office · ప్రధాన కార్యాలయం', dayLabel(t)) + `<div class="pad">
+    <div class="chips qlk">${[['sec-money', '💰 Money'], ['sec-people', '👥 People'], ['sec-stock-bpcl', '📦 Stock & BPCL'], ['sec-customers-records', '📋 Customers']].map(x => `<button class="chip" data-act="to:${x[0]}">${x[1]}</button>`).join('')}</div>
     ${now ? '' : `<div class="past">Showing ${esc(dayLabel(t))}<small>Cash, bank and stock are as at the end of that day. Entries you make in a godown go on this date.</small></div>`}
     ${OSH('Money', 'డబ్బు', `<span class="odt"><input id="wday" class="odate" type="date" value="${t}" max="${today()}" aria-label="Date · తేదీ">${now ? '' : '<button class="mini" data-act="daytoday">Today</button>'}</span>`)}
     ${moneyCards(soa, pic, r, now, way, dues)}
-    ${OSH('Stock', 'స్టాక్')}${stockTiles(rowsNow, stock, true)}${(() => { const k = onl && onl.check; if (!now || !onl) return '';
+    ${OSH('Stock', 'స్టాక్')}${stockTiles(rowsNow, stock, true, {only: MAIN_CYL, noOther: true})}${(() => { const k = onl && onl.check; if (!now || !onl) return '';
       // v59a · difference per product, only for products the app counts; the others are named, not added in (Prem 10 Dec 9:49 pm: "how +458?")
       const per = k ? k.lines.map(l => { const o = cylSum(k.ours, l.item_id); return {id: l.item_id, has: !!(o.full || o.empty || o.defective), d: cylTot(o) - cylTot(l), df: o.full - l.full, de: o.empty - l.empty, on: cylTot(l)}; }) : [];
       const inApp = per.filter(p => p.has), notIn = per.filter(p => !p.has && p.on);
@@ -3760,9 +3770,10 @@ V.owner = async () => {
     <!--WAIT-->
     ${OSH('Tools', 'పనులు')}${sections([
       ['Money', 'డబ్బు', 'green', [['ppay', '💸', 'Pay', 'చెల్లింపులు', 1], ['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు']]],
-      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['comreview', '🧾', 'Discounts to see', 'తగ్గింపులు'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు']]],
       ['People', 'సిబ్బంది', 'orange', [['staff', '👥', 'Staff', 'సిబ్బంది'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['leavereqs', '📨', 'Leave requests', 'సెలవు అభ్యర్థనలు'], ['salary', '💰', 'Salary & advances', 'జీతం & అడ్వాన్స్'], ['perf', '📈', 'Staff perfor\u00admance', 'పనితీరు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు']]],
+      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['comreview', '🧾', 'Discounts to see', 'తగ్గింపులు'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు']]],
       ['Customers & records', 'కస్టమర్లు', 'grey', [['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['allentries', '📋', 'All entries', 'అన్ని ఎంట్రీలు'], ['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
+    ${OSH('Other cylinders', 'ఇతర సిలిండర్లు')}${stockTiles(rowsNow, stock, true, {skip: MAIN_CYL, noChips: true, noNote: true})}
     <details class="card osd" id="osd"><summary><b>🌐 More: stock table, BPCL online check, godown details</b><small>Each godown and on the way · online difference · daily checks</small></summary>
       ${chg}${onlineCard(now && onl ? onl.now : cylRows(stock), onl, `<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${now ? 'Stock – all godowns' : 'Stock at end of ' + esc(dmy(t))}<input id="wday2" type="date" value="${t}" max="${today()}" aria-label="Stock on which day" style="width:auto;font-size:15px;padding:6px 8px;margin:0"></span>`, 'owner')}
       ${(() => { const acc = ['VJ', 'PC', 'TP'].filter(b => stock.some(q => q.branch_id === b && !isCyl(q.item_id) && Number(q.qty))); return acc.length ? `<div class="card"><h2>Other items – hose, regulator…</h2>${acc.map(b => `<p style="margin:8px 0 4px"><b>${BR[b]}</b></p>${stockTable(stock.filter(q => q.branch_id === b && !isCyl(q.item_id)))}`).join('')}</div>` : ''; })()}
@@ -4142,6 +4153,7 @@ document.addEventListener('click', async ev => {
   if (d.seap) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = S.form.seap != null ? S.form.seap.split(',').filter(Boolean) : [...(approversOf(s.id) || [])]; const i = cur.indexOf(d.seap); i < 0 ? cur.push(d.seap) : cur.splice(i, 1); S.form.seap = cur.join(','); keepSE(); return rerender(); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
   if (d.seact) { const id = S.form.se; if (d.seact === 'money') { S.form = {smp: 'pvbg:' + id}; return go('salary', true); } return staffOption(id, d.seact); }
+  if (d.stk) { S.form = {ri: d.stk}; return go('stockreport', true); }
   if (d.osd) { const x = $('#osd'); if (x) { x.open = true; x.scrollIntoView({block: 'start'}); } return; }
   if (d.set === 'rng') { const t0 = D(); if (d.v === 'month') { S.form.rf = t0.slice(0, 8) + '01'; S.form.rt = t0; } else if (d.v === 'last') { S.form.rt = addDays(t0.slice(0, 8) + '01', -1); S.form.rf = S.form.rt.slice(0, 8) + '01'; }
     else if (d.v === 'today') { S.form.rf = S.form.rt = t0; } else if (d.v === 'yday') { S.form.rf = S.form.rt = addDays(t0, -1); } else if (d.v === 'all') { S.form.rf = 'all'; S.form.rt = t0; } else { S.form.rf = addDays(t0, -6); S.form.rt = t0; } return rerender(); }
