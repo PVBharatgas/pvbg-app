@@ -521,7 +521,7 @@ function homeBar(title, sub, back) {
   const first = String(S.me && S.me.name || '').trim().split(/\s+/)[0] || 'there', nf = first.length > 11 ? '26px' : first.length > 8 ? '32px' : first.length > 6 ? '36px' : '40px';   // v57: Keerthana fits on a 320 px phone
   return vaBanner()
     + `<div class="hero hw"><div class="hrow"><div class="hl"><img src="logo-pv.png" alt=""><b>PVBG</b></div><div class="hg"><span>Welcome,</span><b style="--nf:${nf}">${esc(first)}!</b></div></div>
-      <div class="hfoot">${back ? `<button data-go="${back}" data-back="1">‹ Back</button>` : ''}<div class="hft"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>${!back && isOwner() && !S.viewAs ? '<div class="hbt"><a class="hprs" href="../prs-one/">PRs One</a><button data-act="switch">Switch user</button></div>' : !back ? '<button data-act="switch">Switch user</button>' : ''}</div></div>`
+      <div class="hfoot">${back ? `<button data-go="${back}" data-back="1">‹ Back</button>` : ''}<div class="hft"><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>${!back && (isOwner() || hasProjects()) && !S.viewAs ? '<div class="hbt"><a class="hprs" href="../prs-one/">' + (isOwner() ? 'PRs One' : '‹ My Projects') + '</a><button data-act="switch">Switch user</button></div>' : !back ? '<button data-act="switch">Switch user</button>' : ''}</div></div>`
     + (navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>');
 }
 const V = {};
@@ -3835,6 +3835,8 @@ V.staffedit = async () => {
     ${ck('se_hc', s.holds_cash, 'Keeps sale cash until handover', 'Sale cash stays on their name until they hand it over.')}
     ${ck('se_only', s.checks_only, 'Checks only (no entries)', 'For godown staff who only count and check. Not with the two above.', !s.roles.some(r => ['godown', 'branch_incharge'].includes(r)))}
     ${ck('se_soa', s.soa_keeper, 'Enters the BPCL SOA', 'Can type the BPCL statement lines.')}
+    ${own ? '' : `<p class="te-h">PRs One projects · ప్రాజెక్టులు</p><div class="chips">${['medical', 'social', 'office', 'nyss'].map(k => `<button class="chip ${(S.prjAll || []).some(x => x.staff_id === s.id && x.k === k) ? 'on' : ''}" data-prj="${k}" type="button">${PRJ[k][0]}</button>`).join('')}</div>
+    <p class="note" style="margin:4px 0 0">${(S.prjAll || []).some(x => x.staff_id === s.id) ? 'Their app opens on “My Projects”: Bharatgas + these.' : 'Bharatgas only. Add a project and their app opens on “My Projects”.'} Tap to add or take away – saved at once.</p>`}
     <p class="te-h">Pay · జీతం <span class="note" style="font-weight:400">– only you see this</span></p>
     <div class="row"><div><label for="se_dr">₹ per day</label><input id="se_dr" type="number" inputmode="decimal" min="0" value="${pay.day_rate ?? ''}" placeholder="—"></div><div><label for="se_pc">₹ per cylinder</label><input id="se_pc" type="number" inputmode="decimal" min="0" value="${pay.per_cyl ?? ''}" placeholder="—"></div></div>`}
     <div id="err" class="err"></div><button class="btn yel" data-act="savestaff">Save · సేవ్</button>
@@ -4071,10 +4073,19 @@ function afterRender(view) {
   if (view === 'bpcl') { const f = () => { let tot = 0; document.querySelectorAll('.lq').forEach(e => { const a = (+e.value || 0) * +e.dataset.p; tot += a; $('#la-' + e.dataset.i).textContent = a ? rs(a) : ''; }); $('#ltot').textContent = rs(Math.round(tot * 100) / 100); }; document.querySelectorAll('.lq').forEach(e => e.oninput = f); f(); }
 }
 function home() { return go(homeView()); }
+/* v76 · PRs One projects (Prem 18 Dec 6:31 pm): staff who also work for Sir's other projects (Medical Camps, Social Workers, Head Office, NYSS)
+   open on "PRs One – My Projects"; tapping Bharatgas there brings them here (?p=1), and they stay here until the app is closed. */
+const PRJ = {medical: ['Medical Camps', 'వైద్య శిబిరాలు'], social: ['Social Workers', 'సామాజిక కార్యకర్తలు'], office: ['Head Office', 'ప్రధాన కార్యాలయం'], nyss: ['NYSS', 'సేవా సంఘం'],
+  higher: ['Higher Education', 'ఉన్నత విద్య'], pvfamily: ['PV Family', 'పీవీ కుటుంబం'], pmn: ['PMN', 'PMN'], finance: ['Finance', 'ఆర్థికం']};
+const hasProjects = () => !isOwner() && !S.viewAs && (S.prj || []).length > 0;
+(() => { try { if (new URLSearchParams(location.search).get('p') === '1') { sessionStorage.setItem('prs_pick', '1'); history.replaceState(history.state, '', location.pathname); } } catch (e) {} })();
 async function enter() {
   S.day = today(); S.viewAs = false; S.realMe = null; await loadMe(); await loadRef();
   if (!isOwner()) S.branch = isLimited() ? null : myBranches()[0] || null;
   if (S.me.must_change_pin) return go('newpin');
+  S.prj = !isOwner() ? await rpc('my_projects').catch(() => []) : [];
+  let picked = false; try { picked = sessionStorage.getItem('prs_pick') === '1'; } catch (e) { picked = true; }
+  if (hasProjects() && !picked) { touch(); location.replace('../prs-one/'); return; }
   home();
 }
 async function start() {
@@ -4149,8 +4160,10 @@ document.addEventListener('click', async ev => {
   if (d.rejoin) return busy(t, async () => { await rpc('staff_rejoin', {p_staff: d.rejoin}); await loadRef(); toast('Back on the staff list'); rerender(); });
   if (d.viewas) return staffOption(d.viewas, 'viewas');
   if (d.branch) { S.branch = d.branch; return go('home'); }
-  if (d.sedit) { S.form = {se: d.sedit}; return go('staffedit', true); }
+  if (d.sedit) { S.form = {se: d.sedit}; if (isOwner() && !S.viewAs) S.prjAll = await rpc('staff_projects_list').catch(() => S.prjAll || []); return go('staffedit', true); }
   if (d.seap) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = S.form.seap != null ? S.form.seap.split(',').filter(Boolean) : [...(approversOf(s.id) || [])]; const i = cur.indexOf(d.seap); i < 0 ? cur.push(d.seap) : cur.splice(i, 1); S.form.seap = cur.join(','); keepSE(); return rerender(); }
+  if (d.prj) { const sid = S.form.se, on = !(S.prjAll || []).some(x => x.staff_id === sid && x.k === d.prj); keepSE();
+    return busy(t, async () => { S.prjAll = await rpc('staff_project_set', {p_staff: sid, p_project: d.prj, p_on: on}); toast((on ? 'Added: ' : 'Taken away: ') + PRJ[d.prj][0]); rerender(); }); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
   if (d.seact) { const id = S.form.se; if (d.seact === 'money') { S.form = {smp: 'pvbg:' + id}; return go('salary', true); } return staffOption(id, d.seact); }
   if (d.stk) { S.form = {ri: d.stk}; return go('stockreport', true); }
