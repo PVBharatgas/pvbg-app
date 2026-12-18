@@ -4758,8 +4758,11 @@ document.addEventListener('click', async ev => {
       return busy(t, async () => {
         if (f.act === 'load') { if (!val('inv')) throw new Error('Enter the BPCL invoice number.'); if (!(q > 0)) throw new Error('Enter full cylinders received.');
           const lat = f.lat || S.branch, inv = val('inv'), it = val('it'), e2 = +val('q2') || 0;
-          await rpc('add_bpcl_load', clean({p_branch: lat, p_invoice_no: inv, p_invoice_date: val('invd'), p_item: it, p_qty_full: q, p_empties_sent: e2, p_invoice_total: $('#invtot') && val('invtot') !== '' ? +val('invtot') : undefined, p_note: note, p_day: D()}));
-          const dk = deskOf(lat), sp = dk && S.ref.staff.find(x => x.id === dk.staff_id);
+          const pid = await rpc('add_bpcl_load', clean({p_branch: lat, p_invoice_no: inv, p_invoice_date: val('invd'), p_item: it, p_qty_full: q, p_empties_sent: e2, p_invoice_total: $('#invtot') && val('invtot') !== '' ? +val('invtot') : undefined, p_note: note, p_day: D()}));
+          // v69b · a load dated before that place's stock count is already inside the count: nothing to count, no WhatsApp
+          const pr = deskOf(lat) && pid ? ((await get('purchases', `id=eq.${pid}&select=count_needed`).catch(() => [])) || [])[0] : null;
+          if (pr && pr.count_needed === false) S.okMsg = 'Saved ✓ – before the stock count, so the stock does not change (already in that count).';
+          const dk = deskOf(lat), sp = dk && !(pr && pr.count_needed === false) && S.ref.staff.find(x => x.id === dk.staff_id);
           if (sp) { const L = langOf(sp), cy = `${q} ${itemName(it)}`;
             S.share = {text: T3(L, `Dear ${sp.name},\nBPCL load ${inv} was unloaded at ${BR[lat]}: ${cy} full${e2 ? ', ' + e2 + ' empties sent back' : ''}. Please count it and tap "Counted – approve" in the app.`,
               `${sp.name} గారు,\nBPCL లోడ్ ${inv} ${bL(lat, L)} లో దించాము: ${cy} నిండు${e2 ? ', ' + e2 + ' ఖాళీలు తిరిగి పంపాము' : ''}. లెక్కించి యాప్‌లో "Counted – approve" నొక్కండి.`,
@@ -4771,7 +4774,7 @@ document.addEventListener('click', async ev => {
               car && T3(L, `${car}: please tap "Yes, I took them" in the app.`, `${car}: యాప్‌లో "Yes, I took them" నొక్కండి.`, `${car}: செயலியில் "Yes, I took them" அழுத்தவும்.`),
               T3(L, `${tb}: please count them and tap "Received" in the app.`, `${tb}: లెక్కించి యాప్‌లో "Received" నొక్కండి.`, `${tb}: எண்ணிப் பார்த்து செயலியில் "Received" அழுத்தவும்.`)]); S.shareSeen = false; } }
         else { if (!(q > 0)) throw new Error('Enter the quantity.'); await rpc('stock_entry', clean({p_branch: S.branch, p_item: val('it'), p_kind: f.act, p_qty: q, p_note: note, p_day: D()})); }
-        toast('Saved ✓'); S.form = {act: f.act}; go('stock', true); }); }
+        toast(S.okMsg || 'Saved ✓'); S.okMsg = null; S.form = {act: f.act}; go('stock', true); }); }
     case 'submitday': { const ent = +$('#upic').dataset.ent || 0, upT = +val('upic') || 0; if (upT < ent) return fail(`Total PhonePe cannot be less than what is already entered in sales (${rs(ent)}).`);
       const cc = val('cc'); if (cc === '') return fail('Enter the Closing Cash.');
       const counts = {}; document.querySelectorAll('.cnt').forEach(i => { if (i.value !== '') (counts[i.dataset.i] = counts[i.dataset.i] || {})[i.dataset.s] = +i.value; });
