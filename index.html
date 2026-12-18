@@ -1669,8 +1669,8 @@ V.custledger = async () => {
   let bd = Number(c.due) - ev.filter(x => !x.gone).reduce((a, x) => a + x.d, 0), be = Number(c.empties) - ev.filter(x => !x.gone).reduce((a, x) => a + x.e, 0);
   const start = [bd, be]; ev.forEach(x => { if (!x.gone) { bd += x.d; be += x.e; } x.bd = bd; x.be = be; });
   const dkm = myDesk(), first = ev.map(x => x.day).filter(Boolean).sort()[0], asOf = dkm ? (!dkm.old_done_at ? addDays(dkm.start_day, -1) : first ? addDays(first, -1) : addDays(today(), -1)) : addDays(today(), -1);
-  return bar(c.name, (BR[c.branch_id] || '') + (c.phone ? ' · ' + c.phone : ''), S.form.back === 'shopday' ? 'shopday' : dkm ? 'deskshops' : 'credit') + `<div class="pad">
-    ${dkm && !S.viewAs ? `<button class="btn yel" data-act="sdpick" data-id="${c.id}" style="margin:0 0 10px">🛢️ Today with this shop · ఈ రోజు ఎంట్రీ</button>` : ''}
+  return bar(c.name, (BR[c.branch_id] || '') + (c.phone ? ' · ' + c.phone : '') + (c.area ? ' · ' + c.area : ''), dkm ? 'deskshops' : 'credit') + `<div class="pad">
+    ${dkm && !S.viewAs ? `<button class="btn yel" data-act="sdpick" data-id="${c.id}" style="margin:0 0 10px">🛢️ Sale · money · empties · అమ్మకం / వసూలు</button>` : ''}
     <div class="card"><div class="row"><span>Money due · బాకీ</span><b class="${c.due > 0 ? 'neg' : 'pos'}" style="text-align:right;font-size:22px">${rs(c.due)}</b></div><div class="row"><span>Empty cylinders owed</span><b style="text-align:right;font-size:22px;color:#d9730d">${c.empties}</b></div>
       ${c.credit_ok === false ? '<p class="err">Credit is stopped for this customer.</p>' : ''}
       ${c.kind === 'commercial' || Number(c.deposit_cyl) ? `<p class="note">Our cylinders at the shop: <b>${c.empties}</b> · with deposit ${c.deposit_cyl} (${rs(c.deposit_amount)}) · without deposit ${Math.max(0, c.empties - c.deposit_cyl)}${c.area ? ' · ' + esc(c.area) : ''}</p>` : ''}
@@ -2035,13 +2035,14 @@ function deskMini(k, d, chip) {
     ${accs ? `<p class="note" style="margin:6px 0 0">${accs}</p>` : ''}${chip === 'all' ? '<p class="note" style="margin:6px 0 0">All = both godowns + Suresh, Jawahar, Arul + on the way.</p>' : ''}`;
 }
 // the bottom card: every place, BPCL online stock, the difference – only his cylinders
-function deskOnline(k, d) {
+function deskOnline(k, d, shops) {
   const mine = deskCyl(k).map(i => i.id), keep = r => mine.includes(r.item_id);
   const on = d.online || {}, ck = on.check ? {...on.check, lines: (on.check.lines || []).filter(keep), ours: (on.check.ours || []).filter(keep)} : null;
   const hist = (on.history || []).map(h => ({...h, lines: (h.lines || []).filter(keep), ours: (h.ours || []).filter(keep)})).filter(h => h.lines.length);
   const y = hist.find(h => h.day < today()), yd = y ? chkDiff(y) : null;
   const card = onlineCard((d.all || []).filter(keep), {check: ck && ck.lines.length ? ck : null, history: hist, can_enter: false}, 'Stock in all areas · అన్ని చోట్ల స్టాక్', 'commercial');
-  return card.replace('</h2>', `</h2><p class="note" style="margin:0 0 4px"><b>Yesterday's difference · నిన్నటి తేడా:</b> ${yd ? `<b class="${yd.all ? 'neg' : 'pos'}">${sgn(yd.all)}</b> (${dmy(y.day)}) · OTP ${sgn(yd.otp)}` : 'not entered'}</p>`);
+  const atS = deskCyl(k).map(i => [i, (shops || []).reduce((a, c) => a + Math.max(0, (c.cyl || {})[i.id] || 0), 0)]).filter(x => x[1]);
+  return card.replace('</h2>', `</h2>${atS.length ? `<p class="note" style="margin:0 0 4px"><b>🏪 Our cylinders at shops · షాపుల దగ్గర:</b> ${atS.map(x => esc(x[0].name) + ' <b>' + x[1] + '</b>').join(' · ')} <small>(BPCL counts these too)</small></p>` : ''}<p class="note" style="margin:0 0 4px"><b>Yesterday's difference · నిన్నటి తేడా:</b> ${yd ? `<b class="${yd.all ? 'neg' : 'pos'}">${sgn(yd.all)}</b> (${dmy(y.day)}) · OTP ${sgn(yd.otp)}` : 'not entered'}</p>`);
 }
 V.desk = async () => {
   const k = myDesk(); S.branch = k.branch_id;
@@ -2053,7 +2054,7 @@ V.desk = async () => {
   const nextOld = oldList.find(x => x.status === 'open'), late = d.late || [];
   const canOpen = kd.start_open && (oldOpen || kd.start_day >= addDays(today(), -1));
   f.dch = f.dch || 'me';
-  const chips = [['all', 'All'], ['me', 'With me'], ['PC', BR.PC], ['VJ', BR.VJ], ['shops', 'Shops']];
+  const chips = [['all', 'All'], ['me', BR[k.branch_id] || 'With me'], ['PC', BR.PC], ['VJ', BR.VJ], ['shops', 'Shops']];
   const kpi = (n, en, te, cls) => `<div class="kpi dk"><span>${en}<small>${te}</small></span><b class="${cls || ''}">${n}</b></div>`;
   return homeBar('Commercial · కమర్షియల్', (old ? 'Old day ' : '') + dayLabel(D())) + `<div class="pad">
     ${now ? '' : `<div class="past">${old ? '📅 Old day' : 'Not today'}: ${esc(dmy(D()))}<small>Entries go on this date. ${old ? "This day waits for Sir's OK." : ''} · ఎంట్రీలు ఈ తేదీకి వెళ్తాయి.</small><button class="mini" data-act="daytoday" style="margin-top:6px">Back to today</button></div>`}
@@ -2067,11 +2068,7 @@ V.desk = async () => {
       ${deskMini(kd, d, f.dch)}</div>
     ${stepSec('My day', 'నా రోజు – step by step', 'blue', [
       {go: 'deskstock', icon: '📥', label: 'Stock in', te: 'స్టాక్ వచ్చింది', sub: old ? 'Old entry' : coming ? coming + ' to receive' : 'From godown', alert: coming > 0, opt: 1},
-      old ? null : {go: 'deskorders', icon: '📝', label: 'Orders', te: 'ఆర్డర్లు', sub: d.orders.waiting ? d.orders.waiting + ' waiting' : 'Indents', alert: d.orders.waiting > 0, opt: 1},
-      old ? null : {go: 'act:dksent', icon: '🚚', label: 'Sent for sale', te: 'అమ్మకానికి పంపినవి', sub: d.orders.sent ? d.orders.sent + ' on the way' : 'On the vehicle', opt: 1},
-      {go: 'shopday', icon: '🏪', label: 'Shop entry', te: 'షాపు ఎంట్రీ', sub: 'Full · empty · money', opt: 1},
-      {go: 'sale', icon: '🛢️', label: 'Sold', te: 'అమ్మకం', sub: d.sold.qty ? d.sold.qty + ' · ' + rs(d.sold.amount) : 'Walk-in / other', opt: 1},
-      {go: 'act:dkpay', icon: '💰', label: 'Shop payments', te: 'షాపుల వసూలు', sub: d.money.coll ? rs(d.money.coll) : 'Money in', opt: 1},
+      {go: 'act:csgo', icon: '🛢️', label: 'Sale', te: 'అమ్మకం', sub: d.sold.qty ? d.sold.qty + ' · ' + rs(d.sold.amount) : 'Shops · money · empties', main: 1, opt: 1},
       {go: 'expense', icon: '➖', label: 'Expenses', te: 'ఖర్చులు', sub: d.money.exp ? rs(d.money.exp) : 'ఖర్చులు', opt: 1},
       {go: 'deskend', icon: old ? '✅' : '🔢', label: old ? 'Finish day' : 'Day End count', te: 'రోజు ముగింపు', sub: closed ? (d.closing.status === 'submitted' ? 'Waiting for OK' : 'Done ✓') : old ? "For Sir's OK" : 'Count stock', done: closed, opt: 1}])}
     ${boxSec('Shops & reports', 'షాపులు & నివేదికలు', 'green', [
@@ -2089,7 +2086,7 @@ V.desk = async () => {
       {go: 'leave', icon: '🏖', label: 'Leave / permission', te: 'సెలవు / అనుమతి'},
       {go: 'perf', icon: '📈', label: 'My work', te: 'నా పని'},
       {go: 'mymoney', icon: '💰', label: 'My money', te: 'నా డబ్బు'}])}
-    ${old ? '' : deskOnline(kd, d)}</div>${myPinBtn()}`;
+    ${old ? '' : deskOnline(kd, d, shops)}</div>${myPinBtn()}`;
 };
 
 /* ---- Stock in / out: receive from the godown, give back, empties from shops; old days: what came / went back (his side only) ---- */
@@ -2240,7 +2237,166 @@ V.deskshops = async () => {
     <div class="card"><div class="chips">${[['', 'Owing money or cylinders'], ['1', 'All shops']].concat(known ? [['op', 'Opening to enter']] : []).map(x => `<button class="chip ${(f.allc || '') === x[0] ? 'on' : ''}" data-set="allc" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
       <input id="cq" data-sel="q" placeholder="Search name, mobile, area · వెతకండి" value="${esc(f.q || '')}" autocomplete="off" style="margin-top:8px">
       ${rows.map(c => `<button class="sumrow" data-cust="${c.id}"><span>${esc(c.name)}${opPill(c)}${c.credit_ok === false ? ' <span class="pill warn">credit stopped</span>' : ''}<small style="display:block;color:var(--mute)">${c.area ? esc(c.area) + ' · ' : ''}${shopCylTxt(c) || 'no cylinders'}</small></span><b class="${Number(c.due) > 0 ? 'neg' : ''}">${rs(c.due)}</b></button>`).join('') || `<p class="note">${f.allc === 'op' ? 'Every shop has its opening ✓' : 'No shops here.'}</p>`}
-      ${S.viewAs ? '' : '<button class="btn ghost" data-act="newshop" style="margin-top:12px">＋ Add shop</button>'}</div></div>`;
+      ${S.viewAs ? '' : '<button class="btn ghost" data-act="nsopen" style="margin-top:12px">＋ Add shop · కొత్త షాపు</button>'}</div></div>`;
+};
+
+/* ---- v67 · Commercial sale – one screen (Prem 18 Dec 2:22 pm – 2:44 pm). From where (Commercial Godown · Pichatur · Vijayapuram) → item
+   → tick the shops (walk-in, new shop) → by whom → for each shop: full given, empty back, MRP · net rate · discount, money → one Save
+   → WhatsApp the bill to each shop and the summary to the group. Money only or empties only: the same card with Full 0.
+   Every sale shows in Sir's To do (⚠ when the discount is above ₹200 a cylinder). ---- */
+const CSTE = {CS: 'కమర్షియల్ గోడౌన్', PC: 'పిచ్చాటూరు', VJ: 'విజయపురం'};
+const csItems = k => deskItems(k).filter(i => rateFor(i.id, k.branch_id, 'counter') !== null);
+const csPlaces = k => [k.branch_id].concat(['PC', 'VJ'].filter(b => BR[b] && (S.me.branches || []).includes(b)));
+const csBy = (k, from) => { const st = (S.ref.staff || []).filter(s => s.active !== false && s.id !== S.me.id && !(s.roles || []).includes('owner'));
+  const boys = st.filter(s => (s.roles || []).includes('delivery'));
+  const ctr = from === k.branch_id ? [] : st.filter(s => (s.branches || []).includes(from) && (s.roles || []).some(r => ['godown', 'branch_incharge'].includes(r)));
+  return [{id: S.me.id, name: S.me.name, me: 1}].concat(boys, ctr.filter(s => !boys.includes(s))); };
+const csKey = (it, id) => it + '|' + id;
+const csNum = v => v === undefined || v === null || v === '' ? 0 : +v;
+// one shop's numbers: bill, discount, paid, balance and our cylinders after
+function csCalc(c, v, mrp, cyl) {
+  const full = csNum(v.full), walk = !c, empty = cyl ? (walk ? full : csNum(v.empty)) : 0, rate = v.rate === undefined || v.rate === '' ? mrp : +v.rate;
+  const bill = Math.round(full * rate * 100) / 100, per = Math.round((mrp - rate) * 100) / 100, disc = Math.round(per * full * 100) / 100;
+  const cash = walk ? (v.pm === 'upi' ? 0 : bill) : csNum(v.cash), upi = walk ? (v.pm === 'upi' ? bill : 0) : csNum(v.upi), paid = Math.round((cash + upi) * 100) / 100;
+  const before = c ? Number(c.due) || 0 : 0, it = v.it, cb = c ? ((c.cyl || {})[it] || 0) : 0;
+  return {full, empty, rate, bill, per, disc, cash, upi, paid, before, after: Math.round((before + bill - paid) * 100) / 100, cylBefore: cb, cylAfter: cb + full - empty};
+}
+function csSum(c, x, cyl) {
+  const L = [];
+  if (x.full) { L.push(`MRP ${rs(x.rate + x.per)} × ${x.full} = <b>${rs(Math.round((x.rate + x.per) * x.full * 100) / 100)}</b>`);
+    L.push(`<span class="${x.per > 200 ? 'neg' : ''}">Discount · తగ్గింపు ${rs(x.per)} × ${x.full} = <b>${rs(x.disc)}</b>${x.per > 200 ? ' ⚠ Sir sees this' : ''}</span>`);
+    L.push(`Bill · బిల్లు <b>${rs(x.bill)}</b>`); }
+  if (c) { L.push(`Old balance ${rs(x.before)} → paid ${rs(x.paid)} → <b class="${x.after > 0 ? 'neg' : 'pos'}">balance ${rs(x.after)}</b> · బాకీ`);
+    if (cyl) L.push(`Our cylinders there · మా సిలిండర్లు: ${x.cylBefore} → <b class="${x.cylAfter < 0 ? 'neg' : ''}">${x.cylAfter}</b>`); }
+  else if (x.full) L.push(`To collect now · ఇప్పుడు వసూలు <b>${rs(x.bill)}</b>`);
+  return L.join('<br>');
+}
+async function csData(k) {
+  const [d, shops] = await Promise.all([rpc('desk_home', {p_day: D()}), rpc('desk_shops', {}).catch(() => [])]);
+  return {d, shops};
+}
+const csStock = (d, k, b, it) => b === k.branch_id ? {full: qOf(d.mine, it, 'full'), empty: qOf(d.mine, it, 'empty')} : cylSum((d.all || []).filter(r => r.branch_id === b), it);
+V.comsale = async () => {
+  const k = myDesk(), f = S.form, {d, shops} = await csData(k), old = isOldDay(d.desk, D()), its = csItems(k); csCache = shops;
+  if (d.day !== D()) S.day = d.day;
+  const places = old ? [k.branch_id] : csPlaces(k);
+  if (!places.includes(f.cf)) f.cf = k.branch_id;
+  if (!its.some(i => i.id === f.ci)) f.ci = (its[0] || {}).id;
+  const it = f.ci, item = S.ref.items.find(i => i.id === it) || {}, cyl = item.kind === 'cylinder', mrp = rateFor(it, f.cf, 'counter'), by = csBy(k, f.cf);
+  if (!by.some(p => p.id === f.cby)) f.cby = S.me.id;
+  f.sel = f.sel || []; f.lv = f.lv || {};
+  const done = S.csDone && f.done ? S.csDone : null;
+  const stk = csStock(d, k, f.cf, it), shopOf = id => shops.find(c => c.id === id);
+  const ordered = shops.slice().sort((a, b) => (f.sel.includes(b.id) - f.sel.includes(a.id)) || ((b.last_sale || '') > (a.last_sale || '') ? 1 : (b.last_sale || '') < (a.last_sale || '') ? -1 : a.name.localeCompare(b.name)));
+  const card = id => { const walk = id === 'walk', c = walk ? null : shopOf(id); if (!walk && !c) return '';
+    const v = f.lv[csKey(it, id)] = f.lv[csKey(it, id)] || {}; v.it = it;
+    if (v.rate === undefined) v.rate = (c && c.last_rate && c.last_rate[it] != null) ? Number(c.last_rate[it]) : mrp;
+    const x = csCalc(c, v, mrp, cyl), inp = (key, lbl, te, val, mode) => `<label style="margin:0;font-size:12px">${lbl}<small class="te" style="display:block">${te}</small><input class="csi" data-c="${id}" data-k="${key}" type="${key === 'name' ? 'text' : 'number'}" inputmode="${mode || 'numeric'}" ${key === 'name' ? '' : 'min="0"'} value="${val === undefined || val === null ? '' : esc(String(val))}" placeholder="${key === 'name' ? 'optional' : '0'}" style="min-height:44px;padding:6px;${key === 'name' ? '' : 'text-align:right;'}margin-top:2px"></label>`;
+    return `<div class="card csc" data-c="${id}"><div class="row"><b>${walk ? '🚶 Walk-in customer · నేరుగా' : esc(c.name)}</b>${walk ? '' : `<small class="note">${esc(c.area || '')}</small>`}</div>
+      ${walk ? `<div style="margin-top:6px">${inp('name', 'Name', 'పేరు', v.name)}</div>` : ''}
+      <div style="display:grid;grid-template-columns:${cyl && !walk ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px">${inp('full', cyl ? 'Full given' : 'How many', cyl ? 'ఇచ్చిన నిండు' : 'ఎన్ని', v.full)}${cyl && !walk ? inp('empty', 'Empty back', 'వచ్చిన ఖాళీ', v.empty) : ''}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div style="font-size:12px">MRP<small class="te" style="display:block">ఎమ్మార్పీ</small><b style="display:block;min-height:44px;line-height:44px;text-align:right">${rs(mrp)}</b></div>${inp('rate', 'Net rate ₹', 'ఇచ్చే రేటు', v.rate, 'decimal')}</div>
+      ${walk ? `<div class="chips" style="margin-top:8px">${[['cash', '💵 Cash · నగదు'], ['upi', '📱 PhonePe']].map(p => `<button class="chip ${(v.pm || 'cash') === p[0] ? 'on' : ''}" data-act="cspm" data-c="${id}" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>`
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${inp('cash', 'Cash paid ₹', 'నగదు', v.cash, 'decimal')}${inp('upi', 'PhonePe ₹', 'ఫోన్‌పే', v.upi, 'decimal')}</div>`}
+      <div class="schk" id="csx-${id}" style="margin-top:8px">${csSum(c, x, cyl)}</div></div>`; };
+  const tot = () => { const L = f.sel.map(id => { const c = id === 'walk' ? null : shopOf(id); return csCalc(c, Object.assign({it}, f.lv[csKey(it, id)] || {}), mrp, cyl); });
+    return {full: L.reduce((a, x) => a + x.full, 0), bill: L.reduce((a, x) => a + x.bill, 0), disc: L.reduce((a, x) => a + x.disc, 0), paid: L.reduce((a, x) => a + x.paid, 0)}; };
+  const T = tot();
+  if (done) return bar('Sale · అమ్మకం', 'Saved ✓', 'commercial') + `<div class="pad">${csDoneCard(done)}</div>`;
+  return bar('Sale · అమ్మకం', BR[f.cf] + ' · ' + dayLabel(D()), 'commercial') + `<div class="pad">${pastNote()}
+    <div class="card"><label style="margin-top:0">From · ఎక్కడి నుండి</label><div class="chips">${places.map(b => { const s = csStock(d, k, b, it); return `<button class="chip ${f.cf === b ? 'on' : ''}" data-set="cf" data-v="${b}">${esc(BR[b])}${cyl ? ` <small>${s.full} full · ${s.empty} empty</small>` : ''}</button>`; }).join('')}</div>
+      ${old && csPlaces(k).length > 1 ? '<p class="note" style="margin:4px 0 0">Old day: only the Commercial Godown (the other godowns\' books for that day are closed).</p>' : ''}
+      <label>Item · సిలిండర్ / వస్తువు</label><div class="chips">${its.map(i => `<button class="chip ${it === i.id ? 'on' : ''}" data-set="ci" data-v="${i.id}">${esc(i.name.replace(/ Commercial$/, ''))}</button>`).join('')}</div>
+      <label>By whom · ఎవరు అమ్మారు</label><div class="chips">${by.map(p => `<button class="chip ${f.cby === p.id ? 'on' : ''}" data-set="cby" data-v="${p.id}">${esc(p.name)}${p.me ? ' (me)' : ''}</button>`).join('')}</div>
+      ${f.cby !== S.me.id ? `<p class="note" style="margin:4px 0 0">The money is saved on your name (${esc(S.me.name)}) – take it from ${esc((by.find(p => p.id === f.cby) || {}).name || '')}.</p>` : ''}</div>
+    <div class="card"><h2>Shops · షాపులు <span class="note" style="font-weight:400">tick one or more</span></h2>
+      <input id="csq" placeholder="Search name, area · వెతకండి" autocomplete="off" style="margin-bottom:6px">
+      <ul class="list" id="csl">${['walk'].concat(ordered.map(c => c.id)).map(id => { const c = id === 'walk' ? null : shopOf(id), on = f.sel.includes(id);
+        return `<li data-q="${esc(c ? (c.name + ' ' + (c.area || '') + ' ' + (c.phone || '')).toLowerCase() : 'walk-in')}"><button class="sumrow" data-act="cstick" data-id="${id}" style="width:100%"><span>${on ? '☑️' : '⬜'} ${c ? esc(c.name) : '🚶 Walk-in customer'}${c ? `<small style="display:block;color:var(--mute)">${c.area ? esc(c.area) + ' · ' : ''}${cyl ? 'our cyl ' + ((c.cyl || {})[it] || 0) : ''}</small>` : ''}</span>${c ? `<b class="${Number(c.due) > 0 ? 'neg' : ''}">${rs(c.due)}</b>` : ''}</button></li>`; }).join('')}</ul>
+      ${S.viewAs ? '' : '<button class="btn ghost" data-act="csnewshop" style="margin-top:8px">＋ New shop · కొత్త షాపు</button>'}</div>
+    ${f.sel.map(card).join('')}
+    ${f.sel.length ? `<div class="card"><div class="schk" id="cstot"><b>Total · మొత్తం:</b> ${T.full} ${cyl ? 'cylinders' : ''} · bill ${rs(T.bill)} · discount ${rs(T.disc)} · received ${rs(T.paid)}</div>
+      ${cyl && T.full > stk.full ? `<p class="note neg" style="margin:6px 0 0">The app shows ${stk.full} full at ${esc(BR[f.cf])}. If a load or cylinders came in, enter Stock in first (or the count is wrong).</p>` : ''}
+      <div id="err" class="err"></div>${S.viewAs ? '' : '<button class="btn yel" data-act="cssave">Save · సేవ్</button>'}
+      <p class="note">Money only, or empties only? Leave Full at 0 and type just that. Money more than today's bill comes off the old balance.</p></div>`
+      : '<p class="note" style="padding:0 4px">Tick a shop above. For money only or empties only, tick the shop and leave Full at 0.</p>'}
+    <p class="note" style="padding:0 4px">Online paid (BPCL) or a defective replacement: <button class="mini ghost" data-go="sale">Other sale ›</button></p></div>`;
+};
+function csWire() {
+  const q = $('#csq'); if (q) q.oninput = () => { const s = q.value.trim().toLowerCase(); document.querySelectorAll('#csl li').forEach(li => { li.style.display = !s || (li.dataset.q || '').includes(s) ? '' : 'none'; }); };
+  document.querySelectorAll('.csc').forEach(card => { card.oninput = ev => { const e = ev.target; if (!e.classList.contains('csi')) return; const f = S.form, it = f.ci, id = e.dataset.c, key = csKey(it, id);
+    (f.lv[key] = f.lv[key] || {it})[e.dataset.k] = e.value; csRefresh(); }; });
+}
+let csCache = null;
+async function csRefresh() {
+  const f = S.form, k = myDesk(), it = f.ci, item = S.ref.items.find(i => i.id === it) || {}, cyl = item.kind === 'cylinder', mrp = rateFor(it, f.cf, 'counter');
+  const shops = csCache || [];
+  let T = {full: 0, bill: 0, disc: 0, paid: 0};
+  for (const id of f.sel) { const c = id === 'walk' ? null : shops.find(x => x.id === id); const x = csCalc(c, Object.assign({it}, f.lv[csKey(it, id)] || {}), mrp, cyl);
+    const e = $('#csx-' + id); if (e) e.innerHTML = csSum(c, x, cyl); T.full += x.full; T.bill += x.bill; T.disc += x.disc; T.paid += x.paid; }
+  const t = $('#cstot'); if (t) t.innerHTML = `<b>Total · మొత్తం:</b> ${T.full} ${cyl ? 'cylinders' : ''} · bill ${rs(Math.round(T.bill * 100) / 100)} · discount ${rs(Math.round(T.disc * 100) / 100)} · received ${rs(Math.round(T.paid * 100) / 100)}`;
+}
+// the bill for one shop, and the day's summary for the group – in English with Telugu words
+function csBillText(x, r) {
+  const L = [`*P.V. Bharatgas* – ${x.name}`, `${dmy(r.day)}${r.me ? ' · ' + r.me : ''}`];
+  if (x.full) { L.push(`${r.itemName}: ${x.full} × MRP ${rs(x.mrp)} = ${rs(Math.round(x.mrp * x.full * 100) / 100)}`);
+    if (x.disc > 0) L.push(`Discount · తగ్గింపు: ${rs(x.per)} × ${x.full} = ${rs(x.disc)}`);
+    L.push(`Bill · బిల్లు: *${rs(x.bill)}*`); }
+  if (x.paid) L.push(`Paid · చెల్లించినది: ${rs(x.paid)}${x.cash && x.upi ? ` (cash ${rs(x.cash)} + PhonePe ${rs(x.upi)})` : x.upi ? ' (PhonePe)' : ' (cash)'}`);
+  if (x.empty) L.push(`Empties back · వచ్చిన ఖాళీలు: ${x.empty}`);
+  if (x.customer) { L.push(`Balance to pay · బాకీ: *${rs(x.after)}*`); if (r.cyl) L.push(`Our cylinders with you · మీ దగ్గర మా సిలిండర్లు: ${x.cylAfter}`); }
+  L.push('', 'Thank you 🙏 · ధన్యవాదాలు');
+  return L.join('\n');
+}
+function csGroupText(r) {
+  const L = [`*Commercial sales · ${dmy(r.day)}*`, `From: ${r.fromName}${r.byName ? ' · By: ' + r.byName : ''} · Entered: ${r.me}`];
+  for (const x of r.lines) L.push(`• ${x.name}: ${x.full ? `${x.full} ${r.cyl ? 'full' : ''} @ ${rs(x.rate)}${x.disc > 0 ? ` (disc ${rs(x.per)})` : ''}` : 'no sale'}${x.empty ? ` · ${x.empty} empty back` : ''}${x.paid ? ` · paid ${rs(x.paid)}` : ''}${x.customer ? ` · balance ${rs(x.after)}` : ''}`);
+  const t = r.lines.reduce((a, x) => ({full: a.full + x.full, bill: a.bill + x.bill, disc: a.disc + x.disc, paid: a.paid + x.paid}), {full: 0, bill: 0, disc: 0, paid: 0});
+  L.push(`Total: ${t.full} sold · bill ${rs(t.bill)}${t.disc ? ` · discount ${rs(Math.round(t.disc * 100) / 100)}` : ''} · received ${rs(t.paid)}`);
+  if (r.stock) L.push(`${r.fromName} stock now: ${r.stock.full} full · ${r.stock.empty} empty`);
+  if (r.cash != null) L.push(`Cash with ${r.me}: ${rs(r.cash)}`);
+  return L.join('\n');
+}
+function csDoneCard(r) {
+  return `<div class="card" style="border-color:#1b7f3b"><h2>✅ Saved · సేవ్ అయింది</h2>
+    <p class="note" style="margin-top:0">${esc(dmy(r.day))} · ${esc(r.fromName)} · ${r.lines.length} ${r.lines.length === 1 ? 'entry' : 'entries'}</p>
+    <ul class="list">${r.lines.map(x => `<li><div><b>${esc(x.name)}</b><small>${x.full ? `${x.full} × ${rs(x.rate)} = ${rs(x.bill)}${x.disc > 0 ? ` · discount ${rs(x.disc)}` : ''}` : 'no sale'}${x.empty ? ` · ${x.empty} empty back` : ''}${x.paid ? ` · paid ${rs(x.paid)}` : ''}${x.customer ? ` · balance ${rs(x.after)}` : ''}</small></div>
+      ${x.customer ? (x.phone ? `<a class="mini" style="background:#25d366;color:#fff;border-color:#25d366;text-decoration:none" target="_blank" rel="noopener" href="${waLink(csBillText(x, r), x.phone)}">📲 Bill</a>` : '<small class="note">no mobile</small>') : ''}</li>`).join('')}</ul>
+    <a class="btn wa" target="_blank" rel="noopener" href="${waLink(csGroupText(r))}">📲 Send to the group · గ్రూప్‌కు పంపండి</a>
+    <p class="note">WhatsApp opens with the message ready – choose the group (or the shop's chat opens by itself) and press send.</p>
+    <button class="btn yel" data-act="csnew">＋ Next sale · తర్వాతి అమ్మకం</button>
+    <button class="btn ghost" data-go="commercial">Home</button></div>`;
+}
+/* ---- v67 · New shop on one page (like the PRs Account list): name, village / address, mobile, reference, type, and the old balance if any ---- */
+const NST = [['shop', 'Shop', 'షాపు'], ['hotel', 'Hotel', 'హోటల్'], ['individual', 'Person', 'వ్యక్తి'], ['office', 'Office', 'ఆఫీసు'], ['other', 'Other', 'ఇతర']];
+V.newshop = async () => {
+  const k = myDesk(), f = S.form, b = k ? k.branch_id : (S.branch || 'PC'), its = k ? deskCyl(k) : S.ref.items.filter(i => i.kind === 'cylinder' && i.category === 'commercial');
+  const asOf = k && !k.old_done_at ? addDays(k.start_day, -1) : addDays(today(), -1);
+  return bar('New shop · కొత్త షాపు', BR[b] || '', f.back || 'deskshops') + `<div class="pad"><div class="card">
+    <label for="ns_n" style="margin-top:0">Name · పేరు</label><input id="ns_n" maxlength="60" autocomplete="off" placeholder="e.g. Rajasthan Dhaba">
+    <label for="ns_a">Village / address · ఊరు / చిరునామా</label><input id="ns_a" maxlength="80" autocomplete="off" placeholder="e.g. Puttur, Nagari road">
+    <label for="ns_m">Mobile · మొబైల్</label><input id="ns_m" type="tel" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="10 digits">
+    <label for="ns_r">Reference · ఎవరి ద్వారా</label><input id="ns_r" maxlength="60" autocomplete="off" placeholder="who introduced them (optional)">
+    <label>Type · రకం</label><div class="chips">${NST.map(x => `<button class="chip ${(f.nst || 'shop') === x[0] ? 'on' : ''}" data-set="nst" data-v="${x[0]}">${x[1]} · ${x[2]}</button>`).join('')}</div>
+    <label>Old balance · పాత బాకీ</label><div class="chips">${[['0', 'New – nothing before · కొత్తది'], ['1', 'Owes money / has our cylinders · బాకీ ఉంది']].map(x => `<button class="chip ${(f.nso || '0') === x[0] ? 'on' : ''}" data-set="nso" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    ${f.nso === '1' ? `<div style="border-top:1px solid #e5e8ee;margin-top:8px;padding-top:4px"><label for="ns_d">Money due · బాకీ (₹)</label><input id="ns_d" type="number" inputmode="decimal" min="0" placeholder="0">
+      ${its.map(i => `<label for="ns_c_${i.id}">Our ${esc(i.name)} at the shop · మా సిలిండర్లు</label><input id="ns_c_${i.id}" class="nsc" data-i="${i.id}" type="number" inputmode="numeric" min="0" placeholder="0">`).join('')}
+      <label for="ns_as">As on (end of the day) · తేదీ</label><input id="ns_as" type="date" value="${asOf}" max="${today()}">
+      <p class="note">From your notebook. It goes to Sir for OK. Entries in the app come on top of it.</p></div>` : ''}
+    <div id="err" class="err"></div>${S.viewAs ? '' : '<button class="btn yel" data-act="nssave">Save shop · సేవ్</button>'}</div></div>`;
+};
+/* ---- v67 · Sir: every commercial sale – net rate, discount; ⚠ above ₹200 a cylinder; tick Seen ---- */
+V.comreview = async () => {
+  const f = S.form; f.crp = f.crp || '7';
+  const from = addDays(today(), -(+f.crp - 1)), rows = await rpc('com_review', {p_from: from, p_to: today()}).catch(e => { throw e; });
+  const L = f.cra === 'all' ? rows : rows.filter(x => !x.seen), days = [...new Set(L.map(x => x.day))];
+  const t = L.reduce((a, x) => ({q: a.q + x.qty, amt: a.amt + Number(x.amount), d: a.d + Number(x.disc), big: a.big + (x.big ? 1 : 0)}), {q: 0, amt: 0, d: 0, big: 0});
+  return bar('Commercial sales · కమర్షియల్ అమ్మకాలు', 'Net rate and discount', 'home') + `<div class="pad"><div class="card">
+    <div class="chips">${[['', 'Not seen'], ['all', 'All']].map(x => `<button class="chip ${(f.cra || '') === x[0] ? 'on' : ''}" data-set="cra" data-v="${x[0]}">${x[1]}</button>`).join('')}${[['7', '7 days'], ['30', '30 days']].map(x => `<button class="chip ${f.crp === x[0] ? 'on' : ''}" data-set="crp" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:8px"><div class="kpi"><span>Sold</span><b>${t.q}</b></div><div class="kpi"><span>Discount</span><b class="${t.d ? 'neg' : ''}">${rs(Math.round(t.d))}</b></div><div class="kpi"><span>⚠ Above ₹200</span><b class="${t.big ? 'neg' : ''}">${t.big}</b></div></div></div>
+    ${days.map(dy => `<div class="card"><h2>${esc(dmy(dy))}</h2><ul class="list">${L.filter(x => x.day === dy).map(x => `<li style="${x.big ? 'background:#fdeaea' : ''}"><div><b>${esc(x.customer || 'Walk-in')}</b> · ${x.qty} × ${esc(itemName(x.item_id).replace(/ Commercial$/, ''))}
+      <small>MRP ${rs(x.mrp)} → net ${rs(x.rate)} · discount ${rs(Number(x.mrp) - Number(x.rate))} a cyl${x.big ? ' ⚠' : ''} · ${esc(x.by || '')} · ${esc(BR[x.branch_id] || x.branch_id)}${x.note ? ' · ' + esc(x.note) : ''}${x.seen ? ' · seen ✓' : ''}</small></div><b>${rs(x.amount)}</b></li>`).join('')}</ul></div>`).join('') || '<div class="card"><p class="note" style="margin:0">Nothing here ✓</p></div>'}
+    ${L.some(x => !x.seen) && !S.viewAs ? `<button class="btn yel" data-act="crseen">✓ Seen all these (${L.filter(x => !x.seen).length})</button>` : ''}</div>`;
 };
 
 /* ---- v65 · Shop entry (Prem 15 Dec 7:39 pm): choose the shop, then the day with it in one place –
@@ -3582,7 +3738,7 @@ V.owner = async () => {
     <!--WAIT-->
     ${OSH('Tools', 'పనులు')}${sections([
       ['Money', 'డబ్బు', 'green', [['ppay', '💸', 'Pay', 'చెల్లింపులు', 1], ['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు']]],
-      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు']]],
+      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['comreview', '🧾', 'Discounts to see', 'తగ్గింపులు'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు']]],
       ['People', 'సిబ్బంది', 'orange', [['staff', '👥', 'Staff', 'సిబ్బంది'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['leavereqs', '📨', 'Leave requests', 'సెలవు అభ్యర్థనలు'], ['salary', '💰', 'Salary & advances', 'జీతం & అడ్వాన్స్'], ['perf', '📈', 'Staff perfor\u00admance', 'పనితీరు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు']]],
       ['Customers & records', 'కస్టమర్లు', 'grey', [['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['allentries', '📋', 'All entries', 'అన్ని ఎంట్రీలు'], ['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
     <details class="card osd" id="osd"><summary><b>🌐 More: stock table, BPCL online check, godown details</b><small>Each godown and on the way · online difference · daily checks</small></summary>
@@ -3844,6 +4000,7 @@ function afterRender(view) {
   if (view === 'myotp' && $('#od2')) { const e = $('#od2'), f = () => { const a = +e.dataset.given, d2 = val('od2'); $('#oleft').innerHTML = d2 !== '' ? `Left: <b class="${a - +d2 > 0 ? 'neg' : ''}">${Math.max(0, a - +d2)}</b>` : ''; }; e.oninput = f; f(); }
   if ((view === 'sale' || view === 'tripsale') && $('#salef')) saleWire();
   if (view === 'shopday') sdWire();
+  if (view === 'comsale') csWire();
   if (view === 'sale' && $('#crate') && !$('#salef')) { const cr = $('#crate'), mrp = rateFor(S.form.item, S.branch, S.form.type) || 0, sh = () => { const r = +cr.value || 0, d = mrp - r;
       $('#cdisc').innerHTML = r > mrp ? `<b class="neg">More than the MRP (${rs(mrp)}) – not allowed</b>` : d > 0 ? `MRP ${rs(mrp)} · discount ${rs(d)} per cylinder` : `MRP ${rs(mrp)}`; };
     cr.oninput = () => { S.form.crate = cr.value; $('#tot').textContent = rs(saleTotal()); if ($('#credamt')) $('#credamt').textContent = rs(saleTotal()); payCalc(); sh(); }; sh(); }
@@ -3907,6 +4064,7 @@ document.addEventListener('click', async ev => {
   // v59 · Prem inside a godown: Back from a screen opened there returns to that godown, not to the main screen (Prem 10 Dec); the phone's back button taps the same Back
   if (d.go) { if (d.back && d.go === 'owner' && isOwner() && S.branch && S.view !== 'home' && !S.viewAs) return go('home');
     if (d.back && d.go === 'shopday' && S.view === 'custledger' && S.form.cid) { S.form = {cid: S.form.cid}; return go('shopday', true); }
+    if (d.back && d.go === 'comsale' && S.view === 'newshop' && S.csKeep) { S.form = S.csKeep; S.csKeep = null; return go('comsale', true); }
     if (d.go === 'home') return isOwner() && !S.viewAs ? go(S.branch ? 'home' : 'owner') : home(); if (d.go === 'owner') { S.branch = null; return go('owner'); } return go(d.go); }
   if (d.person) { S.form = {mobile: d.person}; return go('pin', true); }
   if (d.wk) { S.wkId = d.wk; S.wkFiles = null; return go('work'); }
@@ -4114,7 +4272,51 @@ document.addEventListener('click', async ev => {
     case 'dksent': S.form = {ot: 'sent'}; return go('deskorders', true);
     case 'dkpay': S.form = {kind: 'Customer dues collected'}; return go('money', true);
     // v65 · Shop entry: pick a shop, save the day with it (sale per cylinder type, empties, money) in order; open the shop's opening / track record
-    case 'sdpick': S.form = {cid: t.dataset.id}; return go('shopday', true);
+    case 'sdpick': S.csDone = null; S.form = {sel: [t.dataset.id]}; return go('comsale', true);
+    // v67 · the Sale screen
+    case 'cstick': { const id = t.dataset.id, sel = S.form.sel = S.form.sel || [], i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else sel.push(id); return rerender(); }
+    case 'cspm': { const key = csKey(S.form.ci, t.dataset.c); (S.form.lv[key] = S.form.lv[key] || {}).pm = t.dataset.v; return rerender(); }
+    case 'csgo': S.csDone = null; S.form = {}; return go('comsale');
+    case 'csnew': S.csDone = null; S.form = {cf: S.form.cf, ci: S.form.ci, cby: S.form.cby}; window.scrollTo(0, 0); return go('comsale', true);
+    case 'csnewshop': S.csKeep = Object.assign({}, S.form); S.form = {back: 'comsale'}; return go('newshop', true);
+    case 'nsopen': S.form = {back: S.view === 'custledger' ? 'deskshops' : S.view}; return go('newshop', true);
+    case 'cssave': { const k = myDesk(), f = S.form, it = f.ci, item = S.ref.items.find(i => i.id === it) || {}, cyl = item.kind === 'cylinder', mrp = rateFor(it, f.cf, 'counter'), shops = csCache || [];
+      if (!(f.sel || []).length) return fail('Tick the shop.');
+      const rows = [];
+      for (const id of f.sel) { const c = id === 'walk' ? null : shops.find(x => x.id === id), v = Object.assign({it}, f.lv[csKey(it, id)] || {}), x = csCalc(c, v, mrp, cyl), nm = c ? c.name : ((v.name || '').trim() || 'Walk-in');
+        if (id !== 'walk' && !c) continue;
+        if ([x.full, x.empty].some(n => n < 0 || !Number.isInteger(n))) return fail(nm + ': cylinders – whole numbers only.');
+        if (x.cash < 0 || x.upi < 0) return fail(nm + ': check the money.');
+        if (!c && !x.full) return fail('Walk-in: type how many.');
+        if (!x.full && !x.empty && !x.paid) return fail(nm + ': type the cylinders given, the empties back or the money.');
+        if (x.full && !(isOwner() ? x.rate >= 0 : x.rate > 0 && x.rate <= mrp)) return fail(nm + ': the net rate must be more than 0 and not more than the MRP ' + rs(mrp) + '.');
+        rows.push({c, v, x, nm}); }
+      const big = rows.filter(r => r.x.full && r.x.per > 200);
+      const msg = rows.map(r => `${r.nm}: ${r.x.full ? `${r.x.full} × ${rs(r.x.rate)} = ${rs(r.x.bill)}` : 'no sale'}${r.x.empty && r.c ? ` · ${r.x.empty} empty back` : ''}${r.x.paid ? ` · paid ${rs(r.x.paid)}` : ''}${r.c ? ` · balance ${rs(r.x.after)}` : ''}`).join('\n') + (big.length ? '\n\n⚠ Discount above ₹200 a cylinder – Sir will see it.' : '');
+      if (!await confirmBox('Save? · ' + BR[f.cf] + ' · ' + dmy(D()), msg, 'Yes – save')) return;
+      return busy(t, async () => {
+        const lines = rows.map(r => clean({customer: r.c ? r.c.id : undefined, name: r.c ? undefined : (r.v.name || '').trim() || undefined, full: r.x.full, empty: r.x.empty, rate: r.x.full ? r.x.rate : undefined, cash: r.x.cash || undefined, upi: r.x.upi || undefined}));
+        await rpc('com_sale', clean({p_from: f.cf, p_item: it, p_lines: lines, p_by: f.cby && f.cby !== S.me.id ? f.cby : undefined, p_day: D()}));
+        const d2 = await rpc('desk_home', {p_day: D()}).catch(() => null), byP = csBy(k, f.cf).find(p => p.id === f.cby);
+        S.csDone = {day: D(), from: f.cf, fromName: BR[f.cf], itemName: item.name, cyl, me: S.me.name, byName: byP && !byP.me ? byP.name : '',
+          stock: d2 && cyl ? csStock(d2, k, f.cf, it) : null, cash: d2 ? d2.cash : null,
+          lines: rows.map(r => Object.assign({name: r.nm, customer: r.c ? r.c.id : null, phone: r.c ? r.c.phone : null, mrp}, r.x))};
+        S.form = {done: 1, cf: f.cf, ci: it, cby: f.cby}; toast('Saved ✓'); window.scrollTo(0, 0); return go('comsale', true); }); }
+    case 'nssave': { const k = myDesk(), b = k ? k.branch_id : (S.branch || 'PC'), f = S.form, name = (val('ns_n') || '').trim(), ph = val('ns_m'), area = val('ns_a'), ref = val('ns_r');
+      if (name.length < 2) return fail('Write the name.');
+      const owe = f.nso === '1', due = +val('ns_d') || 0, items = owe ? Object.fromEntries([...document.querySelectorAll('.nsc')].map(e => [e.dataset.i, +e.value || 0])) : {}, asOf = val('ns_as');
+      if (owe && (due < 0 || Object.values(items).some(n => n < 0 || !Number.isInteger(n)))) return fail('Check the numbers.');
+      if (owe && !asOf) return fail('Enter the date.');
+      return busy(t, async () => {
+        const id = await rpc('add_shop', clean({p_branch: b, p_name: name, p_phone: ph || undefined, p_area: area || undefined, p_reference: ref || undefined, p_type: f.nst || 'shop'}));
+        await rpc('submit_shop_opening', {p_customer: id, p_due: owe ? due : 0, p_cyl: null, p_deposit_cyl: 0, p_deposit_amount: 0, p_as_of: owe ? asOf : addDays(today(), -1),
+          p_note: owe ? 'Entered with the new shop' : 'New shop – nothing before', p_items: items}).catch(() => null);
+        S.ref.customers = await get('customers', 'select=*&order=name').catch(() => S.ref.customers);
+        toast((owe ? "Added ✓ – old balance sent to Sir for OK · " : 'Added ✓ · ') + name);
+        if (f.back === 'comsale' && S.csKeep) { S.form = S.csKeep; S.form.sel = (S.form.sel || []).concat([id]); S.csKeep = null; return go('comsale', true); }
+        S.form = {cid: id}; return go('custledger', true); }); }
+    case 'crseen': return busy(t, async () => { const rows = await rpc('com_review', {p_from: addDays(today(), -(+(S.form.crp || 7) - 1)), p_to: today()});
+      const n = await rpc('com_review_seen', {p_ids: rows.filter(x => !x.seen).map(x => x.id)}); toast('Seen ✓ · ' + n); await loadTodo(); rerender(); });
     case 'sdopen': S.form = {cid: S.form.cid, opf: true, back: 'shopday'}; return go('custledger', true);
     case 'sdledger': S.form = {cid: S.form.cid, back: 'shopday'}; return go('custledger', true);
     case 'sdsave': { const c = sdRead(); if (!c) return; if (c.err) return fail(c.err);
@@ -4796,7 +4998,7 @@ function cashCarryCard(list, sent) {
 /* ---- v56 · To do (Prem 9 Dec 8:39 pm): every job waiting for me stays highlighted on my home and on the icons until it is done,
    then it goes away by itself – the app works it out from the records (my_todo), nobody ticks it off. Prem also sees what is waiting for others. ---- */
 const TD_ICON = {recv: '📥', back: '↩️', carry: '🛺', unload: '🛺', cashin: '💰', cashcarry: '💰', cashhand: '💰', cylme: '🛢️', cylgd: '🛢️', load: '🚛', loan: '🔁',
-  permit: '🏷️', tripin: '🚚', tripcash: '💵', cday: '🏁', cgive: '💰', check: '✅', dayend: '📅', oldday: '📅', tick: '✔️', leave: '🏖', leaveans: '📩', deskok: '📒', deskend: '🔢', deskold: '📅', deskback: '↩️', stkchk: '🔍'};
+  permit: '🏷️', tripin: '🚚', tripcash: '💵', cday: '🏁', cgive: '💰', check: '✅', dayend: '📅', oldday: '📅', tick: '✔️', leave: '🏖', leaveans: '📩', deskok: '📒', deskend: '🔢', deskold: '📅', deskback: '↩️', stkchk: '🔍', comsale: '🧾'};
 // the round icons that show the count of jobs waiting behind them
 const TD_TILE = {recv: ['data-act="to:tdcome"', 'data-go="stock"', 'data-go="deskstock"'], back: ['data-act="to:tdcome"', 'data-go="stock"'], tripin: 'data-act="hd"', tripcash: 'data-act="hd"', cday: 'data-go="dcheck"', cgive: 'data-go="dcheck"', check: ['data-act="to:tdcheck"', 'data-go="dcheck"'],
   dayend: 'data-go="close"', oldday: 'data-go="close"', leave: 'data-go="leavereqs"', leaveans: 'data-go="leave"', deskok: 'data-go="deskdays"', deskend: 'data-go="deskend"', deskold: ['data-go="deskold"', 'data-dkday'], stkchk: 'data-go="stockchecks"'};
@@ -4810,7 +5012,7 @@ const waNum = m => { const d = String(m || '').replace(/\D/g, ''); return d.leng
 const WL = {en: 'English', te: 'తెలుగు', ta: 'தமிழ்'};
 const langOf = p => p && p.lang === 'ta' ? 'ta' : 'te';
 const T3 = (L, en, te, ta) => ({en, te, ta})[L] || en;
-const LBR = {VJ: {te: 'విజయపురం', ta: 'விஜயபுரம்'}, PC: {te: 'పిచ్చాటూరు', ta: 'பிச்சாட்டூர்'}, HO: {te: 'ప్రధాన కార్యాలయం', ta: 'தலைமை அலுவலகம்'}, TP: {te: 'తిరుపతి', ta: 'திருப்பதி'}};
+const LBR = {VJ: {te: 'విజయపురం', ta: 'விஜயபுரம்'}, PC: {te: 'పిచ్చాటూరు', ta: 'பிச்சாட்டூர்'}, HO: {te: 'ప్రధాన కార్యాలయం', ta: 'தலைமை அலுவலகம்'}, TP: {te: 'తిరుపతి', ta: 'திருப்பதி'}, CS: {te: 'కమర్షియల్ గోడౌన్', ta: 'வணிகக் கிடங்கு'}};
 const bL = (b, L) => !b ? '' : (L !== 'en' && LBR[b] && LBR[b][L]) || BR[b] || b;
 const STL = {full: {en: 'full', te: 'నిండు', ta: 'நிரம்பிய'}, empty: {en: 'empty', te: 'ఖాళీ', ta: 'காலி'}, defective: {en: 'defective', te: 'లోపం ఉన్న', ta: 'பழுதான'}};
 const stL = (st, L) => (STL[st] && STL[st][L]) || st || '';
