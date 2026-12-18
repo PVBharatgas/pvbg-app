@@ -303,7 +303,7 @@ async function api(path, opt = {}) {
   return j;
 }
 const get = (t, q = '') => api(t + (q ? '?' + q : ''));
-const READ_RPC = ['my_works', 'work_link_options', 'staff_money_person', 'owner_pays_list', 'staff_pay_details_get', 'day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report', 'credit_customers', 'customer_ledger', 'cyl_custody', 'to_check', 'my_day', 'commercial_report', 'staff_performance', 'trip_info', 'trips_list', 'trip_customers', 'my_earnings', 'duty_info', 'trip_cash_list', 'online_stock_info', 'bpcl_soa_info', 'prem_icici', 'desk_home', 'desk_shops', 'desk_orders', 'my_stock_checks', 'stock_checks', 'desk_days'];
+const READ_RPC = ['staff_att_moved', 'my_works', 'work_link_options', 'staff_money_person', 'owner_pays_list', 'staff_pay_details_get', 'day_report', 'staff_names', 'open_dues', 'prem_account', 'expense_report', 'stock_report', 'credit_customers', 'customer_ledger', 'cyl_custody', 'to_check', 'my_day', 'commercial_report', 'staff_performance', 'trip_info', 'trips_list', 'trip_customers', 'my_earnings', 'duty_info', 'trip_cash_list', 'online_stock_info', 'bpcl_soa_info', 'prem_icici', 'desk_home', 'desk_shops', 'desk_orders', 'my_stock_checks', 'stock_checks', 'desk_days'];
 const viewOnly = () => { throw new Error('View only. Tap Exit to make changes.'); };
 const VIEW_AS_RPC = ['my_day', 'cyl_custody', 'to_check', 'staff_performance', 'trip_info', 'my_earnings', 'desk_home', 'desk_shops', 'desk_orders', 'my_stock_checks'];   // these answer for "me": in See staff apps, ask the server as that person
 const rpc = (fn, args) => S.viewAs && !READ_RPC.includes(fn) ? (toast('👁 View only – tap Exit at the top to make entries as yourself'), Promise.reject(new Error('View only – you are seeing ' + S.me.name + "'s app. Tap Exit at the top to make entries as yourself.")))
@@ -499,11 +499,11 @@ async function loadMe() {
 async function loadRef() {
   const [items, rates, staff, heads, minHeads, customers, branches, banks, oheads, desks] = await Promise.all([
     get('items', 'select=*&active=is.true&order=sort_order'), get('rates', 'select=*&order=valid_from.desc,id.desc'),
-    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only,lang,soa_keeper,approvers&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
+    get('staff', 'select=id,name,mobile,roles,branches,active,user_id,must_change_pin,work_branch,left_on,left_note,att_offices,needs_check,holds_cash,simple_home,checks_only,lang,soa_keeper,approvers,att_dept&order=name'), get('expense_heads', 'select=*&active=is.true&order=sort_order'),
     get('money_in_heads', 'select=*&active=is.true'), get('customers', 'select=*&order=name'), get('branches', 'select=*'), get('bank_accounts', 'select=*&order=created_at'), get('owner_heads', 'select=*&active=is.true&order=sort_order').catch(() => []), get('desks', 'select=*').catch(() => [])]);
-  const names = await rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')})));
+  const [names, attMoved] = await Promise.all([rpc('staff_names', {}).catch(() => staff.map(x => ({id: x.id, name: x.name, active: x.active, is_owner: x.roles.includes('owner')}))), rpc('staff_att_moved', {}).catch(() => ({}))]);
   for (const x of branches) if (x.kind === 'desk') BR[x.id] = x.name;
-  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks, oheads, desks, pay: S.me && S.me.roles.includes('owner') ? await get('staff_pay', 'select=*').catch(() => []) : []};
+  S.ref = {items, rates, staff, heads, minHeads, customers, branches, names, banks, oheads, desks, attMoved: attMoved || {}, pay: S.me && S.me.roles.includes('owner') ? await get('staff_pay', 'select=*').catch(() => []) : []};
 }
 function rateFor(item, br, type, day = D()) {
   const pick = t => S.ref.rates.filter(r => r.item_id === item && r.sale_type === t && r.valid_from <= day && (r.branch_id === br || r.branch_id === null))
@@ -2995,7 +2995,9 @@ async function setToForm(id) {
 
 /* ---- Delivery boy ---- */
 /* ---- Delivery boys: the day's trip, step by step (PhonePe-style home, a bottom bar, one job per screen) ---- */
-const vaBanner = () => S.viewAs ? `<div class="past vabar"><span>👁 Viewing ${esc(S.me.name)}'s app – <b>view only</b><small style="display:block">Nothing can be saved here. Tap Exit to work as yourself.</small></span><button class="mini" data-act="exitview">Exit</button></div>` : '';
+const vaBanner = () => S.viewAs ? `<div class="past vabar"><span>👁 Viewing ${esc(S.me.name)}'s app – <b>view only</b><small style="display:block">Nothing can be saved here. Tap Exit to work as yourself.</small>${vaPrs() ? `<a href="../prs-one/?as=${S.me.id}" style="display:inline-block;margin-top:6px;color:#fff;font-weight:700;text-decoration:underline">🗂 See ${esc(S.me.name)}'s PRs One screen (My Projects) ›</a>` : ''}</span><button class="mini" data-act="exitview">Exit</button></div>` : '';
+// v78: people with PRs One projects (or attendance in PRs One) open PRs One first – Sir can look at that screen too
+const vaPrs = () => !!(S.viewAs && S.realMe && (S.realMe.roles || []).includes('owner') && ((S.prjAll || []).some(x => x.staff_id === S.me.id) || attMovedOf(S.me.id)));
 const offBar = () => navigator.onLine ? '' : '<div class="offline">No internet – entries will not save / ఇంటర్నెట్ లేదు</div>';
 function bhead(sub) { const nm = String(S.me && S.me.name || '').trim();
   return (S.viewAs ? '<div class="vatop">' + vaBanner() : '') + `<div class="bh"><div class="av">${esc(nm.charAt(0).toUpperCase() || '?')}</div><div class="bt"><b>${esc(nm)}</b><small>${esc(sub || '')}</small></div><button data-act="switch">Switch user</button></div>` + (S.viewAs ? '</div>' : '') + offBar(); }
@@ -3426,8 +3428,12 @@ async function showPhoto(path, bucket, box) { const el = $('#' + box); if (!el) 
    Opening the phone's own camera app can make Android close or reload this app, and the photo was lost. The phone camera stays as a second way.
    Steps: 1) photo  2) location  3) Save. Problems stay on the screen and are reported to the main office (app_issue_log). */
 const logIssue = (what, err) => { try { rpc('app_issue_log', {p_app: 'pvbg', p_what: what, p_err: String(err || '').slice(0, 300), p_ua: (navigator.userAgent || '').slice(0, 250)}).catch(() => {}); } catch (e) {} };
+// v78 · Prem 18 Dec 10:53 pm: Suresh, Jawahar, Arul (Medical Camps Team) and Agastian, Lokesh (Head Office) check in on their PRs One home
+const ATT_TEAM = {medical: 'Medical Camps Team', office: 'Head Office'};
+const attMovedOf = id => ((S.ref && S.ref.attMoved) || {})[id] || null;
 function startAttendance(kind, staff) {
   if (S.viewAs) return toast('View only. Tap Exit to make changes.');
+  if (!staff && attMovedOf(S.me.id)) { toast('Your attendance is in PRs One now (' + ATT_TEAM[attMovedOf(S.me.id)] + ') · హాజరు PRs One లో'); touch(); setTimeout(() => location.href = '../prs-one/', 700); return; }
   if (staff === '') return toast('Choose the person first.');
   S.att = {kind, staff: staff || null, back: S.view}; go('attmark'); attLocate(); attCam();
 }
@@ -3516,7 +3522,7 @@ V.attendance = async () => {
     get('staff_absence', `day=gte.${t}&cancelled_at=is.null&order=day,marked_at`).catch(() => [])]);
   const abs = absAll.filter(a => a.day === t), canMark = (isOwner() || isIncharge()) && !S.viewAs;
   S.attRows = rows; if (isOwner() && store.get('pvbg_purged') !== today()) fn('staff-admin', {action: 'purge_photos'}).then(() => store.set('pvbg_purged', today())).catch(() => {});
-  const people = S.ref.names.filter(n => n.active && !n.is_owner).sort((a, b) => (a.work_branch || '').localeCompare(b.work_branch || '') * -1 || a.name.localeCompare(b.name));
+  const people = S.ref.names.filter(n => n.active && !n.is_owner && !attMovedOf(n.id)).sort((a, b) => (a.work_branch || '').localeCompare(b.work_branch || '') * -1 || a.name.localeCompare(b.name));
   const by = (id, k) => rows.find(r => r.staff_id === id && r.kind === k);
   const cnt = {in: 0, late: 0, wait: 0, none: 0, away: 0}; people.forEach(p => { const i = by(p.id, 'in'), a = abs.find(x => x.staff_id === p.id); if (!i || (i.status === 'rejected' && a && ABS_FULL.includes(a.kind))) { if (a && ABS_FULL.includes(a.kind)) cnt.away++; else cnt.none++; } else { if (['ok', 'duty', 'approved'].includes(i.status)) cnt.in++; if (i.status === 'pending') cnt.wait++; if (i.late && i.status !== 'rejected') cnt.late++; } });
   const row = p => { const i = by(p.id, 'in'), o = by(p.id, 'out'), d = duty.find(x => x.staff_id === p.id && x.day === t);
@@ -3533,6 +3539,7 @@ V.attendance = async () => {
     ${isOwner() || isIncharge() ? `<button class="sumrow card" data-go="leavereqs" style="padding:12px 14px;border:1px solid ${lvWait ? '#e6b800' : 'var(--line)'}"><span>📨 Leave requests · సెలవు అభ్యర్థనలు<small style="display:block;color:var(--mute)">Staff ask in the app; approved leave comes into this list by itself</small></span><b class="${lvWait ? 'neg' : ''}">${lvWait ? lvWait + ' waiting' : '›'}</b></button>` : ''}
     <div class="kpis"><div class="kpi"><span>Present</span><b>${cnt.in}</b></div><div class="kpi"><span>Late</span><b class="${cnt.late ? 'neg' : ''}">${cnt.late}</b></div><div class="kpi"><span>Waiting for OK</span><b>${cnt.wait}</b></div><div class="kpi"><span>Not checked in</span><b>${cnt.none}</b></div><div class="kpi"><span>Leave / absent</span><b>${cnt.away}</b></div></div>
     <div class="card"><ul class="list">${people.map(row).join('')}</ul></div>
+    ${movedNote()}
     ${canMark ? `<div class="card"><h2>Leave · absent · half day · permission</h2>
       <label for="abp">Person</label><select id="abp">${people.filter(p => isOwner() || p.id !== S.me.id).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
       <label for="abd">Day</label><input id="abd" type="date" value="${t}" min="${addDays(today(), -7)}" max="${addDays(today(), 30)}">
@@ -3556,6 +3563,11 @@ V.attendance = async () => {
       <p class="note">Stand inside the office and tap "Set location here". Staff must be within that distance to check in.</p></div>` : ''}
     <button class="btn ghost" data-go="attmonth">📅 Month summary</button></div>`;
 };
+// the people whose attendance is in PRs One now: one line here, with Sir's links to those pages
+const movedNote = () => { const M = (S.ref && S.ref.attMoved) || {}, by = k => S.ref.names.filter(n => n.active && M[n.id] === k).map(n => n.name);
+  const parts = Object.keys(ATT_TEAM).filter(k => by(k).length);
+  return parts.length ? `<div class="card"><p class="note" style="margin:0">In PRs One now (not Bharatgas): ${parts.map(k => `<b>${ATT_TEAM[k]}</b> – ${by(k).map(esc).join(', ')}`).join(' · ')}.</p>
+    ${isOwner() && !S.viewAs ? `<div class="chips" style="margin-top:8px">${parts.map(k => `<a class="chip" href="../prs-one/dept/?d=${k}">${ATT_TEAM[k]} › Attendance</a>`).join('')}</div>` : ''}</div>` : ''; };
 const ABS = {leave: '🏖 Leave', absent_informed: 'Absent – informed', absent_uninformed: 'Absent – not informed', half_day: '½ Half day', permission: '⏱ Permission'};
 const ABS_FULL = ['leave', 'absent_informed', 'absent_uninformed'];
 const absLbl = k => (ABS[k] || k).replace(/^(🏖|½|⏱) /, '');
@@ -3564,7 +3576,7 @@ V.attmonth = async () => {
   const t = D(), first0 = t.slice(0, 8) + '01', first = first0 < ATT_START ? (ATT_START <= t.slice(0, 8) + '31' ? ATT_START : first0) : first0, last = addDays(addDays(first, 32).slice(0, 8) + '01', -1), upto = last < today() ? last : today();
   const [rows, marks] = await Promise.all([get('attendance', `day=gte.${first}&day=lte.${last}&order=day`), get('staff_absence', `day=gte.${first}&day=lte.${last}&cancelled_at=is.null`).catch(() => [])]);
   const days = Math.max(0, Math.round((new Date(upto) - new Date(first)) / 864e5) + 1);
-  const people = S.ref.names.filter(n => n.active && !n.is_owner);
+  const people = S.ref.names.filter(n => n.active && !n.is_owner && !attMovedOf(n.id));
   const sum = p => { const r = rows.filter(x => x.staff_id === p.id), ins = r.filter(x => x.kind === 'in'), outs = r.filter(x => x.kind === 'out');
     return {present: ins.filter(x => ['ok', 'duty', 'approved'].includes(x.status)).length, late: ins.filter(x => x.late && x.status !== 'rejected').length, duty: ins.filter(x => x.status === 'duty').length,
       wait: ins.filter(x => x.status === 'pending').length, no: ins.filter(x => x.status === 'rejected').length, noout: ins.filter(x => !outs.some(o => o.day === x.day) && x.day < today()).length,
@@ -3573,7 +3585,7 @@ V.attmonth = async () => {
         return {leave: c('leave'), abs_i: c('absent_informed'), abs_u: c('absent_uninformed'), half: c('half_day'), perm: c('permission'), absent: days - inDay.size - away.length}; })()}; };
   return bar('Month · ' + t.slice(0, 7), `${dmy(first)} to ${dmy(upto)} · ${days} days`, 'attendance') + `<div class="pad"><div class="card"><table class="attm"><thead><tr><th>Name</th><th class="n">Present</th><th class="n">Late</th><th class="n">Leave</th><th class="n">Absent (told)</th><th class="n">Absent (not told)</th><th class="n">No mark</th></tr></thead><tbody>
     ${people.map(p => { const x = sum(p); return `<tr><td>${esc(p.name)}${x.wait ? `<small class="te">${x.wait} waiting</small>` : ''}${x.no ? `<small class="te">${x.no} not accepted</small>` : ''}${x.half ? `<small class="te">½ day: ${x.half}</small>` : ''}${x.perm ? `<small class="te">permission: ${x.perm}</small>` : ''}${x.duty ? `<small class="te">on duty outside: ${x.duty}</small>` : ''}${x.noout ? `<small class="te neg">no check-out: ${x.noout}</small>` : ''}</td><td class="n">${x.present}</td><td class="n ${x.late ? 'neg' : ''}">${x.late}</td><td class="n">${x.leave}</td><td class="n">${x.abs_i}</td><td class="n ${x.abs_u ? 'neg' : ''}">${x.abs_u}</td><td class="n">${x.absent}</td></tr>`; }).join('')}</tbody></table>
-    <p class="note">"No mark" counts every day of the month so far with no check-in and no leave or absent mark, Sundays and holidays included. Half days and permissions are under the name. Attendance is counted from ${dmy(ATT_START)}.</p></div></div>`;
+    <p class="note">"No mark" counts every day of the month so far with no check-in and no leave or absent mark, Sundays and holidays included. Half days and permissions are under the name. Attendance is counted from ${dmy(ATT_START)}.</p></div>${movedNote()}</div>`;
 };
 
 /* ---- OTP rounds (main office, Govindraj, Agastian) ---- */
@@ -3837,7 +3849,10 @@ V.staffedit = async () => {
     ${ck('se_soa', s.soa_keeper, 'Enters the BPCL SOA', 'Can type the BPCL statement lines.')}
     ${own ? '' : `<p class="te-h">PRs One projects · ప్రాజెక్టులు</p><div class="chips">${['medical', 'social', 'office', 'nyss'].map(k => `<button class="chip ${(S.prjAll || []).some(x => x.staff_id === s.id && x.k === k) ? 'on' : ''}" data-prj="${k}" type="button">${PRJ[k][0]}</button>`).join('')}</div>
     <p class="note" style="margin:4px 0 0">${(S.prjAll || []).some(x => x.staff_id === s.id) ? 'Their app opens on “My Projects”: Bharatgas + these.' : 'Bharatgas only. Add a project and their app opens on “My Projects”.'} Tap to add or take away – saved at once.</p>
-    ${(S.prjAll || []).filter(x => x.staff_id === s.id && ['social', 'office', 'medical'].includes(x.k)).map(x => `<button class="chip ${(x.perms || []).includes('people') ? 'on' : ''}" data-prjp="${x.k}" type="button" style="margin-top:6px">✍️ Adds ${{social: 'social workers', office: 'Head Office staff', medical: 'medical team'}[x.k]}</button>`).join(' ')}`}
+    ${(S.prjAll || []).filter(x => x.staff_id === s.id && ['social', 'office', 'medical'].includes(x.k)).map(x => `<button class="chip ${(x.perms || []).includes('people') ? 'on' : ''}" data-prjp="${x.k}" type="button" style="margin-top:6px">✍️ Adds ${{social: 'social workers', office: 'Head Office staff', medical: 'medical team'}[x.k]}</button>`).join(' ')}
+    <p class="te-h" style="margin-top:12px">🕘 Attendance in · హాజరు</p><div class="chips">${[['', 'Bharatgas'], ['medical', 'Medical Camps Team'], ['office', 'Head Office']].map(([k, n]) => `<button class="chip ${(attMovedOf(s.id) || '') === k ? 'on' : ''}" data-attd="${k}" type="button">${n}</button>`).join('')}</div>
+    <p class="note" style="margin:4px 0 0">${attMovedOf(s.id) ? `Checks in on the PRs One home; you see it in PRs One › ${ATT_TEAM[attMovedOf(s.id)]} › Attendance (not in Bharatgas › Attendance).` : 'Checks in in this app (Bharatgas › Attendance).'}</p>
+    ${(S.prjAll || []).some(x => x.staff_id === s.id) || attMovedOf(s.id) ? `<a class="chip" href="../prs-one/?as=${s.id}" style="display:inline-block;margin-top:8px;text-decoration:none">👁 See ${esc(s.name)}'s PRs One screen ›</a>` : ''}`}
     <p class="te-h">Pay · జీతం <span class="note" style="font-weight:400">– only you see this</span></p>
     <div class="row"><div><label for="se_dr">₹ per day</label><input id="se_dr" type="number" inputmode="decimal" min="0" value="${pay.day_rate ?? ''}" placeholder="—"></div><div><label for="se_pc">₹ per cylinder</label><input id="se_pc" type="number" inputmode="decimal" min="0" value="${pay.per_cyl ?? ''}" placeholder="—"></div></div>`}
     <div id="err" class="err"></div><button class="btn yel" data-act="savestaff">Save · సేవ్</button>
@@ -4074,12 +4089,18 @@ function afterRender(view) {
   if (view === 'bpcl') { const f = () => { let tot = 0; document.querySelectorAll('.lq').forEach(e => { const a = (+e.value || 0) * +e.dataset.p; tot += a; $('#la-' + e.dataset.i).textContent = a ? rs(a) : ''; }); $('#ltot').textContent = rs(Math.round(tot * 100) / 100); }; document.querySelectorAll('.lq').forEach(e => e.oninput = f); f(); }
 }
 function home() { return go(homeView()); }
+async function startViewAs(s, from) {
+  if (!S.prjAll && isOwner()) S.prjAll = await rpc('staff_projects_list').catch(() => []);
+  S.viewFrom = from; S.realMe = S.me; S.me = {...s}; S.viewAs = true; setLang(s.lang); S.day = today(); S.branch = isLimited() ? null : myBranches()[0] || null; return home();
+}
 /* v76 · PRs One projects (Prem 18 Dec 6:31 pm): staff who also work for Sir's other projects (Medical Camps, Social Workers, Head Office, NYSS)
    open on "PRs One – My Projects"; tapping Bharatgas there brings them here (?p=1), and they stay here until the app is closed. */
 const PRJ = {medical: ['Medical Camps', 'వైద్య శిబిరాలు'], social: ['Social Workers', 'సామాజిక కార్యకర్తలు'], office: ['Head Office', 'ప్రధాన కార్యాలయం'], nyss: ['NYSS', 'సేవా సంఘం'],
   higher: ['Higher Education', 'ఉన్నత విద్య'], pvfamily: ['PV Family', 'పీవీ కుటుంబం'], pmn: ['PMN', 'PMN'], finance: ['Finance', 'ఆర్థికం']};
 const hasProjects = () => !isOwner() && !S.viewAs && (S.prj || []).length > 0;
-(() => { try { if (new URLSearchParams(location.search).get('p') === '1') { sessionStorage.setItem('prs_pick', '1'); history.replaceState(history.state, '', location.pathname); } } catch (e) {} })();
+(() => { try { const q = new URLSearchParams(location.search); if (q.get('p') === '1') { sessionStorage.setItem('prs_pick', '1'); history.replaceState(history.state, '', location.pathname); }
+  // v78: Sir came from PRs One while looking at a person's screen (?as=<id>): open that person's PVBG app (view only)
+  if (/^[0-9a-f-]{36}$/.test(q.get('as') || '')) { S.asReq = q.get('as'); sessionStorage.setItem('prs_pick', '1'); history.replaceState(history.state, '', location.pathname); } } catch (e) {} })();
 async function enter() {
   S.day = today(); S.viewAs = false; S.realMe = null; await loadMe(); await loadRef();
   if (!isOwner()) S.branch = isLimited() ? null : myBranches()[0] || null;
@@ -4087,6 +4108,7 @@ async function enter() {
   S.prj = !isOwner() ? await rpc('my_projects').catch(() => []) : [];
   let picked = false; try { picked = sessionStorage.getItem('prs_pick') === '1'; } catch (e) { picked = true; }
   if (hasProjects() && !picked) { touch(); location.replace('../prs-one/'); return; }
+  if (isOwner() && S.asReq) { const x = S.ref.staff.find(y => y.id === S.asReq && y.active); S.asReq = null; if (x) return startViewAs(x, 'owner'); }
   home();
 }
 async function start() {
@@ -4165,6 +4187,9 @@ document.addEventListener('click', async ev => {
   if (d.seap) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = S.form.seap != null ? S.form.seap.split(',').filter(Boolean) : [...(approversOf(s.id) || [])]; const i = cur.indexOf(d.seap); i < 0 ? cur.push(d.seap) : cur.splice(i, 1); S.form.seap = cur.join(','); keepSE(); return rerender(); }
   if (d.prjp) { const sid = S.form.se, cur = (S.prjAll || []).find(x => x.staff_id === sid && x.k === d.prjp), on = !(cur && (cur.perms || []).includes('people')); keepSE();
     return busy(t, async () => { S.prjAll = await rpc('staff_project_perm', {p_staff: sid, p_project: d.prjp, p_perm: 'people', p_on: on}); toast(on ? 'Can add people now ✓' : 'Cannot add people now'); rerender(); }); }
+  if (d.attd !== undefined) { const sid = S.form.se, k = d.attd || null; if ((attMovedOf(sid) || null) === k) return; keepSE();
+    return busy(t, async () => { await rpc('staff_att_dept_set', {p_staff: sid, p_dept: k}); S.ref.attMoved = await rpc('staff_att_moved', {}).catch(() => S.ref.attMoved);
+      const x = S.ref.staff.find(y => y.id === sid); if (x) x.att_dept = k; toast('Attendance in ' + (k ? ATT_TEAM[k] : 'Bharatgas') + ' ✓'); rerender(); }); }
   if (d.prj) { const sid = S.form.se, on = !(S.prjAll || []).some(x => x.staff_id === sid && x.k === d.prj); keepSE();
     return busy(t, async () => { S.prjAll = await rpc('staff_project_set', {p_staff: sid, p_project: d.prj, p_on: on}); toast((on ? 'Added: ' : 'Taken away: ') + PRJ[d.prj][0]); rerender(); }); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
@@ -4972,7 +4997,7 @@ async function staffOption(id, what) {
   if (what === 'pin') { const own = s.roles.includes('owner');
     const p = await ask((s.user_id ? 'Reset PIN for ' : 'Set PIN for ') + s.name, {type: 'password', mode: 'numeric', ph: own ? '6 digits' : '4 or 6 digits', note: 'Login: ' + (s.mobile || 'no mobile') + '. ' + (own ? 'This becomes your PIN.' : 'This is a temporary PIN. Tell it to ' + s.name + ' yourself; they choose their own at the next login.'), ok: 'Set PIN'}); if (!p) return;
     return run(async () => { await fn('staff-admin', {action: 'set_pin', staff_id: s.id, pin: p}); await loadRef(); toast('PIN set for ' + s.name); rerender(); }); }
-  if (what === 'viewas') { S.viewFrom = ['viewpick', 'owner'].includes(S.view) ? S.view : 'staff'; S.realMe = S.me; S.me = {...s}; S.viewAs = true; setLang(s.lang); S.day = today(); S.branch = isLimited() ? null : myBranches()[0] || null; return home(); }
+  if (what === 'viewas') return startViewAs(s, ['viewpick', 'owner'].includes(S.view) ? S.view : 'staff');
   if (what === 'place') return run(async () => { await rpc('set_work_place', {p_staff: s.id, p_branch: s.work_branch === 'VJ' ? 'PC' : 'VJ'}); await loadRef(); toast(s.name + ' now works at ' + BR[s.work_branch === 'VJ' ? 'PC' : 'VJ']); rerender(); });
   if (what === 'att2') { const both = (s.att_offices || []).length > 1;
     return run(async () => { await rpc('set_att_offices', {p_staff: s.id, p_offices: both ? [] : ['VJ', 'PC']}); await loadRef(); toast(s.name + (both ? ' checks in at ' + (BR[s.work_branch] || 'own office') + ' only' : ' can check in at Vijayapuram and Pichatur')); rerender(); }); }
