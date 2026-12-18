@@ -3693,7 +3693,7 @@ function moneyCards(soa, pic, r, now, way, dues) {
     ${dsum ? `<button class="mrow" data-go="dues"><span>Not yet paid · బాకీలు<small>customers and staff</small></span><b class="neg">${rs(dsum)}</b><em>›</em></button>` : ''}`;
 }
 // rows: {branch_id ('transit' = on the way), item_id, full, empty, defective}; acc: day_report stock rows (other items); chips: Prem's All / VJ / PC / Desks
-const MAIN_CYL = ['DOM14', 'COM19'];   // v72 · on Prem's main screen these two stay on top, the rest go to the bottom (Prem 18 Dec 5:32 pm)
+const MAIN_CYL = ['DOM14', 'COM19'], TOP_TILE = ['act:to:top', '⬆️', 'Top', 'పైకి'];   // v72 · on Prem's main screen these two stay on top, the rest go to the bottom (Prem 18 Dec 5:32 pm)
 function stockTiles(rows, acc, chips, opt = {}) {
   const desks = (S.ref.desks || []).map(x => x.branch_id), f = chips ? (S.form.ostk || 'all') : 'all';
   const pick = q => f === 'all' || (f === 'desks' ? desks.includes(q.branch_id) : q.branch_id === f);
@@ -3769,10 +3769,10 @@ V.owner = async () => {
     ${OSH('Places', 'గోడౌన్లు')}<div class="plg">${place('VJ')}${place('PC')}</div>${desks.length ? `<div class="dkg">${desks.map(deskTile).join('')}</div>` : ''}
     <!--WAIT-->
     ${OSH('Tools', 'పనులు')}${sections([
-      ['Money', 'డబ్బు', 'green', [['ppay', '💸', 'Pay', 'చెల్లింపులు', 1], ['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు']]],
-      ['People', 'సిబ్బంది', 'orange', [['staff', '👥', 'Staff', 'సిబ్బంది'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['leavereqs', '📨', 'Leave requests', 'సెలవు అభ్యర్థనలు'], ['salary', '💰', 'Salary & advances', 'జీతం & అడ్వాన్స్'], ['perf', '📈', 'Staff perfor\u00admance', 'పనితీరు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు']]],
-      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['comreview', '🧾', 'Discounts to see', 'తగ్గింపులు'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు']]],
-      ['Customers & records', 'కస్టమర్లు', 'grey', [['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['allentries', '📋', 'All entries', 'అన్ని ఎంట్రీలు'], ['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు']]]])}
+      ['Money', 'డబ్బు', 'green', [['ppay', '💸', 'Pay', 'చెల్లింపులు', 1], ['prem', '👤', "Sir's account", 'సార్ ఖాతా'], ['soa', '📑', 'BPCL SOA', 'బీపీసీఎల్ ఖాతా'], ['banks', '🏦', 'Banks', 'బ్యాంకులు'], ['expreport', '📊', 'Expense report', 'ఖర్చుల నివేదిక'], ['dues', '🧾', 'Not yet paid', 'బాకీలు'], ['credit', '🤝', 'Credit & cylinders', 'అప్పులు'], TOP_TILE]],
+      ['People', 'సిబ్బంది', 'orange', [['staff', '👥', 'Staff', 'సిబ్బంది'], ['attendance', '🕘', 'Attendance', 'హాజరు'], ['leavereqs', '📨', 'Leave requests', 'సెలవు అభ్యర్థనలు'], ['salary', '💰', 'Salary & advances', 'జీతం & అడ్వాన్స్'], ['perf', '📈', 'Staff perfor\u00admance', 'పనితీరు'], ['trips', '🚚', 'Delivery trips', 'డెలివరీ'], ['viewpick', '👁', 'See staff apps', 'సిబ్బంది యాప్'], ['otps', '🔢', 'OTPs', 'ఓటీపీలు'], TOP_TILE]],
+      ['Stock & BPCL', 'స్టాక్', 'blue', [['stockreport', '📦', 'Stock report', 'స్టాక్ నివేదిక'], ['bpcl', '🛢️', 'BPCL & loads', 'బీపీసీఎల్'], ['missed', '⚠️', 'Missed cylinders', 'తప్పిపోయినవి'], ['stockchecks', '🔍', 'Stock checks', 'స్టాక్ తనిఖీలు'], ['comreport', '🏪', 'Commercial sales', 'కమర్షియల్'], ['comreview', '🧾', 'Discounts to see', 'తగ్గింపులు'], ['deskdays', '📒', deskWait ? `Old days to OK (${deskWait})` : 'Old days to OK', 'పాత రోజులు'], TOP_TILE]],
+      ['Customers & records', 'కస్టమర్లు', 'grey', [['servreport', '🧾', 'Services (NC, name change…)', 'సేవలు'], ['complaint', '📝', 'Complaints', 'ఫిర్యాదులు'], ['allentries', '📋', 'All entries', 'అన్ని ఎంట్రీలు'], ['prices', '🏷️', 'Prices', 'ధరలు'], ['opening', '🧾', 'Opening', 'ప్రారంభ నిల్వ'], ['licences', '📜', 'Licences', 'లైసెన్సులు'], TOP_TILE]]])}
     ${OSH('Other cylinders', 'ఇతర సిలిండర్లు')}${stockTiles(rowsNow, stock, true, {skip: MAIN_CYL, noChips: true, noNote: true})}
     <details class="card osd" id="osd"><summary><b>🌐 More: stock table, BPCL online check, godown details</b><small>Each godown and on the way · online difference · daily checks</small></summary>
       ${chg}${onlineCard(now && onl ? onl.now : cylRows(stock), onl, `<span style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">${now ? 'Stock – all godowns' : 'Stock at end of ' + esc(dmy(t))}<input id="wday2" type="date" value="${t}" max="${today()}" aria-label="Stock on which day" style="width:auto;font-size:15px;padding:6px 8px;margin:0"></span>`, 'owner')}
@@ -4300,6 +4300,7 @@ document.addEventListener('click', async ev => {
   if (d.pinset) { const s = S.ref.staff.find(x => x.id === d.pinset); const own = s.roles.includes('owner');
     const p = await ask('Set PIN for ' + s.name, {type: 'password', mode: 'numeric', ph: own ? '6 digits' : '4 or 6 digits', note: 'Login: ' + (s.mobile || 'no mobile') + '. ' + (own ? 'This becomes your PIN.' : 'This is a temporary PIN. Tell it to ' + s.name + ' yourself; they choose their own at the next login.'), ok: 'Set PIN'}); if (!p) return;
     return busy(null, async () => { await fn('staff-admin', {action: 'set_pin', staff_id: s.id, pin: p}); await loadRef(); toast('PIN set for ' + s.name); rerender(); }); }
+  if (d.act === 'to:top') { window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   if (d.act && d.act.startsWith('to:')) { const el = document.getElementById(d.act.slice(3)); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   switch (d.act) {
     /* v58 · desks */
