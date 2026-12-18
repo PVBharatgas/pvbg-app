@@ -5333,7 +5333,8 @@ function tdBadges(html, list) {
 }
 async function todoGo(x) {
   if (!x) return;
-  if (x.k === 'dayend' || x.k === 'oldday') { S.branch = x.b; S.day = x.day; touch(); return go(isOwner() ? 'home' : homeView()); }
+  // v75 · Prem: a day not closed opens its Day End straight away (Prem 18 Dec 6:07 pm)
+  if (x.k === 'dayend' || x.k === 'oldday') { S.branch = x.b; S.day = x.day; S.form = {}; touch(); return go(isOwner() ? 'close' : homeView()); }
   if ((x.k === 'deskend' || x.k === 'deskback') && myDesk()) { S.day = x.day; S.form = {}; touch(); return go(x.k === 'deskend' ? 'deskend' : 'commercial'); }
   if (['deskend', 'deskback', 'deskold'].includes(x.k) && isOwner()) { S.form = {}; return go('deskdays'); }
   if (x.k === 'tick' && isOwner() && x.b && x.day) { S.branch = x.b; S.day = x.day; S.form = {}; touch(); return go('entries'); }   // v61: open the day to check it
