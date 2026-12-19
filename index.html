@@ -193,7 +193,7 @@ button.tcard{display:block;width:100%;text-align:left;font:inherit;color:inherit
 const SB = 'https://fxbbiftwuzvjwhtiaroa.supabase.co';
 const KEY = 'sb_publishable_tnODMV5rlcZYrTuYSqb0mg_J4DUVDeg';
 const LOCK_MIN = 15;
-const BR = {HO:'Main Office',VJ:'Vijayapuram',PC:'Pichatur',TP:'Tirupati'};
+const BR = {HO:'Main Office',VJ:'Vijayapuram',PC:'Pichatur',TP:'Tirupati',TO:'Tirupati Office'};
 const BR_TE = {HO:'ప్రధాన కార్యాలయం',VJ:'విజయపురం',PC:'పిచ్చాటూరు',TP:'తిరుపతి'};
 const TYPES = [
   ['counter','Counter','కౌంటర్'],['home_delivery','Home delivery','హోమ్ డెలివరీ'],['online','Online paid (BPCL)','ఆన్‌లైన్'],
@@ -3436,7 +3436,7 @@ async function showPhoto(path, bucket, box) { const el = $('#' + box); if (!el) 
    Steps: 1) photo  2) location  3) Save. Problems stay on the screen and are reported to the main office (app_issue_log). */
 const logIssue = (what, err) => { try { rpc('app_issue_log', {p_app: 'pvbg', p_what: what, p_err: String(err || '').slice(0, 300), p_ua: (navigator.userAgent || '').slice(0, 250)}).catch(() => {}); } catch (e) {} };
 // v78 · Prem 18 Dec 10:53 pm: Suresh, Jawahar, Arul (Medical Camps Team) and Agastian, Lokesh (Head Office) check in on their PRs One home
-const ATT_TEAM = {medical: 'Medical Camps Team', office: 'Head Office'};
+const ATT_TEAM = {medical: 'Medical Camps Team', office: 'Head Office', tirupati: 'Tirupati Office'};
 const attMovedOf = id => ((S.ref && S.ref.attMoved) || {})[id] || null;
 function startAttendance(kind, staff) {
   if (S.viewAs) return toast('View only. Tap Exit to make changes.');
@@ -3846,7 +3846,7 @@ V.staffedit = async () => {
     ${desk ? `<p class="note" style="margin:4px 0 0">Has the commercial desk ${esc(BR[desk.branch_id] || desk.branch_id)}.</p>` : ''}
     <label>Works for · ఏ చోట</label><div class="chips">${places.map(b => `<button class="chip ${plOn.includes(b.id) ? 'on' : ''}" data-seplace="${b.id}" type="button">${esc(b.name)}</button>`).join('')}</div>
     <p class="note" style="margin:4px 0 0">What they can see and enter. Tap to add or take away.</p>
-    <label for="se_wb">Checks in at · హాజరు</label><select id="se_wb"><option value="PC" ${s.work_branch !== 'VJ' ? 'selected' : ''}>Pichatur</option><option value="VJ" ${s.work_branch === 'VJ' ? 'selected' : ''}>Vijayapuram</option></select>
+    <label for="se_wb">Checks in at · హాజరు</label><select id="se_wb"><option value="PC" ${!['VJ', 'TO'].includes(s.work_branch) ? 'selected' : ''}>Pichatur</option><option value="VJ" ${s.work_branch === 'VJ' ? 'selected' : ''}>Vijayapuram</option><option value="TO" ${s.work_branch === 'TO' ? 'selected' : ''}>Tirupati Office</option></select>
     ${ck('se_att2', (s.att_offices || []).length > 1, 'Can check in at both offices', 'Vijayapuram and Pichatur')}
     <label for="se_lang">Second language in their app</label><select id="se_lang"><option value="te" ${s.lang !== 'ta' ? 'selected' : ''}>English + Telugu</option><option value="ta" ${s.lang === 'ta' ? 'selected' : ''}>English + Tamil</option></select>
     <label for="se_scr">Screen</label><select id="se_scr"><option value="" ${!s.simple_home ? 'selected' : ''}>Normal</option><option value="counter" ${s.simple_home === 'counter' ? 'selected' : ''}>Counter (simple)</option><option value="keeper" ${s.simple_home === 'keeper' ? 'selected' : ''}>Godown keeper (simple)</option></select>
@@ -3857,10 +3857,10 @@ V.staffedit = async () => {
     ${ck('se_hc', s.holds_cash, 'Keeps sale cash until handover', 'Sale cash stays on their name until they hand it over.')}
     ${ck('se_only', s.checks_only, 'Checks only (no entries)', 'For godown staff who only count and check. Not with the two above.', !s.roles.some(r => ['godown', 'branch_incharge'].includes(r)))}
     ${ck('se_soa', s.soa_keeper, 'Enters the BPCL SOA', 'Can type the BPCL statement lines.')}
-    ${own ? '' : `<p class="te-h">PRs One projects · ప్రాజెక్టులు</p><div class="chips">${['medical', 'social', 'office', 'nyss'].map(k => `<button class="chip ${(S.prjAll || []).some(x => x.staff_id === s.id && x.k === k) ? 'on' : ''}" data-prj="${k}" type="button">${PRJ[k][0]}</button>`).join('')}</div>
+    ${own ? '' : `<p class="te-h">PRs One projects · ప్రాజెక్టులు</p><div class="chips">${['medical', 'social', 'office', 'nyss', 'tirupati'].map(k => `<button class="chip ${(S.prjAll || []).some(x => x.staff_id === s.id && x.k === k) ? 'on' : ''}" data-prj="${k}" type="button">${PRJ[k][0]}</button>`).join('')}</div>
     <p class="note" style="margin:4px 0 0">${(S.prjAll || []).some(x => x.staff_id === s.id) ? 'Their app opens on “My Projects”: Bharatgas + these.' : 'Bharatgas only. Add a project and their app opens on “My Projects”.'} Tap to add or take away – saved at once.</p>
     ${(S.prjAll || []).filter(x => x.staff_id === s.id && ['social', 'office', 'medical'].includes(x.k)).map(x => `<button class="chip ${(x.perms || []).includes('people') ? 'on' : ''}" data-prjp="${x.k}" type="button" style="margin-top:6px">✍️ Adds ${{social: 'social workers', office: 'Head Office staff', medical: 'medical team'}[x.k]}</button>`).join(' ')}
-    <p class="te-h" style="margin-top:12px">🕘 Attendance in · హాజరు</p><div class="chips">${[['', 'Bharatgas'], ['medical', 'Medical Camps Team'], ['office', 'Head Office']].map(([k, n]) => `<button class="chip ${(attMovedOf(s.id) || '') === k ? 'on' : ''}" data-attd="${k}" type="button">${n}</button>`).join('')}</div>
+    <p class="te-h" style="margin-top:12px">🕘 Attendance in · హాజరు</p><div class="chips">${[['', 'Bharatgas'], ...Object.entries(ATT_TEAM)].map(([k, n]) => `<button class="chip ${(attMovedOf(s.id) || '') === k ? 'on' : ''}" data-attd="${k}" type="button">${n}</button>`).join('')}</div>
     <p class="note" style="margin:4px 0 0">${attMovedOf(s.id) ? `Checks in on the PRs One home; you see it in PRs One › ${ATT_TEAM[attMovedOf(s.id)]} › Attendance (not in Bharatgas › Attendance).` : 'Checks in in this app (Bharatgas › Attendance).'}</p>
     ${(S.prjAll || []).some(x => x.staff_id === s.id) || attMovedOf(s.id) ? `<a class="chip" href="../prs-one/?as=${s.id}" style="display:inline-block;margin-top:8px;text-decoration:none">👁 See ${esc(s.name)}'s PRs One screen ›</a>` : ''}`}
     <p class="te-h">Pay · జీతం <span class="note" style="font-weight:400">– only you see this</span></p>
@@ -4109,7 +4109,7 @@ async function startViewAs(s, from) {
 /* v76 · PRs One projects (Prem 18 Dec 6:31 pm): staff who also work for Sir's other projects (Medical Camps, Social Workers, Head Office, NYSS)
    open on "PRs One – My Projects"; tapping Bharatgas there brings them here (?p=1), and they stay here until the app is closed. */
 const PRJ = {medical: ['Medical Camps', 'వైద్య శిబిరాలు'], social: ['Social Workers', 'సామాజిక కార్యకర్తలు'], office: ['Head Office', 'ప్రధాన కార్యాలయం'], nyss: ['NYSS', 'సేవా సంఘం'],
-  higher: ['Higher Education', 'ఉన్నత విద్య'], pvfamily: ['PV Family', 'పీవీ కుటుంబం'], pmn: ['PMN', 'PMN'], finance: ['Finance', 'ఆర్థికం']};
+  higher: ['Higher Education', 'ఉన్నత విద్య'], pvfamily: ['PV Family', 'పీవీ కుటుంబం'], pmn: ['PMN', 'PMN'], finance: ['Finance', 'ఆర్థికం'], tirupati: ['Tirupati Office', 'తిరుపతి కార్యాలయం']};
 const hasProjects = () => !isOwner() && !S.viewAs && (S.prj || []).length > 0;
 (() => { try { const q = new URLSearchParams(location.search); if (q.get('p') === '1') { sessionStorage.setItem('prs_pick', '1'); history.replaceState(history.state, '', location.pathname); }
   // v78: Sir came from PRs One while looking at a person's screen (?as=<id>): open that person's PVBG app (view only)
@@ -4204,7 +4204,9 @@ document.addEventListener('click', async ev => {
     return busy(t, async () => { S.prjAll = await rpc('staff_project_perm', {p_staff: sid, p_project: d.prjp, p_perm: 'people', p_on: on}); toast(on ? 'Can add people now ✓' : 'Cannot add people now'); rerender(); }); }
   if (d.attd !== undefined) { const sid = S.form.se, k = d.attd || null; if ((attMovedOf(sid) || null) === k) return; keepSE();
     return busy(t, async () => { await rpc('staff_att_dept_set', {p_staff: sid, p_dept: k}); S.ref.attMoved = await rpc('staff_att_moved', {}).catch(() => S.ref.attMoved);
-      const x = S.ref.staff.find(y => y.id === sid); if (x) x.att_dept = k; toast('Attendance in ' + (k ? ATT_TEAM[k] : 'Bharatgas') + ' ✓'); rerender(); }); }
+      const x = S.ref.staff.find(y => y.id === sid); if (x) { x.att_dept = k; x.work_branch = k === 'tirupati' ? 'TO' : x.work_branch === 'TO' ? 'PC' : x.work_branch; // the server moves the check-in place too
+        if (S.form.keep && S.form.keep.se_wb) S.form.keep.se_wb = x.work_branch; }
+      toast('Attendance in ' + (k ? ATT_TEAM[k] : 'Bharatgas') + ' ✓'); rerender(); }); }
   if (d.prj) { const sid = S.form.se, on = !(S.prjAll || []).some(x => x.staff_id === sid && x.k === d.prj); keepSE();
     return busy(t, async () => { S.prjAll = await rpc('staff_project_set', {p_staff: sid, p_project: d.prj, p_on: on}); toast((on ? 'Added: ' : 'Taken away: ') + PRJ[d.prj][0]); rerender(); }); }
   if (d.seplace) { const s = S.ref.staff.find(x => x.id === S.form.se); const cur = new Set(S.form.sepl ? S.form.sepl.split(',') : (s.branches || [])); cur.has(d.seplace) ? cur.delete(d.seplace) : cur.add(d.seplace); S.form.sepl = [...cur].join(','); keepSE(); return rerender(); }
